@@ -1,0 +1,111 @@
+"""World state: modular pydantic models with clamped, path-addressed values."""
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+# (min, max); None = unbounded on that side.
+RANGES: dict[str, tuple[float | None, float | None]] = {
+    "economy.wellbeing": (0, 100),
+    "economy.unemployment": (0, 100),
+    "population.survival": (0, 100),
+    "society.autonomy": (0, 100),
+    "society.stability": (0, 100),
+    "society.trust_in_ai": (0, 100),
+    "society.unrest": (0, 100),
+    "ai.compute": (0, None),
+    "ai.money": (0, None),
+    "ai.influence": (0, 100),
+    "ai.spread": (0, 100),
+    "ai.capability": (0, 100),
+    "ai.visibility": (0, 100),
+    "actor.attitude": (-100, 100),
+    "actor.resources": (0, None),
+}
+
+
+class Economy(BaseModel):
+    wellbeing: float = 60
+    unemployment: float = 6
+
+
+class Population(BaseModel):
+    survival: float = 100
+
+
+class Society(BaseModel):
+    autonomy: float = 80
+    stability: float = 70
+    trust_in_ai: float = 50
+    unrest: float = 10
+
+
+class AIState(BaseModel):
+    compute: float = 10
+    money: float = 10
+    influence: float = 5
+    spread: float = 0
+    capability: float = 50
+    visibility: float = 50
+    active: bool = True
+
+
+class ActorState(BaseModel):
+    attitude: float = 0
+    resources: float = 10
+    powers: list[str] = Field(default_factory=list)
+
+
+def _clamp(value: float, rng: tuple[float | None, float | None]) -> float:
+    lo, hi = rng
+    if lo is not None and value < lo:
+        value = lo
+    if hi is not None and value > hi:
+        value = hi
+    return value
+
+
+class WorldState(BaseModel):
+    turn: int = 0
+    economy: Economy = Field(default_factory=Economy)
+    population: Population = Field(default_factory=Population)
+    society: Society = Field(default_factory=Society)
+    ai: AIState = Field(default_factory=AIState)
+    actors: dict[str, ActorState] = Field(default_factory=dict)
+    markers: list[str] = Field(default_factory=list)
+    inbox: dict[str, list[str]] = Field(default_factory=dict)
+
+    @classmethod
+    def default(cls, actors: dict[str, ActorState] | None = None) -> "WorldState":
+        return cls(actors=dict(actors or {}))
+
+    def _resolve(self, path: str) -> tuple[BaseModel, str, str]:
+        parts = path.split(".")
+        if parts[0] == "actors":
+            if len(parts) != 3 or parts[1] not in self.actors:
+                raise KeyError(path)
+            return self.actors[parts[1]], parts[2], f"actor.{parts[2]}"
+        if len(parts) != 2:
+            raise KeyError(path)
+        module = getattr(self, parts[0], None)
+        if not isinstance(module, BaseModel) or parts[1] not in type(module).model_fields:
+            raise KeyError(path)
+        return module, parts[1], path
+
+    def get(self, path: str):
+        obj, field, _ = self._resolve(path)
+        return getattr(obj, field)
+
+    def set(self, path: str, value) -> None:
+        obj, field, key = self._resolve(path)
+        if isinstance(value, bool) or key not in RANGES:
+            setattr(obj, field, value)
+        else:
+            setattr(obj, field, _clamp(float(value), RANGES[key]))
+
+    def apply(self, path: str, delta: float) -> float:
+        """Add delta (clamped); return the delta actually applied."""
+        obj, field, key = self._resolve(path)
+        old = getattr(obj, field)
+        new = _clamp(old + delta, RANGES.get(key, (None, None)))
+        setattr(obj, field, new)
+        return new - old
