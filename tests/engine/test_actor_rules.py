@@ -31,7 +31,7 @@ def test_shutdown_without_power_fails(rng_low):
 def test_cooperate_pays_ai_and_warms_actor(rng0):
     s = world(lab=ActorState(attitude=0))
     resolve_actor_action(s, "lab", ActorAction(name="cooperate"), load_catalog(), rng0)
-    assert s.get("ai.money") == 12 and s.get("actors.lab.attitude") == 5
+    assert s.get("ai.money") == 12 and s.get("actors.lab.attitude") == 5 and s.get("actors.lab.resources") == 11
 
 
 def test_theft_succeeds_without_security():

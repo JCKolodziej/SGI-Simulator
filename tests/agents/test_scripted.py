@@ -31,7 +31,7 @@ def test_lab_waits_when_ai_inactive():
 @pytest.mark.parametrize("v,expected", [
     (view(influence=31), "regulate"),
     (view(detected=["earn"]), "regulate"),
-    (view(influence=None), "wait"),
+    (view(influence=None), "cooperate"),
 ])
 def test_regulator(v, expected):
     assert make_scripted("regulator", "state_a").decide(v).name == expected

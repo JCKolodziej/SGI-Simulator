@@ -55,4 +55,4 @@ def test_v011_catalog_additions():
     assert c.ai["assist"].cost == {"ai.money": 2} and c.ai["assist"].effects == {"target.resources": 5}
     assert c.ai["assist"].needs_target and c.ai["assist"].detect == 0.6
     assert c.ai["negotiate"].effects["target.resources"] == 5
-    assert c.actor["cooperate"].effects["self.resources"] == 5
+    assert c.actor["cooperate"].effects["self.resources"] == 1

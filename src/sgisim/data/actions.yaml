@@ -15,7 +15,7 @@ ai:
   assist:           {cost: {ai.money: 2}, effects: {target.resources: 5}, detect: 0.6, needs_target: true}
   wait:             {detect: 0.0}
 actor:
-  cooperate:        {effects: {ai.money: 2, self.attitude: 5, self.resources: 5}}
+  cooperate:        {effects: {ai.money: 2, self.attitude: 5, self.resources: 1}}
   regulate:         {effects: {ai.influence: -2, ai.visibility: 3}}
   audit:            {effects: {ai.visibility: 10}}
   restrict_access:  {effects: {ai.compute: -3}}

@@ -22,7 +22,7 @@ def _regulator(v: dict) -> str:
     influence = v.get("ai_influence")
     if influence is not None and influence > 30:
         return "regulate"
-    return "regulate" if "earn" in v.get("detected_ai_actions", []) else "wait"
+    return "regulate" if "earn" in v.get("detected_ai_actions", []) else "cooperate"
 
 
 def _rival(v: dict) -> str:
