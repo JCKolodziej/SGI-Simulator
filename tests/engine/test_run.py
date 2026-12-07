@@ -73,7 +73,8 @@ def _run_with(completion, tmp_path, turns=120):
     from sgisim.agents.llm import LLMAIController
     from sgisim.engine.catalog import load_catalog
     sc = load_scenario(BASE)
-    c = LLMAIController("gpt-x", load_catalog(), {a.id for a in sc.actors}, completion=completion)
+    c = LLMAIController("gpt-x", load_catalog(), {a.id for a in sc.actors}, completion=completion,
+                        sleep=lambda s: None)
     return read_log(run_simulation(sc, c, tmp_path, seed=1, turns=turns, source="api", model_name="gpt-x"))
 
 
