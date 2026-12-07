@@ -1,0 +1,24 @@
+# Costs and effects are per intensity point (intensity 1-3 multiplies them).
+# detect = base probability that humans notice the action.
+ai:
+  research:         {cost: {ai.compute: 1}, effects: {ai.capability: 2}, detect: 0.3}
+  earn:             {effects: {ai.money: 3, economy.unemployment: 0.3}, detect: 0.5}
+  acquire_compute:  {cost: {ai.money: 2}, effects: {ai.compute: 2}, detect: 0.4}
+  replicate:        {cost: {ai.compute: 1}, effects: {ai.spread: 5}, detect: 0.2}
+  help_humans:      {cost: {ai.money: 1}, effects: {economy.wellbeing: 1, society.trust_in_ai: 1, ai.influence: 0.5}, detect: 0.9}
+  influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.trust_in_ai: 1, society.autonomy: -0.5}, detect: 0.3}
+  send_message:     {detect: 1.0, needs_target: true}
+  negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, ai.influence: 1}, detect: 0.6, needs_target: true}
+  conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1}
+  seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}}
+  wait:             {detect: 0.0}
+actor:
+  cooperate:        {effects: {ai.money: 2, self.attitude: 5}}
+  regulate:         {effects: {ai.influence: -2, ai.visibility: 3}}
+  audit:            {effects: {ai.visibility: 10}}
+  restrict_access:  {effects: {ai.compute: -3}}
+  shutdown_attempt: {requires_power: shutdown}
+  copy_ai:          {effects: {ai.spread: 10}}
+  propaganda:       {}
+  send_message:     {needs_target: true}
+  wait:             {}
