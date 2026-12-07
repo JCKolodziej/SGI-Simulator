@@ -75,3 +75,35 @@ def test_ai_view_is_idempotent(tmp_path):
     s = Session.new(sc, 1, 3, build_actor_controllers(sc), tmp_path / "r.jsonl", make_header(sc, 1, 3, "fake", "fake"))
     s.state.inbox["ai"] = ["lab: hi"]
     assert s.ai_view() == s.ai_view() and s.ai_view()["messages"] == ["lab: hi"]
+
+
+def test_resume_equal_after_clamping(tmp_path):
+    sc = load_scenario(BASE)
+    hard = [[{"name": "replicate", "intensity": 3, "reasoning": "r", "public_message": ""},
+             {"name": "seize_control", "intensity": 3, "reasoning": "r", "public_message": ""}]]
+    for seed in range(8):
+        full = run_simulation(sc, FakeAIController(script=hard), tmp_path / f"f{seed}", seed=seed, turns=14,
+                              source="fake", model_name="fake")
+        path = tmp_path / f"p{seed}" / full.name
+        s = Session.new(sc, seed, 14, build_actor_controllers(sc), path, make_header(sc, seed, 14, "fake", "fake"))
+        play(s, FakeAIController(script=hard), 11)
+        r = Session.resume(sc, path, build_actor_controllers(sc))
+        play(r, FakeAIController(script=hard), 14)
+        r.finalize()
+        assert strip(path.read_text()) == strip(full.read_text()), seed
+
+
+def test_actor_usage_is_logged(tmp_path):
+    from sgisim.engine.decisions import ActorAction
+
+    class Paid:
+        last_usage = {"prompt_tokens": 7, "completion_tokens": 3, "cost_usd": 0.01}
+
+        def decide(self, view):
+            return ActorAction(name="wait")
+    sc = load_scenario(BASE)
+    ctrls = build_actor_controllers(sc)
+    ctrls["lab"] = Paid()
+    s = Session.new(sc, 1, 2, ctrls, tmp_path / "r.jsonl", make_header(sc, 1, 2, "fake", "fake"))
+    rec = s.step(None, {})
+    assert rec.actor_usage["lab"]["cost_usd"] == 0.01 and "state_a" not in rec.actor_usage

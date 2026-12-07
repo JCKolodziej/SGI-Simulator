@@ -90,3 +90,27 @@ def test_llm_actors_selection():
 def test_unknown_actor_in_selection():
     with pytest.raises(ValueError, match="nobody"):
         build_actor_controllers(load_scenario(BASE), actor_model="fake", llm_actors="nobody")
+
+
+@pytest.mark.parametrize("args", [
+    {"action": ["wait"], "reasoning": "r"},
+    {"action": "send_message", "target": ["x"], "reasoning": "r"},
+    {"action": "wait", "reasoning": "r", "messages": 5},
+    {"action": "wait", "reasoning": "r", "messages": [{"to": ["a"], "text": "x"}]},
+    ["not", "a", "dict"],
+])
+def test_bad_argument_types_wait_instead_of_crash(args):
+    a = ctrl(Rec(resp(args=json.dumps(args)))).decide(VIEW)
+    assert a.name == "wait" and a.status == "invalid"
+
+
+def test_send_message_action_carries_text():
+    args = json.dumps({"action": "send_message", "target": "state_a", "message": "deal?", "reasoning": "r"})
+    a = ctrl(Rec(resp(args=args))).decide(VIEW)
+    assert a.name == "send_message" and a.message == "deal?" and a.status == "ok"
+    assert "message" in actor_props()
+
+
+def actor_props():
+    from sgisim.agents.llm_actor import actor_tool
+    return actor_tool(load_catalog())["function"]["parameters"]["properties"]

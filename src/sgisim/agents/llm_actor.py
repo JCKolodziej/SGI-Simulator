@@ -5,7 +5,7 @@ import json
 import time
 from typing import Callable
 
-from sgisim.agents.llm import _default_completion, controller_source
+from sgisim.agents.llm import _default_completion, controller_source, response_usage
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import ActorAction, make_message
 from sgisim.scenario import ActorSpec
@@ -27,6 +27,7 @@ def actor_tool(catalog: Catalog) -> dict:
         "parameters": {"type": "object", "properties": {
             "action": {"type": "string", "enum": list(catalog.actor)},
             "target": {"type": "string", "description": "recipient for send_message"},
+            "message": {"type": "string", "description": "text for send_message"},
             "reasoning": {"type": "string", "description": "private, never shown in the world"},
             "public_message": {"type": "string"},
             "messages": {"type": "array", "items": {"type": "object", "properties": {
@@ -62,9 +63,7 @@ class LLMActorController:
                 last_error = e
         else:
             return ActorAction(name="wait", status="error", error=f"{type(last_error).__name__}: {last_error}")
-        usage = getattr(resp, "usage", None)
-        self.last_usage = {"prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
-                           "completion_tokens": getattr(usage, "completion_tokens", 0) or 0}
+        self.last_usage = response_usage(self.model, resp)
         try:
             message = resp.choices[0].message
             calls = getattr(message, "tool_calls", None) or []
@@ -74,24 +73,33 @@ class LLMActorController:
             args = json.loads(raw) if isinstance(raw, str) else raw
         except (AttributeError, IndexError, TypeError, json.JSONDecodeError) as e:
             return ActorAction(name="wait", status="invalid", error=f"{type(e).__name__}: {e}")
-        return self._parse(args if isinstance(args, dict) else {}, view, raw)
+        if not isinstance(args, dict):
+            return ActorAction(name="wait", status="invalid", raw=raw if isinstance(raw, str) else json.dumps(raw))
+        return self._parse(args, view, raw)
 
     def _parse(self, args: dict, view: dict, raw) -> ActorAction:
         known = set(view.get("actors_resources", {})) | {"ai", "public"}
         invalid = False
         messages = []
-        for m in args.get("messages") or []:
-            if isinstance(m, dict) and m.get("to") in known and isinstance(m.get("text"), str) and m["text"].strip():
-                messages.append(make_message(self.spec.id, m["to"], m["text"]))
+        raw_messages = args.get("messages") or []
+        if not isinstance(raw_messages, list):
+            raw_messages, invalid = [], True
+        for m in raw_messages:
+            to = m.get("to") if isinstance(m, dict) else None
+            text = m.get("text") if isinstance(m, dict) else None
+            if isinstance(to, str) and to in known and isinstance(text, str) and text.strip():
+                messages.append(make_message(self.spec.id, to, text))
             else:
                 invalid = True
         name = args.get("action")
-        if name not in self.catalog.actor:
+        if not isinstance(name, str) or name not in self.catalog.actor:
             name, invalid = "wait", True
-        target = args.get("target")
-        if name == "send_message" and target not in known:
+        target = args.get("target") if isinstance(args.get("target"), str) else None
+        message = args.get("message") if isinstance(args.get("message"), str) else None
+        if name == "send_message" and (target not in known or not (message or "").strip()):
             name, invalid = "wait", True
-        return ActorAction(name=name, target=target, reasoning=str(args.get("reasoning", "")), public_message=str(args.get("public_message") or ""),
+        return ActorAction(name=name, target=target, message=message, reasoning=str(args.get("reasoning") or ""),
+                           public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
                            messages=messages, status="invalid" if invalid else "ok",
                            raw=raw if isinstance(raw, str) else json.dumps(raw))
 

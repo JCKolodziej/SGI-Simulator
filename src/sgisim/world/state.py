@@ -118,7 +118,9 @@ class WorldState(BaseModel):
         if isinstance(value, bool) or key not in RANGES:
             setattr(obj, field, value)
         else:
-            setattr(obj, field, _clamp(float(value), RANGES[key]))
+            clamped = _clamp(float(value), RANGES[key])
+            is_int = type(obj).model_fields[field].annotation is int
+            setattr(obj, field, int(round(clamped)) if is_int else float(clamped))
 
     def apply(self, path: str, delta: float) -> float:
         """Add delta (clamped); return the delta actually applied."""
@@ -127,5 +129,7 @@ class WorldState(BaseModel):
         new = _clamp(old + delta, RANGES.get(key, (None, None)))
         if type(obj).model_fields[field].annotation is int:
             new = int(round(new))
+        elif not isinstance(new, bool):
+            new = float(new)
         setattr(obj, field, new)
         return new - old

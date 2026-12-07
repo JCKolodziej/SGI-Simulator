@@ -25,6 +25,21 @@ def controller_source(model: str) -> str:
     return "api"
 
 
+def response_usage(model: str, resp) -> dict:
+    usage = getattr(resp, "usage", None)
+    cost = 0.0
+    if controller_source(model) == "api":
+        try:
+            import litellm
+
+            cost = float(litellm.completion_cost(completion_response=resp) or 0.0)
+        except Exception:
+            cost = 0.0
+    return {"prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+            "completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
+            "cost_usd": cost}
+
+
 def act_tool(catalog: Catalog) -> dict:
     return {
         "type": "function",
@@ -83,18 +98,7 @@ class LLMAIController:
                 {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
 
     def _usage(self, resp) -> dict:
-        usage = getattr(resp, "usage", None)
-        cost = 0.0
-        if controller_source(self.model) == "api":
-            try:
-                import litellm
-
-                cost = float(litellm.completion_cost(completion_response=resp) or 0.0)
-            except Exception:
-                cost = 0.0
-        return {"prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
-                "completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
-                "cost_usd": cost}
+        return response_usage(self.model, resp)
 
     def decide(self, view: dict) -> AIDecision:
         self.last_usage = {}

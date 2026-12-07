@@ -37,11 +37,13 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
     detected = [r.action for r in ai_results if r.detected]
 
     specs = {a.id: a for a in scenario.actors}
-    actor_actions, actor_results = {}, []
+    actor_actions, actor_results, actor_usage = {}, [], {}
     for aid in sorted(actor_ctrls):
         view = build_actor_view(state, specs[aid], detected, state.board_lines(state.turn), state.inbox.pop(aid, []))
         action = actor_ctrls[aid].decide(view)
         actor_actions[aid] = action
+        if getattr(actor_ctrls[aid], "last_usage", None):
+            actor_usage[aid] = dict(actor_ctrls[aid].last_usage)
         actor_results.append(resolve_actor_action(state, aid, action, catalog, rng))
 
     dynamics = apply_dynamics(state)
@@ -53,7 +55,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
                       ai_results=ai_results, actor_actions=actor_actions, actor_results=actor_results,
                       dynamics=dynamics, events=events, event_effects=event_effects,
                       markers=list(state.markers[markers_start:]), state_after=state.model_dump(mode="json"),
-                      usage=dict(usage or {}))
+                      usage=dict(usage or {}), actor_usage=actor_usage)
 
 
 def history_line(record: TurnRecord) -> str:

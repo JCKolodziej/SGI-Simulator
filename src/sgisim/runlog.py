@@ -40,6 +40,7 @@ class TurnRecord(BaseModel):
     markers: list[str] = Field(default_factory=list)
     state_after: dict
     usage: dict = Field(default_factory=dict)
+    actor_usage: dict[str, dict] = Field(default_factory=dict)
 
 
 class Summary(BaseModel):
