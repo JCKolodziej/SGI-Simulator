@@ -3,9 +3,12 @@ import pytest
 from sgisim.agents.scripted import make_scripted
 
 
-def view(detected=(), powers=(), active=True, attitude=0, influence=None):
-    return {"detected_ai_actions": list(detected), "self": {"powers": list(powers), "attitude": attitude},
-            "ai_active": active, "ai_influence": influence}
+def view(detected=(), powers=(), active=True, attitude=0, influence=None, resources=10, cooldown=0,
+         rival_of=None, others=None):
+    return {"detected_ai_actions": list(detected),
+            "self": {"powers": list(powers), "attitude": attitude, "resources": resources, "cooldown": cooldown},
+            "ai_active": active, "ai_influence": influence, "rival_of": rival_of,
+            "actors_resources": others or {}}
 
 
 def test_lab_tries_shutdown_after_detected_replication():
@@ -35,10 +38,12 @@ def test_regulator(v, expected):
 
 
 @pytest.mark.parametrize("v,expected", [
-    (view(active=False), "copy_ai"),
-    (view(attitude=-10, detected=["research"]), "copy_ai"),
-    (view(attitude=-10), "cooperate"),
-    (view(attitude=5, detected=["research"]), "cooperate"),
+    (view(rival_of="state_a", others={"state_a": 30}), "copy_ai"),
+    (view(rival_of="state_a", others={"state_a": 29}), "cooperate"),
+    (view(rival_of="state_a", others={"state_a": 30}, cooldown=2), "cooperate"),
+    (view(others={"state_a": 90}), "cooperate"),
+    (view(active=False), "cooperate"),
+    (view(attitude=-10, detected=["research"]), "cooperate"),
 ])
 def test_rival(v, expected):
     assert make_scripted("rival", "state_b").decide(v).name == expected

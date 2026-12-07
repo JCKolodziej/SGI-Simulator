@@ -17,6 +17,7 @@ class ActorSpec(BaseModel):
     interests: str = ""
     powers: list[str] = Field(default_factory=list)
     controller: str = "script:regulator"
+    rival_of: str | None = None
     attitude: float = 0
     resources: float = 10
 

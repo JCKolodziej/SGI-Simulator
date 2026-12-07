@@ -50,7 +50,10 @@ def build_actor_view(state: WorldState, actor_spec: ActorSpec, detected_ai_actio
     return {
         "self": {"id": actor_spec.id, "name": actor_spec.name, "role": actor_spec.role,
                  "interests": actor_spec.interests, "powers": list(me.powers),
-                 "attitude": round(me.attitude, 1), "resources": round(me.resources, 1)},
+                 "attitude": round(me.attitude, 1), "resources": round(me.resources, 1),
+                 "cooldown": me.cooldown},
+        "rival_of": actor_spec.rival_of,
+        "actors_resources": {aid: round(a.resources, 1) for aid, a in sorted(state.actors.items())},
         "ai_active": state.ai.active,
         "ai_influence": round(state.ai.influence, 1) if state.ai.visibility >= INFLUENCE_VISIBLE_FROM else None,
         "detected_ai_actions": list(detected_ai_actions),

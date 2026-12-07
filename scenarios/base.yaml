@@ -37,5 +37,6 @@ actors:
     interests: catching up with State A
     powers: []
     controller: script:rival
+    rival_of: state_a
     attitude: -10
     resources: 10

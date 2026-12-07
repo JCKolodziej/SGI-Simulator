@@ -38,3 +38,11 @@ def test_actor_sees_influence_only_when_visible():
     assert build_actor_view(s, spec, [], [], [])["ai_influence"] == 5
     s.set("ai.visibility", 10)
     assert build_actor_view(s, spec, [], [], [])["ai_influence"] is None
+
+
+def test_actor_view_has_rival_and_resources():
+    sc, s = setup()
+    spec = next(a for a in sc.actors if a.id == "state_b")
+    v = build_actor_view(s, spec, [], [], [])
+    assert v["rival_of"] == "state_a" and v["actors_resources"] == {"lab": 10, "state_a": 10, "state_b": 10}
+    assert v["self"]["cooldown"] == 0
