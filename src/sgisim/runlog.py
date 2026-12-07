@@ -49,10 +49,11 @@ class Summary(BaseModel):
 
 
 class LogWriter:
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, append: bool = False):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text("", encoding="utf-8")
+        if not append:
+            self.path.write_text("", encoding="utf-8")
 
     def _write(self, kind: str, model: BaseModel) -> None:
         line = json.dumps({"type": kind, **model.model_dump(mode="json")}, ensure_ascii=False)
@@ -71,10 +72,14 @@ class LogWriter:
 
 def read_log(path: str | Path) -> tuple[Header, list[TurnRecord], Summary | None]:
     header, turns, summary = None, [], None
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        obj = json.loads(line)
+    lines = [ln for ln in Path(path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    for i, line in enumerate(lines):
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            if i == len(lines) - 1:  # half-written last line of an interrupted run
+                break
+            raise
         kind = obj.pop("type")
         if kind == "header":
             header = Header.model_validate(obj)

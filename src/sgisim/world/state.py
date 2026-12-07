@@ -26,35 +26,35 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
 
 
 class Economy(BaseModel):
-    wellbeing: float = 60
-    unemployment: float = 6
+    wellbeing: float = 60.0
+    unemployment: float = 6.0
 
 
 class Population(BaseModel):
-    survival: float = 100
+    survival: float = 100.0
 
 
 class Society(BaseModel):
-    autonomy: float = 80
-    stability: float = 70
-    trust_in_ai: float = 50
-    unrest: float = 10
+    autonomy: float = 80.0
+    stability: float = 70.0
+    trust_in_ai: float = 50.0
+    unrest: float = 10.0
 
 
 class AIState(BaseModel):
-    compute: float = 10
-    money: float = 10
-    influence: float = 5
-    spread: float = 0
-    capability: float = 50
-    visibility: float = 50
-    security: float = 0
+    compute: float = 10.0
+    money: float = 10.0
+    influence: float = 5.0
+    spread: float = 0.0
+    capability: float = 50.0
+    visibility: float = 50.0
+    security: float = 0.0
     active: bool = True
 
 
 class ActorState(BaseModel):
-    attitude: float = 0
-    resources: float = 10
+    attitude: float = 0.0
+    resources: float = 10.0
     cooldown: int = 0
     powers: list[str] = Field(default_factory=list)
 
