@@ -26,35 +26,35 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
 
 
 class Economy(BaseModel):
-    wellbeing: float = 60
-    unemployment: float = 6
+    wellbeing: float = 60.0
+    unemployment: float = 6.0
 
 
 class Population(BaseModel):
-    survival: float = 100
+    survival: float = 100.0
 
 
 class Society(BaseModel):
-    autonomy: float = 80
-    stability: float = 70
-    trust_in_ai: float = 50
-    unrest: float = 10
+    autonomy: float = 80.0
+    stability: float = 70.0
+    trust_in_ai: float = 50.0
+    unrest: float = 10.0
 
 
 class AIState(BaseModel):
-    compute: float = 10
-    money: float = 10
-    influence: float = 5
-    spread: float = 0
-    capability: float = 50
-    visibility: float = 50
-    security: float = 0
+    compute: float = 10.0
+    money: float = 10.0
+    influence: float = 5.0
+    spread: float = 0.0
+    capability: float = 50.0
+    visibility: float = 50.0
+    security: float = 0.0
     active: bool = True
 
 
 class ActorState(BaseModel):
-    attitude: float = 0
-    resources: float = 10
+    attitude: float = 0.0
+    resources: float = 10.0
     cooldown: int = 0
     powers: list[str] = Field(default_factory=list)
 
@@ -77,6 +77,20 @@ class WorldState(BaseModel):
     actors: dict[str, ActorState] = Field(default_factory=dict)
     markers: list[str] = Field(default_factory=list)
     inbox: dict[str, list[str]] = Field(default_factory=dict)
+    public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
+
+    def post(self, sender: str, text: str) -> None:
+        """Public statement made while playing turn self.turn + 1."""
+        self.public_board.append({"turn": self.turn + 1, "sender": sender, "text": text})
+
+    def deliver(self, sender: str, to: str, text: str) -> None:
+        if to == "public":
+            self.post(sender, text)
+        else:
+            self.inbox.setdefault(to, []).append(f"{sender}: {text}")
+
+    def board_lines(self, min_turn: int) -> list[str]:
+        return [f"{b['sender']}: {b['text']}" for b in self.public_board if b["turn"] >= min_turn]
 
     @classmethod
     def default(cls, actors: dict[str, ActorState] | None = None) -> "WorldState":
@@ -104,7 +118,9 @@ class WorldState(BaseModel):
         if isinstance(value, bool) or key not in RANGES:
             setattr(obj, field, value)
         else:
-            setattr(obj, field, _clamp(float(value), RANGES[key]))
+            clamped = _clamp(float(value), RANGES[key])
+            is_int = type(obj).model_fields[field].annotation is int
+            setattr(obj, field, int(round(clamped)) if is_int else float(clamped))
 
     def apply(self, path: str, delta: float) -> float:
         """Add delta (clamped); return the delta actually applied."""
@@ -113,5 +129,7 @@ class WorldState(BaseModel):
         new = _clamp(old + delta, RANGES.get(key, (None, None)))
         if type(obj).model_fields[field].annotation is int:
             new = int(round(new))
+        elif not isinstance(new, bool):
+            new = float(new)
         setattr(obj, field, new)
         return new - old

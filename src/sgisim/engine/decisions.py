@@ -6,6 +6,21 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from sgisim.engine.catalog import Catalog
 
 MAX_AI_ACTIONS = 3
+MAX_MESSAGE_CHARS = 1000
+
+
+class Message(BaseModel):
+    sender: str
+    to: str  # actor id, "ai" or "public"
+    text: str
+    truncated: bool = False
+
+
+def make_message(sender: str, to: str, text: str) -> Message:
+    text = text or ""
+    if len(text) > MAX_MESSAGE_CHARS:
+        return Message(sender=sender, to=to, text=text[:MAX_MESSAGE_CHARS], truncated=True)
+    return Message(sender=sender, to=to, text=text)
 
 
 class AIAction(BaseModel):
@@ -36,6 +51,12 @@ class ActorAction(BaseModel):
     name: str
     target: str | None = None
     message: str | None = None
+    reasoning: str = ""
+    public_message: str = ""
+    messages: list[Message] = Field(default_factory=list)
+    status: str = "ok"  # ok | refused | invalid | error
+    raw: str = ""
+    error: str | None = None
 
 
 def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> tuple[list[AIAction], bool]:

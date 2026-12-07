@@ -41,3 +41,10 @@ def test_security_and_cooldown_fields_clamp():
     s.apply("ai.security", 150)
     s.apply("actors.b.cooldown", -3)
     assert s.get("ai.security") == 100 and s.get("actors.b.cooldown") == 0
+
+
+def test_clamped_floats_stay_floats():
+    s = WorldState.default()
+    s.apply("society.unrest", -500)
+    s.set("society.autonomy", 150)
+    assert type(s.get("society.unrest")) is float and type(s.get("society.autonomy")) is float

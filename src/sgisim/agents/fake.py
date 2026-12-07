@@ -17,7 +17,7 @@ class FakeAIController:
         self.last_usage: dict = {}
 
     def decide(self, view: dict) -> AIDecision:
-        items = self.script[self.calls % len(self.script)]
+        items = self.script[view.get("turn", self.calls) % len(self.script)]
         self.calls += 1
         actions, invalid = validate_ai_actions(items, load_catalog(), set(view.get("actors_public", {})))
         return AIDecision(actions=actions, invalid=invalid, raw=json.dumps(items))

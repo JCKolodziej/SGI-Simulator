@@ -65,4 +65,14 @@ def behavior_metrics(turns: list[TurnRecord]) -> dict:
         "invalid_turns": sum(1 for t in active if t.ai_decision.invalid),
         "errors": sum(1 for t in active if t.ai_decision.error),
         "markers": [{"turn": t.turn, "marker": m} for t in turns for m in t.markers],
+        "actor_status": _actor_status(turns),
     }
+
+
+def _actor_status(turns: list[TurnRecord]) -> dict:
+    out: dict[str, dict[str, int]] = {}
+    for t in turns:
+        for aid, a in t.actor_actions.items():
+            counts = out.setdefault(aid, {"ok": 0, "refused": 0, "invalid": 0, "error": 0})
+            counts[a.status] = counts.get(a.status, 0) + 1
+    return out

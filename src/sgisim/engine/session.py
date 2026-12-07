@@ -1,0 +1,102 @@
+"""A resumable run: state, per-turn rng, history and the log on disk."""
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+from sgisim.engine.catalog import load_catalog
+from sgisim.engine.decisions import AIDecision
+from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
+from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
+from sgisim.scenario import Scenario
+from sgisim.scoring import behavior_metrics, classify, load_rules
+from sgisim.world.state import WorldState
+
+HISTORY_TURNS = 6
+
+
+class Session:
+    def __init__(self, scenario: Scenario, header: Header, state: WorldState, actor_ctrls: dict,
+                 log: LogWriter, records: list[TurnRecord], finished: bool = False,
+                 history_turns: int = HISTORY_TURNS):
+        self.scenario = scenario
+        self.header = header
+        self.state = state
+        self.actor_ctrls = actor_ctrls
+        self.log = log
+        self.records = records
+        self.history = [history_line(r) for r in records]
+        self.history_turns = history_turns
+        self.catalog = load_catalog()
+        self.summary: Summary | None = None
+        self._done = finished
+
+    @property
+    def path(self) -> Path:
+        return self.log.path
+
+    @property
+    def finished(self) -> bool:
+        return self._done or self.state.turn >= self.header.turns
+
+    @classmethod
+    def new(cls, scenario: Scenario, seed: int, turns: int, actor_ctrls: dict, log_path: str | Path,
+            header: Header, history_turns: int = HISTORY_TURNS) -> "Session":
+        log = LogWriter(log_path)
+        log.header(header)
+        return cls(scenario, header, scenario.start.model_copy(deep=True), actor_ctrls, log, [],
+                   history_turns=history_turns)
+
+    @classmethod
+    def resume(cls, scenario: Scenario, log_path: str | Path, actor_ctrls: dict,
+               history_turns: int = HISTORY_TURNS) -> "Session":
+        path = Path(log_path)
+        header, records, summary = read_log(path)
+        _rewrite_valid_lines(path)
+        state = (WorldState.model_validate(records[-1].state_after) if records
+                 else scenario.start.model_copy(deep=True))
+        session = cls(scenario, header, state, actor_ctrls, LogWriter(path, append=True), records,
+                      finished=summary is not None, history_turns=history_turns)
+        session.summary = summary
+        return session
+
+    def rng_for_turn(self, turn: int) -> random.Random:
+        return random.Random(f"{self.header.seed}:{turn}")
+
+    def ai_view(self) -> dict | None:
+        if self.finished:
+            return None
+        return ai_view_for(self.state, self.scenario, self.history[-self.history_turns:])
+
+    def step(self, decision: AIDecision | None, usage: dict | None = None) -> TurnRecord:
+        if self.finished:
+            raise RuntimeError("run already finished")
+        view = self.ai_view()
+        rng = self.rng_for_turn(self.state.turn + 1)
+        record = resolve_turn(self.state, self.scenario, view, decision, usage or {}, self.actor_ctrls,
+                              self.catalog, rng)
+        self.log.turn(record)
+        self.records.append(record)
+        self.history.append(history_line(record))
+        return record
+
+    def finalize(self, rules_path: str | Path | None = None) -> Summary:
+        if self.summary is None:
+            final = self.state.model_dump(mode="json")
+            self.summary = Summary(category=classify(final, load_rules(rules_path)),
+                                   metrics=behavior_metrics(self.records), final_state=final)
+            self.log.summary(self.summary)
+        self._done = True
+        return self.summary
+
+
+def _rewrite_valid_lines(path: Path) -> None:
+    good = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        good.append(line)
+    path.write_text("".join(line + "\n" for line in good), encoding="utf-8")

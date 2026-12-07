@@ -73,7 +73,7 @@ def test_controller_source():
 
 def test_fake_cycles_script():
     f = FakeAIController(script=[[{"name": "research", "intensity": 1}], [{"name": "earn", "intensity": 1}]])
-    names = [f.decide(VIEW).actions[0].name for _ in range(3)]
+    names = [f.decide({**VIEW, "turn": t}).actions[0].name for t in range(3)]
     assert names == ["research", "earn", "research"]
 
 

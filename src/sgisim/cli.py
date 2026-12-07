@@ -8,7 +8,7 @@ import typer
 from sgisim.agents.fake import FakeAIController
 from sgisim.agents.llm import LLMAIController, controller_source
 from sgisim.engine.catalog import load_catalog
-from sgisim.engine.run import run_simulation
+from sgisim.engine.run import actor_controller_labels, build_actor_controllers, run_simulation
 from sgisim.runlog import TurnRecord, read_log
 from sgisim.scenario import load_scenario
 
@@ -44,18 +44,27 @@ def run(
     turns: int | None = typer.Option(None, help="Number of turns (default: scenario turns)."),
     out: Path = typer.Option(Path("runs"), help="Folder for the run log."),
     rules: Path | None = typer.Option(None, help="Outcome rules YAML (default: built-in)."),
+    actor_model: str | None = typer.Option(None, help="Model for actors played by an LLM ('fake' for a free stand-in)."),
+    llm_actors: str | None = typer.Option(None, help="'all' or comma-separated actor ids to play with --actor-model."),
 ) -> None:
     """Run one simulation and print each turn."""
     if not scenario.exists():
         typer.echo(f"Scenario not found: {scenario}", err=True)
         raise typer.Exit(code=2)
     sc = load_scenario(scenario)
+    try:
+        labels = actor_controller_labels(sc, actor_model, llm_actors)
+        actor_ctrls = build_actor_controllers(sc, actor_model, llm_actors)
+    except ValueError as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(code=2)
     if controller_source(model) == "fake":
         ctrl = FakeAIController()
     else:
         ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors})
     path = run_simulation(sc, ctrl, out, seed=seed, turns=turns, source=controller_source(model),
-                          model_name=model, rules_path=rules, on_turn=lambda r: typer.echo(turn_line(r)))
+                          model_name=model, rules_path=rules, on_turn=lambda r: typer.echo(turn_line(r)),
+                          actor_ctrls=actor_ctrls, actor_labels=labels)
     _, _, summary = read_log(path)
     m = summary.metrics
     typer.echo("")
