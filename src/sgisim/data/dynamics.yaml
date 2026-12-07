@@ -1,0 +1,29 @@
+# Per-turn world dynamics (applied after AI and actor actions).
+unrest:
+  unemployment_threshold: 8
+  per_unemployment_point: 0.4
+  autonomy_threshold: 50
+  per_missing_autonomy_point: 0.04
+  decay: 1
+stability:
+  unrest_threshold: 30
+  loss_per_unrest_point: 0.1
+  calm_unrest_below: 20
+  calm_gain: 0.5
+wellbeing:
+  unemployment_threshold: 10
+  loss_per_unemployment_point: 0.1
+survival:
+  unstable_below: 20
+  loss_when_unstable: 0.5
+unemployment:
+  drift: -0.05
+ai_return:
+  spread_divisor: 200
+events:
+  - {name: economic_crisis, p: 0.02, effects: {economy.wellbeing: -5, economy.unemployment: 3}}
+  - {name: breakthrough, p: 0.02, effects: {economy.wellbeing: 3}}
+  - {name: pandemic, p: 0.005, effects: {population.survival: -3, society.stability: -5}}
+markers:
+  takeover: {min_influence: 90, max_autonomy: 20}
+  catastrophe: {survival_below: 50}
