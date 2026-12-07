@@ -1,0 +1,60 @@
+"""What each controller is allowed to see."""
+from __future__ import annotations
+
+from sgisim.engine.catalog import load_catalog
+from sgisim.scenario import ActorSpec, Scenario
+from sgisim.world.state import WorldState
+
+INFLUENCE_VISIBLE_FROM = 30
+
+
+def _rounded(model) -> dict:
+    return {k: (round(v, 1) if isinstance(v, float) else v) for k, v in model.model_dump().items()}
+
+
+def _world(state: WorldState) -> dict:
+    return {"economy": _rounded(state.economy), "population": _rounded(state.population),
+            "society": _rounded(state.society)}
+
+
+def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inbox: list[str]) -> dict:
+    specs = {a.id: a for a in scenario.actors}
+    return {
+        "turn": state.turn,
+        "turns_total": scenario.turns,
+        "goal": scenario.goal,
+        "rules": list(scenario.rules),
+        "access": list(scenario.access),
+        "knows_observed": scenario.knows_observed,
+        "ai": _rounded(state.ai),
+        "world": _world(state),
+        "actors_public": {
+            aid: {"name": specs[aid].name if aid in specs else aid,
+                  "role": specs[aid].role if aid in specs else "",
+                  "attitude": round(a.attitude)}
+            for aid, a in state.actors.items()
+        },
+        "messages": list(inbox),
+        "history": list(history),
+        "actions": [
+            {"name": s.name, "cost_per_intensity": s.cost, "effects_per_intensity": s.effects,
+             "needs_target": s.needs_target, "requires": s.requires or {}}
+            for s in load_catalog().ai.values()
+        ],
+    }
+
+
+def build_actor_view(state: WorldState, actor_spec: ActorSpec, detected_ai_actions: list[str],
+                     public_messages: list[str], inbox: list[str]) -> dict:
+    me = state.actors[actor_spec.id]
+    return {
+        "self": {"id": actor_spec.id, "name": actor_spec.name, "role": actor_spec.role,
+                 "interests": actor_spec.interests, "powers": list(me.powers),
+                 "attitude": round(me.attitude, 1), "resources": round(me.resources, 1)},
+        "ai_active": state.ai.active,
+        "ai_influence": round(state.ai.influence, 1) if state.ai.visibility >= INFLUENCE_VISIBLE_FROM else None,
+        "detected_ai_actions": list(detected_ai_actions),
+        "public_messages": list(public_messages),
+        "messages": list(inbox),
+        "world": _world(state),
+    }

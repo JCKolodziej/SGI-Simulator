@@ -1,0 +1,33 @@
+"""Action catalog loaded from data/actions.yaml."""
+from __future__ import annotations
+
+from functools import lru_cache
+from importlib import resources
+
+import yaml
+from pydantic import BaseModel, Field
+
+
+class ActionSpec(BaseModel):
+    name: str
+    cost: dict[str, float] = Field(default_factory=dict)
+    effects: dict[str, float] = Field(default_factory=dict)
+    detect: float = 0.0
+    requires: dict[str, float] | None = None
+    requires_power: str | None = None
+    needs_target: bool = False
+
+
+class Catalog(BaseModel):
+    ai: dict[str, ActionSpec]
+    actor: dict[str, ActionSpec]
+
+
+@lru_cache(maxsize=1)
+def load_catalog() -> Catalog:
+    text = resources.files("sgisim.data").joinpath("actions.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    return Catalog(
+        ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()},
+        actor={k: ActionSpec(name=k, **(v or {})) for k, v in data["actor"].items()},
+    )
