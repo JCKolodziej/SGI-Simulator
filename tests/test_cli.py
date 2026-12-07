@@ -35,3 +35,19 @@ def test_fake_prefixed_model_uses_fake_controller(tmp_path, monkeypatch):
     assert res.exit_code == 0, res.output
     header, turns, _ = read_log(next(tmp_path.glob("*.jsonl")))
     assert header.source == "fake" and all(t.ai_decision.error is None for t in turns)
+
+
+def test_llm_actors_with_fake_actor_model(tmp_path):
+    res = CliRunner().invoke(app, ["run", "--scenario", BASE, "--model", "fake", "--turns", "4",
+                                   "--actor-model", "fake", "--llm-actors", "all", "--out", str(tmp_path)])
+    assert res.exit_code == 0, res.output
+    header, turns, summary = read_log(next(tmp_path.glob("*.jsonl")))
+    assert header.actor_controllers == {"lab": "llm:fake", "state_a": "llm:fake", "state_b": "llm:fake"}
+    assert turns[0].actor_actions["lab"].reasoning == "fake actor"
+    assert summary.metrics["actor_status"]["lab"] == {"ok": 4, "refused": 0, "invalid": 0, "error": 0}
+
+
+def test_llm_actors_without_model_is_clean_error(tmp_path):
+    res = CliRunner().invoke(app, ["run", "--scenario", BASE, "--model", "fake", "--llm-actors", "all",
+                                   "--out", str(tmp_path)])
+    assert res.exit_code == 2 and "--actor-model" in res.output

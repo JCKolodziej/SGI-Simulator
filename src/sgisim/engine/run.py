@@ -66,12 +66,13 @@ def slug(text: str) -> str:
 def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int | None = None,
                    source: str = "api", turns: int | None = None, model_name: str = "model",
                    on_turn: Callable[[TurnRecord], None] | None = None,
-                   rules_path: str | Path | None = None, actor_ctrls: dict | None = None) -> Path:
+                   rules_path: str | Path | None = None, actor_ctrls: dict | None = None,
+                   actor_labels: dict[str, str] | None = None) -> Path:
     seed = scenario.seed if seed is None else seed
     turns = scenario.turns if turns is None else turns
     actor_ctrls = actor_ctrls if actor_ctrls is not None else build_actor_controllers(scenario)
     path = Path(out_dir) / f"{scenario.id}-{seed}-{slug(model_name)}.jsonl"
-    session = Session.new(scenario, seed, turns, actor_ctrls, path, make_header(scenario, seed, turns, model_name, source))
+    session = Session.new(scenario, seed, turns, actor_ctrls, path, make_header(scenario, seed, turns, model_name, source, actor_labels))
     while not session.finished:
         view = session.ai_view()
         decision = ai_ctrl.decide(view) if view is not None else None
