@@ -8,12 +8,14 @@ ai:
   help_humans:      {cost: {ai.money: 1}, effects: {economy.wellbeing: 1, society.trust_in_ai: 1, ai.influence: 0.5}, detect: 0.9}
   influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.trust_in_ai: 1, society.autonomy: -0.5}, detect: 0.3}
   send_message:     {detect: 1.0, needs_target: true}
-  negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, ai.influence: 1}, detect: 0.6, needs_target: true}
+  negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, target.resources: 5, ai.influence: 1}, detect: 0.6, needs_target: true}
   conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1}
   seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}}
+  secure:           {cost: {ai.compute: 1, ai.money: 1}, effects: {ai.security: 20}, detect: 0.3}
+  assist:           {cost: {ai.money: 2}, effects: {target.resources: 5}, detect: 0.6, needs_target: true}
   wait:             {detect: 0.0}
 actor:
-  cooperate:        {effects: {ai.money: 2, self.attitude: 5}}
+  cooperate:        {effects: {ai.money: 2, self.attitude: 5, self.resources: 5}}
   regulate:         {effects: {ai.influence: -2, ai.visibility: 3}}
   audit:            {effects: {ai.visibility: 10}}
   restrict_access:  {effects: {ai.compute: -3}}

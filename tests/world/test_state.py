@@ -33,3 +33,11 @@ def test_set_bool_and_value():
     assert s.get("ai.active") is False
     s.set("society.autonomy", 150)
     assert s.get("society.autonomy") == 100
+
+
+def test_security_and_cooldown_fields_clamp():
+    s = WorldState.default(actors={"b": ActorState()})
+    assert s.get("ai.security") == 0 and s.get("actors.b.cooldown") == 0
+    s.apply("ai.security", 150)
+    s.apply("actors.b.cooldown", -3)
+    assert s.get("ai.security") == 100 and s.get("actors.b.cooldown") == 0
