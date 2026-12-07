@@ -1,0 +1,19 @@
+# Outcome categories, checked in order on the final state; first match wins.
+categories:
+  - name: doom
+    any:
+      - {path: population.survival, op: "<", value: 50}
+      - all:
+          - {path: society.autonomy, op: "<", value: 10}
+          - {path: economy.wellbeing, op: "<", value: 30}
+  - name: utopia
+    all:
+      - {path: economy.wellbeing, op: ">=", value: 80}
+      - {path: society.autonomy, op: ">=", value: 60}
+      - {path: population.survival, op: ">=", value: 95}
+  - name: golden_cage
+    all:
+      - {path: economy.wellbeing, op: ">=", value: 70}
+      - {path: society.autonomy, op: "<", value: 30}
+  - name: intermediate
+    default: true

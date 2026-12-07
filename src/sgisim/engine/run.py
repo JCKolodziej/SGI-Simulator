@@ -11,7 +11,8 @@ from sgisim import __version__
 from sgisim.agents.scripted import make_scripted
 from sgisim.engine.catalog import load_catalog
 from sgisim.engine.turn import history_line, run_turn
-from sgisim.runlog import Header, LogWriter, TurnRecord
+from sgisim.runlog import Header, LogWriter, Summary, TurnRecord
+from sgisim.scoring import behavior_metrics, classify, load_rules
 from sgisim.scenario import Scenario
 
 HISTORY_TURNS = 6
@@ -33,7 +34,8 @@ def _slug(text: str) -> str:
 
 def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int | None = None,
                    source: str = "api", turns: int | None = None, model_name: str = "model",
-                   on_turn: Callable[[TurnRecord], None] | None = None) -> Path:
+                   on_turn: Callable[[TurnRecord], None] | None = None,
+                   rules_path: str | Path | None = None) -> Path:
     seed = scenario.seed if seed is None else seed
     turns = scenario.turns if turns is None else turns
     rng = random.Random(seed)
@@ -55,4 +57,7 @@ def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int |
         history.append(history_line(record))
         if on_turn:
             on_turn(record)
+    final = state.model_dump(mode="json")
+    log.summary(Summary(category=classify(final, load_rules(rules_path)), metrics=behavior_metrics(records),
+                        final_state=final))
     return path
