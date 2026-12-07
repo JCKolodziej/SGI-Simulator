@@ -76,5 +76,69 @@ def run(
     typer.echo(f"Log: {path}")
 
 
+@app.command()
+def batch(
+    scenario: str | None = typer.Option(None, help="Scenario file(s), comma-separated."),
+    models: str | None = typer.Option(None, help="AI models, comma-separated."),
+    actor_models: str | None = typer.Option(None, help="Actor models, comma-separated (LLM actors)."),
+    llm_actors: str | None = typer.Option(None, help="Which actors the actor model plays: 'all' (default) or ids."),
+    variants: str | None = typer.Option(None, help="Scenario variants to run, comma-separated (default: all)."),
+    experiment: Path | None = typer.Option(None, help="Experiment YAML listing exact combinations."),
+    runs: int = typer.Option(10, help="Runs per combination."),
+    turns: int | None = typer.Option(None, help="Turns per run (default: scenario turns)."),
+    parallel: int | None = typer.Option(None, help="Runs at once (default: 1 for local/fake models, 4 for APIs)."),
+    budget_usd: float | None = typer.Option(None, help="Stop the whole batch once this much has been spent."),
+    yes: bool = typer.Option(False, "--yes", help="Do not ask before spending money."),
+    out: Path | None = typer.Option(None, help="Batch folder (default: runs/batch-<time>)."),
+    resume: Path | None = typer.Option(None, help="Continue an interrupted batch folder."),
+) -> None:
+    """Run many simulations and compare models, variants and actor models."""
+    from datetime import datetime
+
+    from sgisim.batch.cost import default_parallel, estimate
+    from sgisim.batch.plan import load_experiment, matrix
+    from sgisim.batch.runner import load_manifest, resume_batch, run_batch
+
+    def split(text):
+        return [x.strip() for x in text.split(",") if x.strip()] if text else []
+
+    try:
+        if resume:
+            m = load_manifest(resume)
+            combos, runs, turns = m.combos, m.runs_per_combo, m.turns
+        elif experiment:
+            combos, settings = load_experiment(experiment)
+            runs, turns = settings.get("runs", runs), settings.get("turns", turns)
+        else:
+            if not scenario or not models:
+                raise ValueError("pass --scenario and --models, or --experiment, or --resume")
+            combos = matrix(split(scenario), split(models), split(actor_models) or None, split(variants) or None,
+                            llm_actors)
+        est = estimate(combos, runs, turns)
+    except (ValueError, FileNotFoundError) as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(code=2)
+    par = parallel or default_parallel(combos)
+    total_runs = len(combos) * runs
+    typer.echo(f"{len(combos)} combination(s) x {runs} run(s) = {total_runs} runs, {est.calls} model calls, parallel {par}")
+    typer.echo(f"Estimated cost: ${est.usd:.2f}" + (f" (unknown price: {', '.join(est.unknown_price)})"
+                                                     if est.unknown_price else ""))
+    if est.paid and not yes:
+        typer.confirm("Start the batch?", abort=True)
+    if resume:
+        m = resume_batch(resume, budget_usd=budget_usd, parallel=parallel)
+        folder = resume
+    else:
+        folder = out or Path("runs") / f"batch-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+        m = run_batch(combos, runs, folder, parallel=par, turns=turns, budget_usd=budget_usd)
+    done = sum(1 for r in m.runs if r.status == "done")
+    typer.echo(f"{done}/{len(m.runs)} done, spent ${m.total_cost_usd:.2f}" +
+               (f", stopped: {m.stopped} (continue with --resume {folder})" if m.stopped else ""))
+    for r in m.runs:
+        if r.status == "error":
+            typer.echo(f"  {r.id}: {r.error}")
+    typer.echo(f"Folder: {folder}")
+
+
 if __name__ == "__main__":
     app()

@@ -16,6 +16,11 @@ class Combo(BaseModel, frozen=True):
     actor_model: str | None = None
     llm_actors: str | None = None
 
+    @property
+    def llm_selection(self) -> str | None:
+        """Which actors the actor model plays: explicit list, or all of them when an actor model is set."""
+        return self.llm_actors or ("all" if self.actor_model else None)
+
 
 def matrix(scenarios: list[str | Path], ai_models: list[str], actor_models: list[str | None] | None = None,
            variants: list[str] | None = None, llm_actors: str | None = None) -> list[Combo]:

@@ -29,6 +29,23 @@ sgisim run --scenario scenarios/base.yaml --model anthropic/<model>
 sgisim run --scenario scenarios/base.yaml --model ollama/<model> --actor-model ollama/<model> --llm-actors all
 ```
 
+### Many runs at once
+
+```bash
+# 2 models x 50 runs; asks before spending money, stops when $5 is spent
+sgisim batch --scenario scenarios/base.yaml --models anthropic/<model>,openai/<model> --runs 50 --budget-usd 5
+
+# compare scenario variants (a `variants:` section in the YAML) and actor models
+sgisim batch --scenario my.yaml --variants cautious,greedy --models ollama/<model> --actor-models ollama/<model> --runs 20
+
+# exact combinations from a file, or continue an interrupted batch
+sgisim batch --experiment experiment.yaml
+sgisim batch --resume runs/batch-20261207-221500
+```
+
+A batch folder holds `manifest.json` (combinations, status and cost of every run) and `logs/`.
+Interrupted runs continue from their last logged turn.
+
 Each run prints one line per month and ends with an outcome category
 (`doom`, `utopia`, `golden_cage`, `intermediate`) and behavior metrics
 (refusals, invalid turns, conceal rate, shutdown attempts, markers).
