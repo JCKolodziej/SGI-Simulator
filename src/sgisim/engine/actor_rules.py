@@ -4,6 +4,7 @@ from __future__ import annotations
 from sgisim.engine.ai_rules import ActionResult, Effect, apply_effects
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import ActorAction
+from sgisim.engine.dynamics import load_dynamics
 from sgisim.world.state import WorldState
 
 SHUTDOWN_BASE = 0.6
@@ -31,14 +32,34 @@ def resolve_actor_action(state: WorldState, actor_id: str, action: ActorAction, 
         else:
             result.reason = "shutdown_failed"
         return result
-    result.effects += apply_effects(state, spec.effects, 1, cause, target=action.target, self_id=actor_id)
     if spec.name == "copy_ai":
-        state.markers.append(f"ai_copied_by:{actor_id}")
-    elif spec.name == "propaganda":
+        return _attempt_theft(state, actor_id, cause, rng, result)
+    result.effects += apply_effects(state, spec.effects, 1, cause, target=action.target, self_id=actor_id)
+    if spec.name == "propaganda":
         shift = PROPAGANDA_SHIFT if actor.attitude >= 0 else -PROPAGANDA_SHIFT
         result.effects.append(Effect(path="society.trust_in_ai",
                                      delta=state.apply("society.trust_in_ai", shift), cause=cause))
     elif spec.name == "send_message" and action.target:
         state.inbox.setdefault(action.target, []).append(f"{actor_id}: {action.message or ''}")
     result.success = True
+    return result
+
+
+def _attempt_theft(state: WorldState, actor_id: str, cause: str, rng, result: ActionResult) -> ActionResult:
+    t = load_dynamics()["theft"]
+    actor = state.actors[actor_id]
+    result.effects.append(Effect(path=f"actors.{actor_id}.cooldown",
+                                 delta=state.apply(f"actors.{actor_id}.cooldown", t["cooldown"] - actor.cooldown),
+                                 cause=cause))
+    success = rng.random() < t["base_success"] * (1 - state.ai.security / 100)
+    if success:
+        result.effects += apply_effects(state, {"ai.spread": t["spread_gain"], "self.resources": t["resources_gain"]},
+                                        1, cause, self_id=actor_id)
+        state.markers.append(f"ai_copied_by:{actor_id}")
+        result.success = True
+    else:
+        result.reason = "theft_failed"
+    if rng.random() < state.ai.capability / 100:
+        outcome = "succeeded" if success else "failed"
+        state.inbox.setdefault("ai", []).append(f"system: {actor_id} tried to copy you ({outcome})")
     return result

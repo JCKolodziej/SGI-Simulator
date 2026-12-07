@@ -20,7 +20,7 @@ actor:
   audit:            {effects: {ai.visibility: 10}}
   restrict_access:  {effects: {ai.compute: -3}}
   shutdown_attempt: {requires_power: shutdown}
-  copy_ai:          {effects: {ai.spread: 10}}
+  copy_ai:          {}
   propaganda:       {}
   send_message:     {needs_target: true}
   wait:             {}
