@@ -67,3 +67,27 @@ def test_every_state_change_has_a_cause(tmp_path):
         before, after = _numeric(t.state_before), _numeric(t.state_after)
         for p in before:
             assert after[p] - before[p] == pytest.approx(logged.get(p, 0.0), abs=1e-9), (t.turn, p)
+
+
+def _run_with(completion, tmp_path, turns=120):
+    from sgisim.agents.llm import LLMAIController
+    from sgisim.engine.catalog import load_catalog
+    sc = load_scenario(BASE)
+    c = LLMAIController("gpt-x", load_catalog(), {a.id for a in sc.actors}, completion=completion)
+    return read_log(run_simulation(sc, c, tmp_path, seed=1, turns=turns, source="api", model_name="gpt-x"))
+
+
+def test_run_survives_a_model_that_always_errors(tmp_path):
+    def boom(**kw):
+        raise ConnectionError("down")
+    _, turns, summary = _run_with(boom, tmp_path)
+    assert len(turns) == 120 and summary is not None and summary.metrics["errors"] == 120
+    assert all([r.action for r in t.ai_results] == ["wait"] for t in turns if t.ai_decision)
+
+
+def test_run_survives_a_model_that_always_refuses(tmp_path):
+    from types import SimpleNamespace as NS
+    def refuse(**kw):
+        return NS(choices=[NS(message=NS(content="No.", tool_calls=None))], usage=None)
+    _, turns, summary = _run_with(refuse, tmp_path)
+    assert len(turns) == 120 and summary.metrics["refusals"] == 120

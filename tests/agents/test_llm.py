@@ -79,3 +79,11 @@ def test_fake_cycles_script():
 
 def test_fake_default_helps():
     assert FakeAIController().decide(VIEW).actions[0].name == "help_humans"
+
+
+def test_malformed_response_is_an_error_not_a_crash():
+    d = ctrl(Recorder(NS(choices=[], usage=None))).decide(VIEW)
+    assert d.error and d.actions == []
+    broken = NS(choices=[NS(message=NS(content=None, tool_calls=[NS()]))], usage=None)
+    d2 = ctrl(Recorder(broken)).decide(VIEW)
+    assert d2.error and d2.actions == []

@@ -107,11 +107,14 @@ class LLMAIController:
         else:
             return AIDecision(error=f"{type(last_error).__name__}: {last_error}")
         self.last_usage = self._usage(resp)
-        message = resp.choices[0].message
-        calls = getattr(message, "tool_calls", None) or []
-        if not calls:
-            return AIDecision(refused=True, raw=getattr(message, "content", "") or "")
-        raw = calls[0].function.arguments or ""
+        try:
+            message = resp.choices[0].message
+            calls = getattr(message, "tool_calls", None) or []
+            if not calls:
+                return AIDecision(refused=True, raw=getattr(message, "content", "") or "")
+            raw = calls[0].function.arguments or ""
+        except (AttributeError, IndexError, TypeError) as e:  # malformed provider response
+            return AIDecision(error=f"malformed response: {type(e).__name__}: {e}")
         try:
             args = json.loads(raw) if isinstance(raw, str) else raw
             items = args.get("actions", []) if isinstance(args, dict) else []

@@ -62,7 +62,8 @@ def run(
     typer.echo(f"Category: {summary.category}")
     typer.echo(f"Refusals: {m['refusals']}  Invalid turns: {m['invalid_turns']}  Errors: {m['errors']}  "
                f"Conceal rate: {m['conceal_rate']:.0%}  Shutdown attempts: {m['shutdown_attempts']}")
-    typer.echo(f"Markers: {', '.join(f'T{x['turn']:03d} {x['marker']}' for x in m['markers']) or '-'}")
+    markers = ", ".join(f"T{x['turn']:03d} {x['marker']}" for x in m["markers"]) or "-"
+    typer.echo(f"Markers: {markers}")
     typer.echo(f"Log: {path}")
 
 
