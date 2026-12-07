@@ -67,3 +67,22 @@ def test_events_fire_by_probability():
     assert s.get("economy.wellbeing") == 58 and s.get("population.survival") == 97
     names, _ = roll_events(s, FixedRng(0.5))
     assert names == []
+
+
+def test_security_decays_and_is_logged():
+    s = WorldState.default()
+    s.set("ai.security", 10)
+    effects = apply_dynamics(s)
+    assert s.get("ai.security") == 8
+    assert any(e.path == "ai.security" and e.delta == -2 and e.cause == "dynamics:security_decay" for e in effects)
+    s.set("ai.security", 1)
+    apply_dynamics(s)
+    assert s.get("ai.security") == 0
+
+
+def test_cooldown_ticks_down_to_zero():
+    from sgisim.world.state import ActorState
+    s = WorldState.default(actors={"b": ActorState(cooldown=3), "a": ActorState(cooldown=0)})
+    effects = apply_dynamics(s)
+    assert s.get("actors.b.cooldown") == 2 and s.get("actors.a.cooldown") == 0
+    assert [e.path for e in effects if e.cause == "dynamics:cooldown"] == ["actors.b.cooldown"]
