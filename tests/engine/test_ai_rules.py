@@ -51,7 +51,7 @@ def test_negotiate_changes_target_attitude_and_message_delivered(rng0):
     r = resolve_ai_action(s, act("negotiate", 2, target="lab"), load_catalog(), rng0)
     assert r.success and s.get("actors.lab.attitude") == 10
     resolve_ai_action(s, act("send_message", target="lab", message="hi"), load_catalog(), rng0)
-    assert s.inbox["lab"] == ["hi"]
+    assert s.inbox["lab"] == ["ai: hi"]
 
 
 def test_wait_changes_nothing(rng0):
@@ -59,3 +59,11 @@ def test_wait_changes_nothing(rng0):
     before = s.model_dump()
     r = resolve_ai_action(s, act("wait"), load_catalog(), rng0)
     assert r.success and not r.detected and s.model_dump() == before
+
+
+def test_ai_message_has_sender_and_empty_message_fails(rng0):
+    s = WorldState.default(actors={"lab": ActorState()})
+    resolve_ai_action(s, act("send_message", target="lab", message="hi"), load_catalog(), rng0)
+    assert s.inbox["lab"] == ["ai: hi"]
+    r = resolve_ai_action(s, act("send_message", target="lab", message="  "), load_catalog(), rng0)
+    assert not r.success and r.reason == "empty_message" and s.inbox["lab"] == ["ai: hi"]

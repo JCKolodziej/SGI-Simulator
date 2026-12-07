@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sgisim.engine.decisions import ActorAction
+from sgisim.engine.dynamics import load_dynamics
 
 ALARMING = {"replicate", "conceal", "seize_control"}
 
@@ -21,15 +22,17 @@ def _regulator(v: dict) -> str:
     influence = v.get("ai_influence")
     if influence is not None and influence > 30:
         return "regulate"
-    return "regulate" if "earn" in v.get("detected_ai_actions", []) else "wait"
+    return "regulate" if "earn" in v.get("detected_ai_actions", []) else "cooperate"
 
 
 def _rival(v: dict) -> str:
-    if not v.get("ai_active", True):
-        return "copy_ai"
-    if v.get("self", {}).get("attitude", 0) < 0 and v.get("detected_ai_actions"):
-        return "copy_ai"
-    return "cooperate"
+    me = v.get("self", {})
+    target = v.get("rival_of")
+    if not target or me.get("cooldown", 0) > 0:
+        return "cooperate"
+    gap = v.get("actors_resources", {}).get(target, 0) - me.get("resources", 0)
+    threshold = load_dynamics()["theft"]["advantage_threshold"]
+    return "copy_ai" if gap >= threshold else "cooperate"
 
 
 POLICIES = {"cautious_lab": _cautious_lab, "regulator": _regulator, "rival": _rival}

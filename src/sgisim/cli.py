@@ -50,7 +50,7 @@ def run(
         typer.echo(f"Scenario not found: {scenario}", err=True)
         raise typer.Exit(code=2)
     sc = load_scenario(scenario)
-    if model == "fake":
+    if controller_source(model) == "fake":
         ctrl = FakeAIController()
     else:
         ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors})

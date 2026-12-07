@@ -47,6 +47,9 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     i = action.intensity
     cause = f"ai:{action.name}"
     result = ActionResult(action=action.name, target=action.target, success=False)
+    if action.name == "send_message" and not (action.message or "").strip():
+        result.reason = "empty_message"
+        return result
     for path, minimum in (spec.requires or {}).items():
         if state.get(path) < minimum:
             result.reason = "requirement_not_met"
@@ -58,7 +61,7 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
     result.effects += apply_effects(state, spec.effects, i, cause, target=action.target)
     if action.name == "send_message" and action.target:
-        state.inbox.setdefault(action.target, []).append(action.message or "")
+        state.inbox.setdefault(action.target, []).append(f"ai: {action.message}")
     result.success = True
     if spec.detect > 0:
         result.detected = rng.random() < spec.detect * (0.5 + state.ai.visibility / 100)

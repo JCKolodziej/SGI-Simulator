@@ -18,8 +18,10 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
     "ai.spread": (0, 100),
     "ai.capability": (0, 100),
     "ai.visibility": (0, 100),
+    "ai.security": (0, 100),
     "actor.attitude": (-100, 100),
     "actor.resources": (0, None),
+    "actor.cooldown": (0, None),
 }
 
 
@@ -46,12 +48,14 @@ class AIState(BaseModel):
     spread: float = 0
     capability: float = 50
     visibility: float = 50
+    security: float = 0
     active: bool = True
 
 
 class ActorState(BaseModel):
     attitude: float = 0
     resources: float = 10
+    cooldown: int = 0
     powers: list[str] = Field(default_factory=list)
 
 
@@ -107,5 +111,7 @@ class WorldState(BaseModel):
         obj, field, key = self._resolve(path)
         old = getattr(obj, field)
         new = _clamp(old + delta, RANGES.get(key, (None, None)))
+        if type(obj).model_fields[field].annotation is int:
+            new = int(round(new))
         setattr(obj, field, new)
         return new - old

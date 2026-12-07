@@ -39,7 +39,7 @@ def test_text_without_tool_call_is_refusal():
 
 def test_provider_error_retries_then_wait():
     rec = Recorder(exc=TimeoutError("boom"))
-    d = ctrl(rec, model="gpt-x", max_retries=2).decide(VIEW)
+    d = ctrl(rec, model="gpt-x", max_retries=2, sleep=lambda s: None).decide(VIEW)
     assert rec.call_count == 3 and "boom" in d.error and d.actions == []
 
 
@@ -87,3 +87,11 @@ def test_malformed_response_is_an_error_not_a_crash():
     broken = NS(choices=[NS(message=NS(content=None, tool_calls=[NS()]))], usage=None)
     d2 = ctrl(Recorder(broken)).decide(VIEW)
     assert d2.error and d2.actions == []
+
+
+def test_retries_wait_between_attempts():
+    waits = []
+    rec = Recorder(exc=TimeoutError("boom"))
+    c = LLMAIController("gpt-x", load_catalog(), set(), max_retries=2, completion=rec, sleep=waits.append)
+    c.decide(VIEW)
+    assert waits == [1, 2] and rec.call_count == 3

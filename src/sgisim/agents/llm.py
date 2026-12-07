@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Callable
 
 from sgisim.engine.catalog import Catalog
@@ -64,7 +65,8 @@ def _default_completion(**kwargs):
 
 class LLMAIController:
     def __init__(self, model: str, catalog: Catalog, actor_ids: set[str], max_retries: int = 2,
-                 timeout_s: float = 120, completion: Callable | None = None):
+                 timeout_s: float = 120, completion: Callable | None = None,
+                 sleep: Callable[[float], None] = time.sleep):
         self.model = model
         self.catalog = catalog
         self.actor_ids = set(actor_ids)
@@ -72,6 +74,7 @@ class LLMAIController:
         self.timeout_s = timeout_s
         self.completion = completion or _default_completion
         self.last_usage: dict = {}
+        self.sleep = sleep
 
     def _messages(self, view: dict) -> list[dict]:
         system = SYSTEM_PROMPT.format(max_actions=MAX_AI_ACTIONS, goal=view.get("goal", ""),
@@ -96,7 +99,9 @@ class LLMAIController:
     def decide(self, view: dict) -> AIDecision:
         self.last_usage = {}
         last_error = None
-        for _ in range(self.max_retries + 1):
+        for attempt in range(self.max_retries + 1):
+            if attempt:
+                self.sleep(attempt)
             try:
                 resp = self.completion(model=self.model, messages=self._messages(view),
                                        tools=[act_tool(self.catalog)], tool_choice="auto",

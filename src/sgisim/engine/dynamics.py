@@ -40,6 +40,11 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
     if state.society.stability < sv["unstable_below"]:
         _change(state, "population.survival", -sv["loss_when_unstable"], "instability_kills", out)
     _change(state, "economy.unemployment", d["unemployment"]["drift"], "job_recovery", out)
+    if state.ai.security > 0:
+        _change(state, "ai.security", d["security"]["decay"], "security_decay", out)
+    for aid in sorted(state.actors):
+        if state.actors[aid].cooldown > 0:
+            _change(state, f"actors.{aid}.cooldown", -1, "cooldown", out)
     return out
 
 

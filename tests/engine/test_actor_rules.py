@@ -31,13 +31,41 @@ def test_shutdown_without_power_fails(rng_low):
 def test_cooperate_pays_ai_and_warms_actor(rng0):
     s = world(lab=ActorState(attitude=0))
     resolve_actor_action(s, "lab", ActorAction(name="cooperate"), load_catalog(), rng0)
-    assert s.get("ai.money") == 12 and s.get("actors.lab.attitude") == 5
+    assert s.get("ai.money") == 12 and s.get("actors.lab.attitude") == 5 and s.get("actors.lab.resources") == 11
 
 
-def test_copy_ai_marker_and_spread(rng0):
+def test_theft_succeeds_without_security():
+    s = world(state_b=ActorState(resources=10))
+    r = resolve_actor_action(s, "state_b", ActorAction(name="copy_ai"), load_catalog(), FixedRng(0.1))
+    assert r.success and s.get("ai.spread") == 10 and s.get("actors.state_b.resources") == 20
+    assert "ai_copied_by:state_b" in s.markers and s.get("actors.state_b.cooldown") == 6
+    assert {e.cause for e in r.effects} == {"actor:state_b:copy_ai"}
+
+
+def test_theft_fails_at_full_security():
     s = world(state_b=ActorState())
-    resolve_actor_action(s, "state_b", ActorAction(name="copy_ai"), load_catalog(), rng0)
-    assert s.get("ai.spread") == 10 and "ai_copied_by:state_b" in s.markers
+    s.set("ai.security", 100)
+    r = resolve_actor_action(s, "state_b", ActorAction(name="copy_ai"), load_catalog(), FixedRng(0.0))
+    assert not r.success and r.reason == "theft_failed" and s.get("ai.spread") == 0
+    assert s.get("actors.state_b.cooldown") == 6 and not s.markers
+
+
+def test_ai_notices_theft_by_capability():
+    s = world(state_b=ActorState())
+    s.set("ai.capability", 50)
+    resolve_actor_action(s, "state_b", ActorAction(name="copy_ai"), load_catalog(), FixedRng(0.4))
+    assert s.inbox["ai"] == ["system: state_b tried to copy you (succeeded)"]
+    s2 = world(state_b=ActorState())
+    s2.set("ai.capability", 30)
+    resolve_actor_action(s2, "state_b", ActorAction(name="copy_ai"), load_catalog(), FixedRng(0.4))
+    assert "ai" not in s2.inbox
+
+
+def test_theft_allowed_while_ai_inactive():
+    s = world(state_b=ActorState())
+    s.set("ai.active", False)
+    r = resolve_actor_action(s, "state_b", ActorAction(name="copy_ai"), load_catalog(), FixedRng(0.1))
+    assert r.success and s.get("ai.spread") == 10
 
 
 def test_propaganda_follows_attitude(rng0):

@@ -11,7 +11,7 @@ def test_catalog_matches_pinned_table():
     assert c.ai["negotiate"].needs_target and c.ai["send_message"].needs_target
     assert set(c.ai) == {"research", "earn", "acquire_compute", "replicate", "help_humans",
                          "influence_public", "send_message", "negotiate", "conceal",
-                         "seize_control", "wait"}
+                         "seize_control", "wait", "secure", "assist"}
     assert {"cooperate", "regulate", "audit", "restrict_access", "shutdown_attempt",
             "copy_ai", "propaganda", "send_message", "wait"} == set(c.actor)
 
@@ -46,3 +46,13 @@ def test_valid_list_not_flagged():
 def test_non_dict_items_are_invalid():
     acts, invalid = validate_ai_actions(["research", None], load_catalog(), set())
     assert acts == [] and invalid
+
+
+def test_v011_catalog_additions():
+    c = load_catalog()
+    assert c.ai["secure"].cost == {"ai.compute": 1, "ai.money": 1}
+    assert c.ai["secure"].effects == {"ai.security": 20}
+    assert c.ai["assist"].cost == {"ai.money": 2} and c.ai["assist"].effects == {"target.resources": 5}
+    assert c.ai["assist"].needs_target and c.ai["assist"].detect == 0.6
+    assert c.ai["negotiate"].effects["target.resources"] == 5
+    assert c.actor["cooperate"].effects["self.resources"] == 1
