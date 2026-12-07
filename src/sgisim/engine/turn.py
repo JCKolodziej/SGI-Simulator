@@ -16,11 +16,14 @@ def ai_view_for(state: WorldState, scenario: Scenario, history: list[str]) -> di
     """The AI's view of the world, or None when the AI is inactive. Does not consume the inbox."""
     if not state.ai.active:
         return None
-    return build_ai_view(state, scenario, history, list(state.inbox.get("ai", [])))
+    view = build_ai_view(state, scenario, history, list(state.inbox.get("ai", [])))
+    view["public_board"] = state.board_lines(state.turn)
+    return view
 
 
 def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, decision: AIDecision | None,
                  usage: dict, actor_ctrls: dict, catalog: Catalog, rng) -> TurnRecord:
+    state.public_board = [b for b in state.public_board if b["turn"] >= state.turn]
     state_before = state.model_dump(mode="json")
     markers_start = len(state.markers)
     ai_results, actions = [], []
@@ -32,12 +35,11 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
     else:
         ai_view, decision, usage = None, None, {}
     detected = [r.action for r in ai_results if r.detected]
-    public = [a.public_message for a, r in zip(actions, ai_results) if r.success and a.public_message]
 
     specs = {a.id: a for a in scenario.actors}
     actor_actions, actor_results = {}, []
     for aid in sorted(actor_ctrls):
-        view = build_actor_view(state, specs[aid], detected, public, state.inbox.pop(aid, []))
+        view = build_actor_view(state, specs[aid], detected, state.board_lines(state.turn), state.inbox.pop(aid, []))
         action = actor_ctrls[aid].decide(view)
         actor_actions[aid] = action
         actor_results.append(resolve_actor_action(state, aid, action, catalog, rng))

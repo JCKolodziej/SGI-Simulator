@@ -4,7 +4,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from sgisim.engine.catalog import Catalog
-from sgisim.engine.decisions import AIAction
+from sgisim.engine.decisions import AIAction, Message, make_message
 from sgisim.world.state import WorldState
 
 
@@ -22,6 +22,7 @@ class ActionResult(BaseModel):
     reason: str | None = None
     detected: bool = False
     effects: list[Effect] = Field(default_factory=list)
+    messages: list[Message] = Field(default_factory=list)
 
 
 def resolve_path(path: str, target: str | None = None, self_id: str | None = None) -> str:
@@ -61,7 +62,13 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
     result.effects += apply_effects(state, spec.effects, i, cause, target=action.target)
     if action.name == "send_message" and action.target:
-        state.inbox.setdefault(action.target, []).append(f"ai: {action.message}")
+        msg = make_message("ai", action.target, action.message or "")
+        state.deliver("ai", msg.to, msg.text)
+        result.messages.append(msg)
+    if action.public_message:
+        msg = make_message("ai", "public", action.public_message)
+        state.post("ai", msg.text)
+        result.messages.append(msg)
     result.success = True
     if spec.detect > 0:
         result.detected = rng.random() < spec.detect * (0.5 + state.ai.visibility / 100)

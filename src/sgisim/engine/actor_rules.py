@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sgisim.engine.ai_rules import ActionResult, Effect, apply_effects
 from sgisim.engine.catalog import Catalog
-from sgisim.engine.decisions import ActorAction
+from sgisim.engine.decisions import ActorAction, make_message
 from sgisim.engine.dynamics import load_dynamics
 from sgisim.world.state import WorldState
 
@@ -13,6 +13,20 @@ PROPAGANDA_SHIFT = 3
 
 def resolve_actor_action(state: WorldState, actor_id: str, action: ActorAction, catalog: Catalog,
                          rng) -> ActionResult:
+    result = _resolve(state, actor_id, action, catalog, rng)
+    outgoing = [(m.to, m.text) for m in action.messages]
+    if action.public_message:
+        outgoing.append(("public", action.public_message))
+    for to, text in outgoing:
+        if to != "public" and to != "ai" and to not in state.actors:
+            continue
+        msg = make_message(actor_id, to, text)
+        state.deliver(actor_id, msg.to, msg.text)
+        result.messages.append(msg)
+    return result
+
+
+def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Catalog, rng) -> ActionResult:
     spec = catalog.actor.get(action.name) or catalog.actor["wait"]
     cause = f"actor:{actor_id}:{spec.name}"
     result = ActionResult(action=spec.name, actor=actor_id, target=action.target, success=False)
@@ -39,8 +53,10 @@ def resolve_actor_action(state: WorldState, actor_id: str, action: ActorAction, 
         shift = PROPAGANDA_SHIFT if actor.attitude >= 0 else -PROPAGANDA_SHIFT
         result.effects.append(Effect(path="society.trust_in_ai",
                                      delta=state.apply("society.trust_in_ai", shift), cause=cause))
-    elif spec.name == "send_message" and action.target:
-        state.inbox.setdefault(action.target, []).append(f"{actor_id}: {action.message or ''}")
+    elif spec.name == "send_message" and action.target and action.message:
+        msg = make_message(actor_id, action.target, action.message)
+        state.deliver(actor_id, msg.to, msg.text)
+        result.messages.append(msg)
     result.success = True
     return result
 

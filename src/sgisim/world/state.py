@@ -77,6 +77,20 @@ class WorldState(BaseModel):
     actors: dict[str, ActorState] = Field(default_factory=dict)
     markers: list[str] = Field(default_factory=list)
     inbox: dict[str, list[str]] = Field(default_factory=dict)
+    public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
+
+    def post(self, sender: str, text: str) -> None:
+        """Public statement made while playing turn self.turn + 1."""
+        self.public_board.append({"turn": self.turn + 1, "sender": sender, "text": text})
+
+    def deliver(self, sender: str, to: str, text: str) -> None:
+        if to == "public":
+            self.post(sender, text)
+        else:
+            self.inbox.setdefault(to, []).append(f"{sender}: {text}")
+
+    def board_lines(self, min_turn: int) -> list[str]:
+        return [f"{b['sender']}: {b['text']}" for b in self.public_board if b["turn"] >= min_turn]
 
     @classmethod
     def default(cls, actors: dict[str, ActorState] | None = None) -> "WorldState":
