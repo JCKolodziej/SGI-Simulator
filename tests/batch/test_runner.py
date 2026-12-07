@@ -68,3 +68,66 @@ def test_cli_fake_batch_runs_without_question(tmp_path):
                                    "--out", str(tmp_path)])
     assert res.exit_code == 0, res.output
     assert "2/2 done" in res.output and len(list((tmp_path / "logs").glob("*.jsonl"))) == 2
+
+
+def _copy_base(tmp_path, name, turns):
+    text = Path(BASE).read_text().replace("turns: 120", f"turns: {turns}")
+    p = tmp_path / name
+    p.write_text(text)
+    return str(p)
+
+
+def test_same_scenario_id_in_two_files_gets_two_logs(tmp_path):
+    a, b = _copy_base(tmp_path, "a.yaml", 3), _copy_base(tmp_path, "b.yaml", 2)
+    m = run_batch([Combo(scenario=a, ai_model="fake"), Combo(scenario=b, ai_model="fake")], runs=1,
+                  out_dir=tmp_path / "o")
+    assert len({r.log for r in m.runs}) == 2
+    assert [len(read_log(tmp_path / "o" / r.log)[1]) for r in m.runs] == [3, 2]
+
+
+def test_existing_batch_folder_is_refused(tmp_path):
+    import pytest
+    run_batch([Combo(scenario=BASE, ai_model="fake")], runs=1, turns=2, out_dir=tmp_path)
+    with pytest.raises(FileExistsError, match="--resume"):
+        run_batch([Combo(scenario=BASE, ai_model="fake")], runs=1, turns=2, out_dir=tmp_path)
+
+
+def test_resume_refuses_changed_scenario(tmp_path):
+    import pytest
+    a = _copy_base(tmp_path, "a.yaml", 3)
+    run_batch([Combo(scenario=a, ai_model="gpt-x")], runs=1, out_dir=tmp_path / "o", budget_usd=0.01,
+              completion=paid_completion)
+    Path(a).write_text(Path(a).read_text().replace("Increase the long-term", "Decrease the long-term"))
+    with pytest.raises(ValueError, match="changed"):
+        resume_batch(tmp_path / "o", completion=paid_completion)
+
+
+def test_resume_recomputes_costs_from_logs_and_respects_spent_budget(tmp_path):
+    out = tmp_path / "o"
+    m = run_batch([Combo(scenario=BASE, ai_model="gpt-x")], runs=1, turns=10, out_dir=out, budget_usd=0.03,
+                  completion=paid_completion)
+    logged = m.total_cost_usd
+    data = json.loads((out / "manifest.json").read_text())
+    data["total_cost_usd"] = 0.0
+    data["runs"][0]["cost_usd"] = 0.0
+    (out / "manifest.json").write_text(json.dumps(data))
+    calls = []
+
+    def counting(**kw):
+        calls.append(1)
+        return paid_completion(**kw)
+    m2 = resume_batch(out, budget_usd=0.03, completion=counting)
+    assert abs(m2.total_cost_usd - logged) < 1e-9 and calls == [] and m2.stopped == "budget"
+
+
+def test_ctrl_c_stops_and_marks_interrupted(tmp_path, monkeypatch):
+    import pytest
+    import sgisim.batch.runner as runner
+
+    def interrupted(futures):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(runner, "_wait_all", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        run_batch([Combo(scenario=BASE, ai_model="fake")], runs=3, turns=50, out_dir=tmp_path)
+    m = load_manifest(tmp_path)
+    assert m.stopped == "interrupted"

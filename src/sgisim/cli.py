@@ -125,12 +125,16 @@ def batch(
                                                      if est.unknown_price else ""))
     if est.paid and not yes:
         typer.confirm("Start the batch?", abort=True)
-    if resume:
-        m = resume_batch(resume, budget_usd=budget_usd, parallel=parallel)
-        folder = resume
-    else:
-        folder = out or Path("runs") / f"batch-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
-        m = run_batch(combos, runs, folder, parallel=par, turns=turns, budget_usd=budget_usd)
+    try:
+        if resume:
+            m = resume_batch(resume, budget_usd=budget_usd, parallel=parallel)
+            folder = resume
+        else:
+            folder = out or Path("runs") / f"batch-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+            m = run_batch(combos, runs, folder, parallel=par, turns=turns, budget_usd=budget_usd)
+    except (ValueError, FileExistsError) as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(code=2)
     done = sum(1 for r in m.runs if r.status == "done")
     typer.echo(f"{done}/{len(m.runs)} done, spent ${m.total_cost_usd:.2f}" +
                (f", stopped: {m.stopped} (continue with --resume {folder})" if m.stopped else ""))
