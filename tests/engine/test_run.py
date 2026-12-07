@@ -51,7 +51,7 @@ def _numeric(state: dict) -> dict:
             if not isinstance(v, bool):
                 out[f"{mod}.{k}"] = v
     for aid, a in state["actors"].items():
-        for k in ("attitude", "resources"):
+        for k in ("attitude", "resources", "cooldown"):
             out[f"actors.{aid}.{k}"] = a[k]
     return out
 
