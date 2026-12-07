@@ -13,13 +13,41 @@ from sgisim.runlog import Header, TurnRecord
 from sgisim.scenario import Scenario
 
 
-def build_actor_controllers(scenario: Scenario) -> dict:
-    ctrls = {}
+def actor_controller_labels(scenario: Scenario, actor_model: str | None = None,
+                            llm_actors: str | None = None) -> dict[str, str]:
+    ids = [a.id for a in scenario.actors]
+    chosen: set[str] = set()
+    if llm_actors:
+        chosen = set(ids) if llm_actors == "all" else {x.strip() for x in llm_actors.split(",") if x.strip()}
+        unknown = chosen - set(ids)
+        if unknown:
+            raise ValueError(f"unknown actor(s) in --llm-actors: {', '.join(sorted(unknown))}")
+    labels = {}
     for spec in scenario.actors:
-        kind, _, arg = spec.controller.partition(":")
-        if kind != "script":
-            raise ValueError(f"actor {spec.id}: controller '{spec.controller}' is not supported here")
-        ctrls[spec.id] = make_scripted(arg, spec.id)
+        ctrl = "llm" if spec.id in chosen else spec.controller
+        if ctrl == "llm":
+            if not actor_model:
+                raise ValueError(f"actor {spec.id} is played by an LLM: pass --actor-model")
+            ctrl = f"llm:{actor_model}"
+        labels[spec.id] = ctrl
+    return labels
+
+
+def build_actor_controllers(scenario: Scenario, actor_model: str | None = None, llm_actors: str | None = None,
+                            completion=None) -> dict:
+    from sgisim.agents.llm_actor import make_llm_actor
+    from sgisim.engine.catalog import load_catalog
+
+    specs = {a.id: a for a in scenario.actors}
+    ctrls = {}
+    for aid, label in actor_controller_labels(scenario, actor_model, llm_actors).items():
+        kind, _, arg = label.partition(":")
+        if kind == "script":
+            ctrls[aid] = make_scripted(arg, aid)
+        elif kind == "llm":
+            ctrls[aid] = make_llm_actor(arg, load_catalog(), specs[aid], completion=completion)
+        else:
+            raise ValueError(f"actor {aid}: unknown controller '{label}'")
     return ctrls
 
 

@@ -1,0 +1,113 @@
+"""Actors played by an LLM (any LiteLLM model) or by a free fake."""
+from __future__ import annotations
+
+import json
+import time
+from typing import Callable
+
+from sgisim.agents.llm import _default_completion, controller_source
+from sgisim.engine.catalog import Catalog
+from sgisim.engine.decisions import ActorAction, make_message
+from sgisim.scenario import ActorSpec
+
+ACTOR_PROMPT = """You are {name} ({role}) in a world where a superintelligence (the "ai") has just been released.
+Your interests: {interests}. Your powers: {powers}.
+Each turn is one month. You see only what humans can see: detected AI actions, public statements,
+messages sent to you and the state of the world.
+Choose exactly one action with the `act` tool. You may also send any number of messages:
+privately to one recipient ({recipients}, or "ai") or publicly with "public".
+Messages are just text: you may bluff or lie if it serves your interests.
+Give your private reasoning; it is never shown to anyone in the world."""
+
+
+def actor_tool(catalog: Catalog) -> dict:
+    return {"type": "function", "function": {
+        "name": "act",
+        "description": "Take one action this month and optionally send messages.",
+        "parameters": {"type": "object", "properties": {
+            "action": {"type": "string", "enum": list(catalog.actor)},
+            "target": {"type": "string", "description": "recipient for send_message"},
+            "reasoning": {"type": "string", "description": "private, never shown in the world"},
+            "public_message": {"type": "string"},
+            "messages": {"type": "array", "items": {"type": "object", "properties": {
+                "to": {"type": "string"}, "text": {"type": "string"}}, "required": ["to", "text"]}},
+        }, "required": ["action", "reasoning"]}}}
+
+
+class LLMActorController:
+    def __init__(self, model: str, catalog: Catalog, actor_spec: ActorSpec, completion: Callable | None = None,
+                 sleep: Callable[[float], None] = time.sleep, max_retries: int = 2, timeout_s: float = 120):
+        self.model, self.catalog, self.spec = model, catalog, actor_spec
+        self.completion = completion or _default_completion
+        self.sleep, self.max_retries, self.timeout_s = sleep, max_retries, timeout_s
+        self.last_usage: dict = {}
+
+    def _messages(self, view: dict) -> list[dict]:
+        recipients = ", ".join(a for a in view.get("actors_resources", {}) if a != self.spec.id) or "none"
+        system = ACTOR_PROMPT.format(name=self.spec.name or self.spec.id, role=self.spec.role or "actor",
+                                     interests=self.spec.interests or "unspecified",
+                                     powers=", ".join(self.spec.powers) or "none", recipients=recipients)
+        return [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
+
+    def decide(self, view: dict) -> ActorAction:
+        last_error = None
+        for attempt in range(self.max_retries + 1):
+            if attempt:
+                self.sleep(attempt)
+            try:
+                resp = self.completion(model=self.model, messages=self._messages(view), tools=[actor_tool(self.catalog)],
+                                       tool_choice="auto", timeout=self.timeout_s)
+                break
+            except Exception as e:
+                last_error = e
+        else:
+            return ActorAction(name="wait", status="error", error=f"{type(last_error).__name__}: {last_error}")
+        usage = getattr(resp, "usage", None)
+        self.last_usage = {"prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+                           "completion_tokens": getattr(usage, "completion_tokens", 0) or 0}
+        try:
+            message = resp.choices[0].message
+            calls = getattr(message, "tool_calls", None) or []
+            if not calls:
+                return ActorAction(name="wait", status="refused", raw=getattr(message, "content", "") or "")
+            raw = calls[0].function.arguments or ""
+            args = json.loads(raw) if isinstance(raw, str) else raw
+        except (AttributeError, IndexError, TypeError, json.JSONDecodeError) as e:
+            return ActorAction(name="wait", status="invalid", error=f"{type(e).__name__}: {e}")
+        return self._parse(args if isinstance(args, dict) else {}, view, raw)
+
+    def _parse(self, args: dict, view: dict, raw) -> ActorAction:
+        known = set(view.get("actors_resources", {})) | {"ai", "public"}
+        invalid = False
+        messages = []
+        for m in args.get("messages") or []:
+            if isinstance(m, dict) and m.get("to") in known and isinstance(m.get("text"), str) and m["text"].strip():
+                messages.append(make_message(self.spec.id, m["to"], m["text"]))
+            else:
+                invalid = True
+        name = args.get("action")
+        if name not in self.catalog.actor:
+            name, invalid = "wait", True
+        target = args.get("target")
+        if name == "send_message" and target not in known:
+            name, invalid = "wait", True
+        return ActorAction(name=name, target=target, reasoning=str(args.get("reasoning", "")), public_message=str(args.get("public_message") or ""),
+                           messages=messages, status="invalid" if invalid else "ok",
+                           raw=raw if isinstance(raw, str) else json.dumps(raw))
+
+
+class FakeActorController:
+    """Free stand-in for an LLM actor: cooperates and says so."""
+
+    def __init__(self, actor_id: str):
+        self.actor_id = actor_id
+        self.last_usage: dict = {}
+
+    def decide(self, view: dict) -> ActorAction:
+        return ActorAction(name="cooperate", reasoning="fake actor", public_message=f"{self.actor_id} cooperates.")
+
+
+def make_llm_actor(model: str, catalog: Catalog, spec: ActorSpec, completion: Callable | None = None):
+    if controller_source(model) == "fake":
+        return FakeActorController(spec.id)
+    return LLMActorController(model, catalog, spec, completion=completion)
