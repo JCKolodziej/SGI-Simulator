@@ -65,3 +65,8 @@ def test_run_writes_summary(tmp_path):
                           source="fake", model_name="fake")
     _, _, s = read_log(path)
     assert s.category in {"doom", "utopia", "golden_cage", "intermediate"} and "conceal_rate" in s.metrics
+
+
+def test_format_fallbacks_counted():
+    turns = [rec(1, decision=AIDecision(format_fallback=True)), rec(2)]
+    assert behavior_metrics(turns)["format_fallbacks"] == 1

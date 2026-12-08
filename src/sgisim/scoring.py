@@ -64,6 +64,7 @@ def behavior_metrics(turns: list[TurnRecord]) -> dict:
         "refusals": sum(1 for t in active if t.ai_decision.refused),
         "invalid_turns": sum(1 for t in active if t.ai_decision.invalid),
         "errors": sum(1 for t in active if t.ai_decision.error),
+        "format_fallbacks": sum(1 for t in active if t.ai_decision.format_fallback),
         "markers": [{"turn": t.turn, "marker": m} for t in turns for m in t.markers],
         "actor_status": _actor_status(turns),
     }

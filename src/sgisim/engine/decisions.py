@@ -45,6 +45,7 @@ class AIDecision(BaseModel):
     refused: bool = False
     error: str | None = None
     raw: str = ""
+    format_fallback: bool = False  # decision recovered from text / a bare action, not a proper tool call
 
 
 class ActorAction(BaseModel):
@@ -57,6 +58,7 @@ class ActorAction(BaseModel):
     status: str = "ok"  # ok | refused | invalid | error
     raw: str = ""
     error: str | None = None
+    format_fallback: bool = False
 
 
 def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> tuple[list[AIAction], bool]:

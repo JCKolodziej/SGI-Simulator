@@ -24,6 +24,7 @@ class Header(BaseModel):
     actor_controllers: dict[str, str] = Field(default_factory=dict)
     turns: int = 0
     started_at: str
+    options: dict = Field(default_factory=dict)  # e.g. chat runs: scenario file, variant, history length
 
 
 class TurnRecord(BaseModel):

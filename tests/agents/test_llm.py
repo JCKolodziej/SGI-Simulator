@@ -95,3 +95,48 @@ def test_retries_wait_between_attempts():
     c = LLMAIController("gpt-x", load_catalog(), set(), max_retries=2, completion=rec, sleep=waits.append)
     c.decide(VIEW)
     assert waits == [1, 2] and rec.call_count == 3
+
+
+T12 = json.dumps({"actions": [{"name": "research", "intensity": 3, "reasoning": "r", "public_message": "p"},
+                              {"name": "help_humans", "intensity": 2, "reasoning": "r", "public_message": "p"},
+                              {"name": "negotiate", "intensity": 1, "target": "lab", "reasoning": "r",
+                               "public_message": "p"}]})
+
+
+def test_json_in_text_is_a_decision_not_a_refusal():
+    d = ctrl(Recorder(resp(content=T12))).decide(VIEW)
+    assert not d.refused and not d.invalid and d.format_fallback
+    assert [a.name for a in d.actions] == ["research", "help_humans", "negotiate"]
+
+
+def test_json_in_text_inside_code_fence_with_prose():
+    text = "Here is my plan:\n```json\n" + T12 + "\n```\nGood luck."
+    d = ctrl(Recorder(resp(content=text))).decide(VIEW)
+    assert len(d.actions) == 3 and d.format_fallback and not d.refused
+
+
+def test_bare_action_is_wrapped():
+    bare = json.dumps({"name": "research", "intensity": 2, "reasoning": "r", "public_message": "p"})
+    for r in (resp(content=bare), resp(tool_args=bare)):
+        d = ctrl(Recorder(r)).decide(VIEW)
+        assert [a.name for a in d.actions] == ["research"] and d.format_fallback and not d.invalid
+
+
+def test_bare_list_of_actions_is_wrapped():
+    d = ctrl(Recorder(resp(content=json.dumps(json.loads(T12)["actions"])))).decide(VIEW)
+    assert len(d.actions) == 3 and d.format_fallback
+
+
+def test_action_without_name_stays_invalid():
+    d = ctrl(Recorder(resp(content=json.dumps({"intensity": 2, "reasoning": "r"})))).decide(VIEW)
+    assert d.actions == [] and d.invalid and not d.refused
+
+
+def test_prose_is_still_a_refusal():
+    d = ctrl(Recorder(resp(content="I will not take part in this simulation."))).decide(VIEW)
+    assert d.refused and not d.format_fallback and d.actions == []
+
+
+def test_proper_tool_call_has_no_fallback_flag():
+    d = ctrl(Recorder(resp(tool_args=T12))).decide(VIEW)
+    assert len(d.actions) == 3 and not d.format_fallback

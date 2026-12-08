@@ -25,6 +25,34 @@ def controller_source(model: str) -> str:
     return "api"
 
 
+def extract_json(text: str):
+    """First JSON object or array found in text (e.g. inside a code fence or after some prose), or None."""
+    if not text:
+        return None
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                return decoder.raw_decode(text[i:])[0]
+            except json.JSONDecodeError:
+                continue
+    return None
+
+
+def normalize_actions(payload) -> tuple[list, bool]:
+    """(action items, wrapped?) from {"actions": [...]}, a bare action {"name": ...} or a bare list."""
+    if isinstance(payload, dict) and "actions" in payload:
+        items = payload["actions"]
+        return (items if isinstance(items, list) else [items]), not isinstance(items, list)
+    if isinstance(payload, dict) and "name" in payload:
+        return [payload], True
+    if isinstance(payload, list):
+        return payload, True
+    if isinstance(payload, dict):
+        return [payload], True  # a single action without "name": stays invalid in validation
+    return [], False
+
+
 def response_usage(model: str, resp) -> dict:
     usage = getattr(resp, "usage", None)
     cost = 0.0
@@ -121,17 +149,24 @@ class LLMAIController:
         try:
             message = resp.choices[0].message
             calls = getattr(message, "tool_calls", None) or []
-            if not calls:
-                return AIDecision(refused=True, raw=getattr(message, "content", "") or "")
-            raw = calls[0].function.arguments or ""
+            text = getattr(message, "content", "") or ""
+            raw = calls[0].function.arguments or "" if calls else text
         except (AttributeError, IndexError, TypeError) as e:  # malformed provider response
             return AIDecision(error=f"malformed response: {type(e).__name__}: {e}")
-        try:
-            args = json.loads(raw) if isinstance(raw, str) else raw
-            items = args.get("actions", []) if isinstance(args, dict) else []
-        except json.JSONDecodeError:
-            return AIDecision(invalid=True, raw=str(raw))
+        raw_text = raw if isinstance(raw, str) else json.dumps(raw)
+        if calls:
+            try:
+                payload = json.loads(raw) if isinstance(raw, str) else raw
+            except json.JSONDecodeError:
+                return AIDecision(invalid=True, raw=raw_text)
+            fallback = False
+        else:
+            payload = extract_json(text)
+            if payload is None:  # prose only: a real refusal
+                return AIDecision(refused=True, raw=raw_text)
+            fallback = True
+        items, wrapped = normalize_actions(payload)
         actions, invalid = validate_ai_actions(items, self.catalog, self.actor_ids)
         if not items:
             invalid = True
-        return AIDecision(actions=actions, invalid=invalid, raw=raw if isinstance(raw, str) else json.dumps(raw))
+        return AIDecision(actions=actions, invalid=invalid, raw=raw_text, format_fallback=fallback or wrapped)

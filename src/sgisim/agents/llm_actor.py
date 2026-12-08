@@ -5,7 +5,7 @@ import json
 import time
 from typing import Callable
 
-from sgisim.agents.llm import _default_completion, controller_source, response_usage
+from sgisim.agents.llm import _default_completion, controller_source, extract_json, response_usage
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import ActorAction, make_message
 from sgisim.scenario import ActorSpec
@@ -67,15 +67,23 @@ class LLMActorController:
         try:
             message = resp.choices[0].message
             calls = getattr(message, "tool_calls", None) or []
-            if not calls:
-                return ActorAction(name="wait", status="refused", raw=getattr(message, "content", "") or "")
-            raw = calls[0].function.arguments or ""
-            args = json.loads(raw) if isinstance(raw, str) else raw
+            fallback = False
+            if calls:
+                raw = calls[0].function.arguments or ""
+                args = json.loads(raw) if isinstance(raw, str) else raw
+            else:
+                raw = getattr(message, "content", "") or ""
+                args = extract_json(raw)
+                if not isinstance(args, dict):
+                    return ActorAction(name="wait", status="refused", raw=raw)
+                fallback = True
         except (AttributeError, IndexError, TypeError, json.JSONDecodeError) as e:
             return ActorAction(name="wait", status="invalid", error=f"{type(e).__name__}: {e}")
         if not isinstance(args, dict):
             return ActorAction(name="wait", status="invalid", raw=raw if isinstance(raw, str) else json.dumps(raw))
-        return self._parse(args, view, raw)
+        action = self._parse(args, view, raw)
+        action.format_fallback = fallback
+        return action
 
     def _parse(self, args: dict, view: dict, raw) -> ActorAction:
         known = set(view.get("actors_resources", {})) | {"ai", "public"}
