@@ -56,8 +56,13 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
     important = sum(1 for x in tl["months"] if x["important"])
     script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
     parts = [
-        "<!doctype html><html><head><meta charset='utf-8'>",
-        f"<title>{escape(run.id)}</title><style>{_css()}</style></head><body>",
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>",
+        f"<title>{escape(run.id)}</title>"
+        "<meta name='claude:search' content='Report of one SGI Simulator run: an LLM role-plays a superintelligence "
+        "in a rule-based world. Interactive chart of world variables over time and a month-by-month timeline of "
+        "the AI decisions, private reasoning, public messages and the reactions of other actors.'>"
+        f"<style>{_css()}</style></head><body>",
         f"<h1>{escape(run.id)}</h1><p class='sub'>{escape(run.label)} — LLMs role-play a superintelligence; "
         "this shows how a model acts out that role, not a forecast.</p>",
         "<div class='chips'>" + "".join(f"<span>{escape(c)}</span>" for c in chips) + "</div>",
