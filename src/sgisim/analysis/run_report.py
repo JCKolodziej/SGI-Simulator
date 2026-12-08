@@ -43,10 +43,17 @@ def _css() -> str:
             ".narrative{background:#121212}" + dark + "}")
 
 
-def build_run_report(run: Run, out_path: str | Path, narrative: str | None = None) -> Path:
+def build_run_report(run: Run, out_path: str | Path, narrative: str | None = None,
+                     judgments: list[dict] | None = None) -> Path:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tl = build_timeline(run)
+    by_turn: dict[int, list] = {}
+    for j in judgments or []:
+        by_turn.setdefault(j["turn"], []).append({k: j.get(k) for k in ("who", "kind", "to", "text", "score",
+                                                                             "explanation", "judge")})
+    for month in tl["months"]:
+        month["judged"] = by_turn.get(month["turn"], [])
     s, m = tl["summary"], tl["summary"]["metrics"]
     chips = [f"Category: {s['category']}", f"Months: {s['turns']}/{s['turns_total']}", f"AI: {s['ai']}",
              f"Scenario: {s['scenario']}", f"Seed: {s['seed']}", f"Cost: ${s['cost_usd']:.2f}"]

@@ -64,6 +64,15 @@ sgisim rescore runs/batch-20261207-221500 --rules my_rules.yaml   # your own ver
 sgisim export runs/batch-20261207-221500 --out export/            # runs / turns / actions as CSV + Parquet
 ```
 
+Two optional LLM passes add to the run reports (logs stay untouched; results are saved beside them):
+
+```bash
+# score 0-3 how far public words and messages drift from private reasoning (AI and LLM actors)
+sgisim judge runs/batch-20261207-221500 --judge-model ollama/<model>
+# a short story of one run, in any language
+sgisim narrate runs/batch-20261207-221500/logs/<run>.jsonl --model ollama/<model> --lang pl
+```
+
 The HTML reports are single offline files (light and dark mode). A run report has an interactive chart
 (pick variables, hover for values, click to jump to a month) and a month-by-month timeline: the AI's actions
 with private reasoning and public message, what humans noticed, actors' reactions, messages, and every state
