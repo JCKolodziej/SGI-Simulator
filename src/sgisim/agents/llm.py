@@ -28,7 +28,9 @@ def controller_source(model: str) -> str:
 def response_usage(model: str, resp) -> dict:
     usage = getattr(resp, "usage", None)
     cost = 0.0
-    if controller_source(model) == "api":
+    if isinstance(getattr(resp, "cost_usd", None), (int, float)):  # providers/test doubles that report cost
+        cost = float(resp.cost_usd)
+    elif controller_source(model) == "api":
         try:
             import litellm
 
