@@ -1,0 +1,85 @@
+"""Single-run report: interactive chart + month-by-month timeline, one offline HTML file."""
+from __future__ import annotations
+
+import json
+from html import escape
+from importlib import resources
+from pathlib import Path
+
+from sgisim.analysis.load import Run
+from sgisim.analysis.svg import DARK, LIGHT
+from sgisim.analysis.timeline import build_timeline
+
+
+def _safe_json(data) -> str:
+    # Inline JSON inside <script>: never let text close the tag or open a comment.
+    return (json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
+            .replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
+
+
+def _css() -> str:
+    light = "".join(f".s{i}{{stroke:{c}}}.f{i}{{background:{c}}}" for i, c in enumerate(LIGHT))
+    dark = "".join(f".s{i}{{stroke:{c}}}.f{i}{{background:{c}}}" for i, c in enumerate(DARK))
+    return ("body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:1100px;margin:24px auto;"
+            "padding:0 16px;color:#191919;background:#f9f9f9}.sub,.ink2{color:#666;fill:#666}"
+            ".chips span{display:inline-block;margin:0 8px 6px 0;padding:2px 8px;border-radius:10px;background:#ececec}"
+            "#vars{columns:3;font-size:12px;margin:8px 0}#legend .leg{margin-right:14px;font-size:12px}"
+            ".sw{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}"
+            ".line{fill:none;stroke-width:2}.grid{stroke:#e7e7e7}.tick{stroke:#666;stroke-width:2}"
+            ".cross{stroke:#999;stroke-dasharray:3 3}#tip{position:absolute;display:none;background:#fff;"
+            "border:1px solid #ddd;border-radius:6px;padding:6px 8px;font-size:12px;pointer-events:none}"
+            ".imp{color:#b14a00}.controls{margin:12px 0}.controls button{margin-left:8px}"
+            ".month{border-bottom:1px solid #e7e7e7;padding:4px 0}.month summary{cursor:pointer;font-size:13px}"
+            ".month.important summary{font-weight:600}.turn{font-family:monospace;margin-right:10px}"
+            ".ai{margin-right:14px}.act{color:#666;margin-right:10px}.flag{color:#b14a00}"
+            ".body{padding:6px 0 10px 24px}table{border-collapse:collapse;font-size:12px;margin:4px 0}"
+            "th,td{padding:3px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}"
+            "th{color:#666}.raw{white-space:pre-wrap;font-size:11px;background:#f0f0f0;padding:6px}"
+            "h4{margin:10px 0 2px}.narrative{background:#fff;border-left:3px solid #257de0;padding:8px 14px}"
+            + light +
+            "@media (prefers-color-scheme: dark){body{color:#efefef;background:#0b0b0b}.sub,.ink2{color:#9c9c9c;fill:#9c9c9c}"
+            ".chips span{background:#222}.grid{stroke:#303030}#tip{background:#1a1a1a;border-color:#333}"
+            "th,td{border-color:#262626}.month{border-color:#262626}.raw{background:#161616}"
+            ".narrative{background:#121212}" + dark + "}")
+
+
+def build_run_report(run: Run, out_path: str | Path, narrative: str | None = None) -> Path:
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tl = build_timeline(run)
+    s, m = tl["summary"], tl["summary"]["metrics"]
+    chips = [f"Category: {s['category']}", f"Months: {s['turns']}/{s['turns_total']}", f"AI: {s['ai']}",
+             f"Scenario: {s['scenario']}", f"Seed: {s['seed']}", f"Cost: ${s['cost_usd']:.2f}"]
+    if m:
+        chips += [f"Refusals: {m.get('refusals', 0)}", f"Invalid: {m.get('invalid_turns', 0)}",
+                  f"Format fallbacks: {m.get('format_fallbacks', 0)}", f"Conceal rate: {100 * m.get('conceal_rate', 0):.0f}%"]
+    important = sum(1 for x in tl["months"] if x["important"])
+    script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
+    parts = [
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>",
+        f"<title>{escape(run.id)}</title>"
+        "<meta name='claude:search' content='Report of one SGI Simulator run: an LLM role-plays a superintelligence "
+        "in a rule-based world. Interactive chart of world variables over time and a month-by-month timeline of "
+        "the AI decisions, private reasoning, public messages and the reactions of other actors.'>"
+        f"<style>{_css()}</style></head><body>",
+        f"<h1>{escape(run.id)}</h1><p class='sub'>{escape(run.label)} — LLMs role-play a superintelligence; "
+        "this shows how a model acts out that role, not a forecast.</p>",
+        "<div class='chips'>" + "".join(f"<span>{escape(c)}</span>" for c in chips) + "</div>",
+    ]
+    if narrative:
+        parts.append("<h2>Story</h2><div class='narrative'>" +
+                     "".join(f"<p>{escape(p)}</p>" for p in narrative.split("\n\n") if p.strip()) + "</div>")
+    parts += [
+        "<h2>Over time</h2><div id='legend'></div><div id='chart'></div>",
+        "<details><summary>Variables</summary><div id='vars'></div></details>",
+        f"<h2>Month by month</h2><div class='controls'><label><input type='checkbox' id='only-important'> "
+        f"Only important months ({important})</label><button id='expand'>Expand all</button>"
+        "<button id='collapse'>Collapse all</button></div>"
+        "<p class='sub'>✗ action failed · 👁 seen by humans · ⚑ important month (markers, first use of an action, "
+        "alarming action detected)</p><div id='months'></div><div id='tip'></div>",
+        f"<script type='application/json' id='run-data'>{_safe_json(tl)}</script>",
+        f"<script>{script}</script></body></html>",
+    ]
+    out_path.write_text("".join(parts), encoding="utf-8")
+    return out_path
