@@ -39,3 +39,64 @@ def test_cli_report(batch_dir, tmp_path):
     res = CliRunner().invoke(app, ["report", str(batch_dir), "--out", str(tmp_path / "rep")])
     assert res.exit_code == 0, res.output
     assert (tmp_path / "rep" / "report.html").exists() and (tmp_path / "rep" / "report.md").exists()
+
+
+def _stopped_batch(tmp_path):
+    import shutil
+    from sgisim.batch.plan import Combo
+    from sgisim.batch.runner import run_batch
+    from conftest import BASE
+    out = tmp_path / "b"
+    m = run_batch([Combo(scenario=BASE, ai_model="fake")], runs=2, turns=3, out_dir=out)
+    log = out / m.runs[1].log
+    log.write_text(log.read_text().splitlines()[0] + "\n")  # header only: stopped before turn 1
+    return out
+
+
+def test_rescore_with_unfinished_run(tmp_path):
+    out = _stopped_batch(tmp_path)
+    rules = tmp_path / "r.yaml"
+    rules.write_text("categories:\n  - {name: x, default: true}\n")
+    res = CliRunner().invoke(app, ["rescore", str(out), "--rules", str(rules)])
+    assert res.exit_code == 0, res.output
+    assert "unfinished x1" in res.output and "x x1" in res.output
+
+
+def test_unfinished_runs_shown_in_outcomes(tmp_path):
+    out = _stopped_batch(tmp_path)
+    html = build_report(load_runs(out), tmp_path / "rep")[0].read_text()
+    assert "unfinished 1 (50%)" in html
+
+
+def test_legend_lists_every_combination_on_its_own_row():
+    from sgisim.analysis.svg import legend
+    names = [f"provider/model-{i} | default | actors: other/model-{i}" for i in range(10)]
+    svg = legend(names)
+    assert all(n in svg for n in names) and 'height="180"' in svg
+
+
+def test_bar_labels_sit_above_full_width_bars():
+    svg = stacked_bars([("a-very-long-model-name | default | actors: another-long-model", {"doom": 1})], ["doom"])
+    assert '<rect x="0.0"' in svg
+
+
+def test_run_ids_unique_across_batches_in_one_folder(tmp_path):
+    from sgisim.batch.plan import Combo
+    from sgisim.batch.runner import run_batch
+    from conftest import BASE
+    for name in ("one", "two"):
+        run_batch([Combo(scenario=BASE, ai_model="fake")], runs=1, turns=2, out_dir=tmp_path / name)
+    for m in (tmp_path / "one" / "manifest.json", tmp_path / "two" / "manifest.json"):
+        m.unlink()
+    ids = [r.id for r in load_runs(tmp_path)]
+    assert len(ids) == len(set(ids)) == 2
+
+
+def test_log_link_falls_back_to_absolute_path(monkeypatch, batch_dir, tmp_path):
+    import sgisim.analysis.report as report
+
+    def other_drive(*a, **k):
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+    monkeypatch.setattr(report.os.path, "relpath", other_drive)
+    html = build_report(load_runs(batch_dir), tmp_path)[0].read_text()
+    assert str(batch_dir) in html

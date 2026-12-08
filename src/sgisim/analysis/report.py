@@ -10,6 +10,7 @@ from sgisim.analysis.load import Run
 from sgisim.analysis.svg import legend, line_chart, stacked_bars
 
 CATEGORIES = ["doom", "golden_cage", "intermediate", "utopia"]
+UNFINISHED = "unfinished"
 VARIABLES = [("economy.wellbeing", "Wellbeing"), ("society.autonomy", "Human autonomy"),
              ("ai.influence", "AI influence"), ("ai.spread", "AI spread"), ("society.unrest", "Unrest")]
 
@@ -50,9 +51,13 @@ def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
     groups = _groups(runs)
     labels = list(groups)
     cats = CATEGORIES + sorted({r.summary.category for r in runs if r.summary} - set(CATEGORIES))
+    if any(r.summary is None for r in runs):
+        cats.append(UNFINISHED)
 
-    counts = [(lab, {c: sum(1 for r in rs if r.summary and r.summary.category == c) for c in cats})
-              for lab, rs in groups.items()]
+    def category(r: Run) -> str:
+        return r.summary.category if r.summary else UNFINISHED
+
+    counts = [(lab, {c: sum(1 for r in rs if category(r) == c) for c in cats}) for lab, rs in groups.items()]
     outcome_svg = stacked_bars(counts, cats)
     line_svgs = [(var, title, line_chart([(lab, _averages(groups[lab], var)) for lab in labels], title=title))
                  for var, title in VARIABLES]
@@ -65,7 +70,10 @@ def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
         (charts / f"{var.replace('.', '_')}.svg").write_text(svg, encoding="utf-8")
 
     def rel(p: Path) -> str:
-        return os.path.relpath(p, out_dir).replace(os.sep, "/")
+        try:
+            return os.path.relpath(p, out_dir).replace(os.sep, "/")
+        except ValueError:  # e.g. another drive on Windows
+            return str(Path(p).resolve())
 
     outcome_rows = [[lab] + [str(c[cat]) for cat in cats] for lab, c in counts]
     beh_cols = list(next(iter(behavior.values())).keys()) if behavior else []

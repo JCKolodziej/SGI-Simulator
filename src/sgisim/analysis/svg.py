@@ -30,17 +30,18 @@ def _legend(names: list[str], y: int, x0: int = 0, swatch: str = "rect") -> str:
 
 
 def stacked_bars(rows: list[tuple[str, dict[str, int]]], categories: list[str], width: int = 720) -> str:
-    """One 100% bar per row; segments in the fixed category order."""
-    label_w, bar_h, gap, top = 260, 22, 14, 30
-    height = top + len(rows) * (bar_h + gap) + 10
-    plot_w = width - label_w - 10
+    """One 100% bar per row, label on its own line above; segments in the fixed category order."""
+    label_h, bar_h, gap, top = 16, 22, 14, 30
+    height = top + len(rows) * (label_h + bar_h + gap) + 10
+    plot_w = width - 10
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
              f'height="{height}" role="img" aria-label="Outcome distribution">{STYLE}', _legend(categories, 14)]
     for r, (label, counts) in enumerate(rows):
-        y = top + r * (bar_h + gap)
+        y0 = top + r * (label_h + bar_h + gap)
+        y = y0 + label_h
         total = sum(counts.values()) or 1
-        parts.append(f'<text x="0" y="{y + bar_h / 2 + 4}" class="ink">{escape(label)}</text>')
-        x = label_w
+        parts.append(f'<text x="0" y="{y0 + 11}" class="ink">{escape(label)}</text>')
+        x = 0.0
         for c_i, cat in enumerate(categories):
             n = counts.get(cat, 0)
             if not n:
@@ -93,5 +94,13 @@ def line_chart(series: list[tuple[str, list[tuple[int, float]]]], y_max: float =
 
 
 def legend(names: list[str], swatch: str = "line", width: int = 720) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 22" width="{width}" height="22">'
-            f'{STYLE}{_legend(names, 15, swatch=swatch)}</svg>')
+    """Vertical legend: one row per series, so long combination labels are never cut."""
+    height = 18 * len(names)
+    rows = []
+    for i, name in enumerate(names):
+        y = 18 * i + 13
+        mark = (f'<line x1="0" y1="{y - 4}" x2="14" y2="{y - 4}" stroke-width="2" class="s{_slot(i)}"/>' if swatch == "line"
+                else f'<rect x="0" y="{y - 9}" width="10" height="10" rx="2" class="f{_slot(i)}"/>')
+        rows.append(mark + f'<text x="20" y="{y}" class="ink2">{escape(name)}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+            f'height="{height}">{STYLE}{"".join(rows)}</svg>')

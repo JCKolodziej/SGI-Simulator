@@ -158,8 +158,9 @@ def rescore(
 
     runs = load_runs(path)
     r = load_rules(rules)
-    rows = [{"id": run.id, "label": run.label,
-             "category": classify(run.turns[-1].state_after, r) if run.turns else None} for run in runs]
+    rows = [{"id": run.id, "label": run.label, "finished": run.summary is not None,
+             "category": classify(run.turns[-1].state_after, r) if run.summary is not None else "unfinished"}
+            for run in runs]
     folder = path if path.is_dir() else path.parent
     out = folder / f"rescore-{rules.stem}.json"
     out.write_text(json.dumps({"rules": str(rules), "runs": rows}, indent=2), encoding="utf-8")

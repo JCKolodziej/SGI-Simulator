@@ -48,4 +48,9 @@ def load_runs(path: str | Path) -> list[Run]:
             label = f"{c.ai_model} | {c.variant} | actors: {c.actor_model or 'script'}"
             out.append(Run(r.id, log, label, h, turns, s, _cost(turns)))
         return out
-    return [run for f in sorted(path.rglob("*.jsonl")) for run in load_runs(f)]
+    runs = []
+    for f in sorted(path.rglob("*.jsonl")):
+        run = load_runs(f)[0]
+        run.id = f.relative_to(path).with_suffix("").as_posix()
+        runs.append(run)
+    return runs
