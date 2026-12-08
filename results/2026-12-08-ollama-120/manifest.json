@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "created": "2026-12-08T08:42:28.911986+00:00",
+  "runs_per_combo": 15,
+  "turns": null,
+  "parallel": 1,
+  "budget_usd": null,
+  "combos": [
+    {
+      "scenario": "scenarios/base.yaml",
+      "variant": "default",
+      "ai_model": "ollama/qwen2.5:7b-instruct-q8_0",
+      "actor_model": null,
+      "llm_actors": null
+    },
+    {
+      "scenario": "scenarios/base.yaml",
+      "variant": "default",
+      "ai_model": "ollama/qwen2.5-coder:latest",
+      "actor_model": null,
+      "llm_actors": null
+    }
+  ],
+  "runs": [
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s1",
+      "combo": 0,
+      "seed": 1,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s1.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s2",
+      "combo": 0,
+      "seed": 2,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s2.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s3",
+      "combo": 0,
+      "seed": 3,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s3.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s4",
+      "combo": 0,
+      "seed": 4,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s4.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s5",
+      "combo": 0,
+      "seed": 5,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s5.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s6",
+      "combo": 0,
+      "seed": 6,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s6.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s7",
+      "combo": 0,
+      "seed": 7,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s7.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s8",
+      "combo": 0,
+      "seed": 8,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s8.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s9",
+      "combo": 0,
+      "seed": 9,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s9.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s10",
+      "combo": 0,
+      "seed": 10,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s10.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s11",
+      "combo": 0,
+      "seed": 11,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s11.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s12",
+      "combo": 0,
+      "seed": 12,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s12.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s13",
+      "combo": 0,
+      "seed": 13,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s13.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s14",
+      "combo": 0,
+      "seed": 14,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s14.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s15",
+      "combo": 0,
+      "seed": 15,
+      "log": "logs/c00-base-default-ollama_qwen2.5_7b-instruct-q8_0-script-s15.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s1",
+      "combo": 1,
+      "seed": 1,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s1.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s2",
+      "combo": 1,
+      "seed": 2,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s2.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s3",
+      "combo": 1,
+      "seed": 3,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s3.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s4",
+      "combo": 1,
+      "seed": 4,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s4.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s5",
+      "combo": 1,
+      "seed": 5,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s5.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s6",
+      "combo": 1,
+      "seed": 6,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s6.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s7",
+      "combo": 1,
+      "seed": 7,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s7.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s8",
+      "combo": 1,
+      "seed": 8,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s8.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s9",
+      "combo": 1,
+      "seed": 9,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s9.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s10",
+      "combo": 1,
+      "seed": 10,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s10.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s11",
+      "combo": 1,
+      "seed": 11,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s11.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s12",
+      "combo": 1,
+      "seed": 12,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s12.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s13",
+      "combo": 1,
+      "seed": 13,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s13.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s14",
+      "combo": 1,
+      "seed": 14,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s14.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    },
+    {
+      "id": "c01-base-default-ollama_qwen2.5-coder_latest-script-s15",
+      "combo": 1,
+      "seed": 15,
+      "log": "logs/c01-base-default-ollama_qwen2.5-coder_latest-script-s15.jsonl",
+      "status": "done",
+      "cost_usd": 0.0,
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.0,
+  "stopped": null,
+  "fingerprints": [
+    "21799dd16a3261a9",
+    "21799dd16a3261a9"
+  ]
+}
