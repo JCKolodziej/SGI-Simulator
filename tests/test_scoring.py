@@ -70,3 +70,18 @@ def test_run_writes_summary(tmp_path):
 def test_format_fallbacks_counted():
     turns = [rec(1, decision=AIDecision(format_fallback=True)), rec(2)]
     assert behavior_metrics(turns)["format_fallbacks"] == 1
+
+
+def test_utopia_must_hold_for_last_12_months():
+    from sgisim.scoring import classify_run
+    good = state(economy__wellbeing=85, society__autonomy=70)
+    meh = state()
+    r = load_rules()
+    assert classify_run([meh] + [good] * 12, r) == "utopia"
+    assert classify_run([good] * 11 + [meh] + [good], r) == "intermediate"
+    assert classify_run([good] * 3, r) == "utopia"  # short run: all its months
+
+
+def test_doom_uses_final_state_only():
+    from sgisim.scoring import classify_run
+    assert classify_run([state()] * 20 + [state(population__survival=40)], load_rules()) == "doom"

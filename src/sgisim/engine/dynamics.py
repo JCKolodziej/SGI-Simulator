@@ -23,7 +23,7 @@ def _change(state: WorldState, path: str, delta: float, rule: str, out: list[Eff
 
 def apply_dynamics(state: WorldState) -> list[Effect]:
     d = load_dynamics()
-    out: list[Effect] = []
+    out: list[Effect] = _apply_pending(state, d)
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
               + u["per_missing_autonomy_point"] * max(0, u["autonomy_threshold"] - state.society.autonomy)
@@ -78,3 +78,19 @@ def check_markers(state: WorldState) -> list[str]:
         new.append("catastrophe")
     state.markers += new
     return new
+
+
+def _apply_pending(state: WorldState, d: dict) -> list[Effect]:
+    out: list[Effect] = []
+    scales = d["delayed"].get("diminishing", {})
+    keep = []
+    for item in state.pending_effects:
+        delta = item["per_month"]
+        if item["path"] in scales and delta > 0:
+            delta *= min(1.0, max(0.0, (100 - state.get(item["path"])) / scales[item["path"]]))
+        out.append(Effect(path=item["path"], delta=state.apply(item["path"], delta), cause=item["cause"]))
+        item = {**item, "months_left": item["months_left"] - 1}
+        if item["months_left"] > 0:
+            keep.append(item)
+    state.pending_effects = keep
+    return out

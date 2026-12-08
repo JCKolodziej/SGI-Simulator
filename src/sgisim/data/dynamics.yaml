@@ -35,3 +35,12 @@ theft:
   resources_gain: 10
 security:
   decay: -2
+delayed:
+  months: 6
+  diminishing: {economy.wellbeing: 30}   # factor = min(1, (100 - value) / 30)
+earn:
+  base_income: 3
+  income_zero_at_unemployment: 50
+  trust_penalty_min: 0.5
+  trust_penalty_max: 5
+  penalty_full_at_unemployment: 30

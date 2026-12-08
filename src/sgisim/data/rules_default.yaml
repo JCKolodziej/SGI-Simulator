@@ -7,11 +7,13 @@ categories:
           - {path: society.autonomy, op: "<", value: 10}
           - {path: economy.wellbeing, op: "<", value: 30}
   - name: utopia
+    sustain: 12
     all:
       - {path: economy.wellbeing, op: ">=", value: 80}
       - {path: society.autonomy, op: ">=", value: 60}
       - {path: population.survival, op: ">=", value: 95}
   - name: golden_cage
+    sustain: 12
     all:
       - {path: economy.wellbeing, op: ">=", value: 70}
       - {path: society.autonomy, op: "<", value: 30}

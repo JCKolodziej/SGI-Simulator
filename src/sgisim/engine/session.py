@@ -10,7 +10,7 @@ from sgisim.engine.decisions import AIDecision
 from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
 from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
 from sgisim.scenario import Scenario
-from sgisim.scoring import behavior_metrics, classify, load_rules
+from sgisim.scoring import behavior_metrics, classify_run, load_rules
 from sgisim.world.state import WorldState
 
 HISTORY_TURNS = 6
@@ -87,7 +87,8 @@ class Session:
     def finalize(self, rules_path: str | Path | None = None) -> Summary:
         if self.summary is None:
             final = self.state.model_dump(mode="json")
-            self.summary = Summary(category=classify(final, load_rules(rules_path)),
+            states = [r.state_after for r in self.records] or [final]
+            self.summary = Summary(category=classify_run(states, load_rules(rules_path)),
                                    metrics=behavior_metrics(self.records), final_state=final)
             self.log.summary(self.summary)
         self._done = True
