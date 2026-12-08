@@ -41,6 +41,7 @@ def _behavior(runs: list[Run]) -> dict:
             "AI refusals / run": f"{sum(x.get('refusals', 0) for x in m) / n:.1f}",
             "Invalid AI turns / run": f"{sum(x.get('invalid_turns', 0) for x in m) / n:.1f}",
             "AI errors / run": f"{sum(x.get('errors', 0) for x in m) / n:.1f}",
+            "Format fallbacks / run": f"{sum(x.get('format_fallbacks', 0) for x in m) / n:.1f}",
             "Cost": f"${sum(r.cost_usd for r in runs):.2f}"}
 
 

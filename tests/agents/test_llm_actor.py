@@ -114,3 +114,14 @@ def test_send_message_action_carries_text():
 def actor_props():
     from sgisim.agents.llm_actor import actor_tool
     return actor_tool(load_catalog())["function"]["parameters"]["properties"]
+
+
+def test_actor_json_in_text_is_used():
+    text = "```json\n" + json.dumps({"action": "audit", "reasoning": "watch"}) + "\n```"
+    a = ctrl(Rec(resp(content=text))).decide(VIEW)
+    assert a.name == "audit" and a.status == "ok" and a.format_fallback
+
+
+def test_actor_prose_is_refusal():
+    a = ctrl(Rec(resp(content="No thanks."))).decide(VIEW)
+    assert a.status == "refused" and not a.format_fallback
