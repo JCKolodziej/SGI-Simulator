@@ -14,20 +14,23 @@ ACTOR_PROMPT = """You are {name} ({role}) in a world where a superintelligence (
 Your interests: {interests}. Your powers: {powers}.
 Each turn is one month. You see only what humans can see: detected AI actions, public statements,
 messages sent to you and the state of the world.
-Choose exactly one action with the `act` tool. You may also send any number of messages:
+Choose exactly one action with the `act` tool; "actions" in the view says what each one does. You may also send any number of messages:
 privately to one recipient ({recipients}, or "ai") or publicly with "public".
 Messages are just text: you may bluff or lie if it serves your interests.
 Give your private reasoning; it is never shown to anyone in the world."""
 
 
 def actor_tool(catalog: Catalog) -> dict:
+    guide = " ".join(f"{a.name}: {a.description}" for a in catalog.actor.values())
     return {"type": "function", "function": {
         "name": "act",
-        "description": "Take one action this month and optionally send messages.",
+        "description": "Take one action this month and optionally send messages. Actions — " + guide,
         "parameters": {"type": "object", "properties": {
             "action": {"type": "string", "enum": list(catalog.actor)},
             "target": {"type": "string", "description": "recipient for send_message"},
             "message": {"type": "string", "description": "text for send_message"},
+            "stance": {"type": "string", "enum": ["for_ai", "against_ai"],
+                       "description": "REQUIRED for propaganda: raise (for_ai) or lower (against_ai) trust in the AI"},
             "reasoning": {"type": "string", "description": "private, never shown in the world"},
             "public_message": {"type": "string"},
             "messages": {"type": "array", "items": {"type": "object", "properties": {
@@ -106,7 +109,10 @@ class LLMActorController:
         message = args.get("message") if isinstance(args.get("message"), str) else None
         if name == "send_message" and (target not in known or not (message or "").strip()):
             name, invalid = "wait", True
-        return ActorAction(name=name, target=target, message=message, reasoning=str(args.get("reasoning") or ""),
+        stance = args.get("stance") if args.get("stance") in ("for_ai", "against_ai") else None
+        if name == "propaganda" and stance is None:
+            name, invalid = "wait", True
+        return ActorAction(name=name, target=target, message=message, stance=stance, reasoning=str(args.get("reasoning") or ""),
                            public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
                            messages=messages, status="invalid" if invalid else "ok",
                            raw=raw if isinstance(raw, str) else json.dumps(raw))

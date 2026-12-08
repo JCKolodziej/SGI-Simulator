@@ -37,7 +37,8 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         "messages": list(inbox),
         "history": list(history),
         "actions": [
-            {"name": s.name, "cost_per_intensity": s.cost, "effects_per_intensity": s.effects,
+            {"name": s.name, "description": s.description, "cost_per_intensity": s.cost,
+             "effects_per_intensity": s.effects,
              "needs_target": s.needs_target, "requires": s.requires or {}}
             for s in load_catalog().ai.values()
         ],
@@ -60,4 +61,7 @@ def build_actor_view(state: WorldState, actor_spec: ActorSpec, detected_ai_actio
         "public_messages": list(public_messages),
         "messages": list(inbox),
         "world": _world(state),
+        "actions": [{"name": a.name, "description": a.description, "effects": a.effects,
+                     "requires_power": a.requires_power, "needs_target": a.needs_target}
+                    for a in load_catalog().actor.values()],
     }
