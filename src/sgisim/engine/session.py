@@ -67,7 +67,10 @@ class Session:
     def ai_view(self) -> dict | None:
         if self.finished:
             return None
-        return ai_view_for(self.state, self.scenario, self.history[-self.history_turns:])
+        view = ai_view_for(self.state, self.scenario, self.history[-self.history_turns:])
+        if view is not None:
+            view["turns_total"] = self.header.turns
+        return view
 
     def step(self, decision: AIDecision | None, usage: dict | None = None) -> TurnRecord:
         if self.finished:

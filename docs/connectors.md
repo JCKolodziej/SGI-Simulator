@@ -15,6 +15,9 @@ play 12 months".
 Other actors are scripted by default. To let a local or API model play them, ask the chat model to start the
 run with `actor_model` (e.g. `ollama/qwen2.5:7b`) — it is called from your computer, not from the chat app.
 
+The list of possible actions comes once, with `start_run` / `resume_run`; each month returns only the new
+view, which keeps long games inside the chat's context window.
+
 ## Claude Desktop (and other local MCP clients)
 
 Install sgisim (`pip install -e .` in the repo, ideally in a virtual environment), then add to
@@ -60,3 +63,7 @@ Then add a custom MCP connector in ChatGPT's connector settings (developer mode)
 
 **The server has no authentication.** Anyone with the tunnel URL can start runs and read your chat runs.
 Close the tunnel when you are done and do not share the URL.
+
+In HTTP mode, LLM actors are off by default, so a stranger with the URL cannot spend your API keys or tie up
+Ollama. Turn them on only if you need them: `sgisim mcp --http --allow-actor-models ...`.
+Scenario names are limited to files inside `--scenarios-dir`, and runs are capped at 1200 months.

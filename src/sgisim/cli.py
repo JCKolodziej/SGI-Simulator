@@ -210,11 +210,13 @@ def mcp(
     allow_host: list[str] = typer.Option([], help="Public hostname of your tunnel (repeatable), e.g. abc.trycloudflare.com."),
     runs_dir: Path = typer.Option(Path("runs"), help="Where chat runs are logged (runs/chat/)."),
     scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
+    allow_actor_models: bool = typer.Option(False, "--allow-actor-models",
+                                            help="HTTP only: let callers run actors on your local/API models."),
 ) -> None:
     """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
     from sgisim.mcp_server import build_server
 
-    server = build_server(runs_dir, scenarios_dir)
+    server = build_server(runs_dir, scenarios_dir, allow_actor_models=allow_actor_models or not http)
     if not http:
         server.run("stdio")
         return

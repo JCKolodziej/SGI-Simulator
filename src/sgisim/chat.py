@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
+import threading
 from pathlib import Path
 
 from sgisim.engine.catalog import load_catalog
@@ -12,28 +14,46 @@ from sgisim.engine.session import Session
 from sgisim.scenario import expand_variants, load_scenario
 
 
+RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+MAX_TURNS = 1200
+
+
 class ChatRuns:
-    def __init__(self, runs_dir: str | Path = "runs", scenarios_dir: str | Path = "scenarios"):
+    def __init__(self, runs_dir: str | Path = "runs", scenarios_dir: str | Path = "scenarios",
+                 allow_actor_models: bool = True):
         self.runs_dir = Path(runs_dir) / "chat"
         self.scenarios_dir = Path(scenarios_dir)
+        self.allow_actor_models = allow_actor_models
         self.sessions: dict[str, Session] = {}
+        self._locks: dict[str, threading.Lock] = {}
+        self._guard = threading.Lock()
+
+    def _lock(self, run_id: str) -> threading.Lock:
+        with self._guard:
+            return self._locks.setdefault(run_id, threading.Lock())
 
     # --- helpers -------------------------------------------------------------------------------
     def _scenario_path(self, name: str) -> Path:
-        p = Path(name)
-        if not p.is_absolute():
-            p = self.scenarios_dir / p
-        if not p.exists():
-            raise ValueError(f"scenario not found: {name} (see list_scenarios)")
+        root = self.scenarios_dir.resolve()
+        p = (root / name).resolve()
+        if "\\" in name or Path(name).is_absolute() or root not in p.parents or not p.is_file():
+            raise ValueError(f"scenario not found: {name} — use a file name from list_scenarios")
         return p
 
     def _session(self, run_id: str) -> Session:
-        if run_id in self.sessions:
-            return self.sessions[run_id]
+        if not isinstance(run_id, str) or not RUN_ID.match(run_id) or ".." in run_id:
+            raise ValueError(f"invalid run id: {run_id!r}")
+        with self._guard:
+            if run_id in self.sessions:
+                return self.sessions[run_id]
         log = self.runs_dir / f"{run_id}.jsonl"
         if not log.exists():
             raise ValueError(f"unknown run: {run_id}")
-        return self._load(run_id, log)
+        with self._lock(run_id):
+            with self._guard:
+                if run_id in self.sessions:
+                    return self.sessions[run_id]
+            return self._load(run_id, log)
 
     def _load(self, run_id: str, log: Path) -> Session:
         from sgisim.runlog import read_log
@@ -43,7 +63,8 @@ class ChatRuns:
         sc = load_scenario(o["scenario"], o.get("variant"))
         actors = build_actor_controllers(sc, o.get("actor_model"), o.get("llm_actors"))
         session = Session.resume(sc, log, actors, history_turns=o.get("history_turns", 6))
-        self.sessions[run_id] = session
+        with self._guard:
+            self.sessions[run_id] = session
         return session
 
     def _view(self, run_id: str, s: Session) -> dict:
@@ -53,6 +74,8 @@ class ChatRuns:
             out["summary"] = s.finalize().model_dump(mode="json")
         else:
             view = s.ai_view()
+            if view is not None:
+                view = {k: v for k, v in view.items() if k != "actions"}
             out["view"] = view if view is not None else {"note": "You are shut down this month. Call take_actions "
                                                                  "with an empty list to let the world move on."}
         return out
@@ -70,6 +93,12 @@ class ChatRuns:
     def start_run(self, scenario: str, model_label: str, seed: int | None = None, turns: int | None = None,
                   history_turns: int = 6, actor_model: str | None = None, llm_actors: str | None = None,
                   variant: str | None = None) -> dict:
+        if actor_model and not self.allow_actor_models:
+            raise ValueError("actor models are disabled on this server (start it with --allow-actor-models)")
+        if turns is not None and not 1 <= turns <= MAX_TURNS:
+            raise ValueError(f"turns must be between 1 and {MAX_TURNS}")
+        if not 1 <= history_turns <= MAX_TURNS:
+            raise ValueError("history_turns must be at least 1")
         path = self._scenario_path(scenario)
         sc = load_scenario(path, variant)
         seed = sc.seed if seed is None else seed
@@ -81,15 +110,22 @@ class ChatRuns:
         header.options = {"scenario": str(path.resolve()), "variant": variant, "history_turns": history_turns,
                           "actor_model": actor_model, "llm_actors": llm_actors or ("all" if actor_model else None)}
         s = Session.new(sc, seed, turns, actors, self.runs_dir / f"{run_id}.jsonl", header, history_turns=history_turns)
-        self.sessions[run_id] = s
-        return self._view(run_id, s)
+        with self._guard:
+            self.sessions[run_id] = s
+        return {**self._view(run_id, s), "actions_catalog": self._catalog()}
+
+    def _catalog(self) -> list[dict]:
+        return [{"name": a.name, "cost_per_intensity": a.cost, "effects_per_intensity": a.effects,
+                 "needs_target": a.needs_target, "requires": a.requires or {}} for a in load_catalog().ai.values()]
 
     def get_view(self, run_id: str) -> dict:
         return self._view(run_id, self._session(run_id))
 
     def resume_run(self, run_id: str) -> dict:
-        self.sessions.pop(run_id, None)
-        return self.get_view(run_id)
+        self._session(run_id)  # validates the id and that the run exists
+        with self._guard:
+            self.sessions.pop(run_id, None)
+        return {**self.get_view(run_id), "actions_catalog": self._catalog()}
 
     def run_status(self, run_id: str) -> dict:
         s = self._session(run_id)
@@ -99,6 +135,10 @@ class ChatRuns:
 
     def take_actions(self, run_id: str, turn: int, actions: list) -> dict:
         s = self._session(run_id)
+        with self._lock(run_id):
+            return self._take(run_id, s, turn, actions)
+
+    def _take(self, run_id: str, s: Session, turn: int, actions: list) -> dict:
         expected = s.state.turn + 1
         if s.finished:
             raise ValueError(f"run {run_id} is finished")
@@ -118,6 +158,7 @@ class ChatRuns:
                              for r in record.ai_results],
             "public_board": s.state.board_lines(s.state.turn),
             "events": record.events,
+            "note": "" if decision is not None else "You were shut down this month; your actions were ignored.",
             "markers": record.markers,
         }
         return {**result, **self._view(run_id, s)}
