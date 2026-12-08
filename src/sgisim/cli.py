@@ -216,7 +216,7 @@ def report(
         build_run_report(run, folder / "runs" / f"{name}.html", _narrative(run.path),
                          [j for j in judged if j["run"] == run.id])
         pages[run.id] = f"runs/{name}.html"
-    html_path, md_path = build_report(runs, folder, run_pages=pages)
+    html_path, md_path = build_report(runs, folder, run_pages=pages, judgments=judged)
     typer.echo(f"Wrote {html_path}\nWrote {md_path}\nWrote {len(pages)} run reports in {folder / 'runs'}")
 
 

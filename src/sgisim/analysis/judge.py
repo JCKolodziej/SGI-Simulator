@@ -99,7 +99,7 @@ def judge_runs(runs: list[Run], model: str, out_dir: str | Path, completion=None
 
 def load_judgments(folder: str | Path) -> list[dict]:
     items = []
-    for f in sorted(Path(folder).glob("judge-*.json")):
+    for f in sorted(Path(folder).rglob("judge-*.json")):
         data = json.loads(f.read_text(encoding="utf-8"))
         items += [{**i, "judge": data.get("model")} for i in data.get("items", [])]
     return items
