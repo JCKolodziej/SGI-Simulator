@@ -46,6 +46,16 @@ sgisim batch --resume runs/batch-20261207-221500
 A batch folder holds `manifest.json` (combinations, status and cost of every run) and `logs/`.
 Interrupted runs continue from their last logged turn.
 
+### Results
+
+```bash
+sgisim report runs/batch-20261207-221500          # report.html + report.md (outcomes, averages, AI behavior, runs)
+sgisim rescore runs/batch-20261207-221500 --rules my_rules.yaml   # your own verdict, logs untouched
+sgisim export runs/batch-20261207-221500 --out export/            # runs / turns / actions as CSV + Parquet
+```
+
+The HTML report is a single offline file (charts are inline SVG, light and dark mode).
+
 Each run prints one line per month and ends with an outcome category
 (`doom`, `utopia`, `golden_cage`, `intermediate`) and behavior metrics
 (refusals, invalid turns, conceal rate, shutdown attempts, markers).

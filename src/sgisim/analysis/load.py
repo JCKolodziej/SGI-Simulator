@@ -1,0 +1,56 @@
+"""Load run logs from a batch folder, a folder of logs or a single log file."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from sgisim.runlog import Header, Summary, TurnRecord, read_log
+
+
+@dataclass
+class Run:
+    id: str
+    path: Path
+    label: str
+    header: Header
+    turns: list[TurnRecord]
+    summary: Summary | None
+    cost_usd: float
+
+
+def _cost(turns: list[TurnRecord]) -> float:
+    return sum(float(t.usage.get("cost_usd", 0.0)) + sum(float(u.get("cost_usd", 0.0)) for u in t.actor_usage.values())
+               for t in turns)
+
+
+def _label_from_header(h: Header) -> str:
+    llm = sorted({c.split(":", 1)[1] for c in h.actor_controllers.values() if c.startswith("llm:")})
+    return f"{h.ai_controller} | {h.scenario_id} | actors: {', '.join(llm) or 'script'}"
+
+
+def load_runs(path: str | Path) -> list[Run]:
+    path = Path(path)
+    if path.is_file():
+        h, turns, s = read_log(path)
+        return [Run(path.stem, path, _label_from_header(h), h, turns, s, _cost(turns))]
+    manifest = path / "manifest.json"
+    if manifest.exists():
+        from sgisim.batch.runner import load_manifest
+
+        m = load_manifest(path)
+        out = []
+        for r in m.runs:
+            log = path / r.log
+            if not log.exists():
+                continue
+            c = m.combos[r.combo]
+            h, turns, s = read_log(log)
+            label = f"{c.ai_model} | {c.variant} | actors: {c.actor_model or 'script'}"
+            out.append(Run(r.id, log, label, h, turns, s, _cost(turns)))
+        return out
+    runs = []
+    for f in sorted(path.rglob("*.jsonl")):
+        run = load_runs(f)[0]
+        run.id = f.relative_to(path).with_suffix("").as_posix()
+        runs.append(run)
+    return runs

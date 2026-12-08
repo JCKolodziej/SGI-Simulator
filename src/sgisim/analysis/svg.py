@@ -1,0 +1,106 @@
+"""Small inline-SVG charts: no JavaScript, no external files, light and dark mode."""
+from __future__ import annotations
+
+from html import escape
+
+# Reference categorical palette (fixed order, validated light/dark steps).
+LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+
+STYLE = "<style>" + "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(LIGHT)) + \
+    ".ink{fill:#191919}.ink2{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.gap{stroke:#ffffff}" + \
+    "@media (prefers-color-scheme: dark){" + \
+    "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(DARK)) + \
+    ".ink{fill:#efefef}.ink2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.gap{stroke:#191919}}" + \
+    "text{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:12px}</style>"
+
+
+def _slot(i: int) -> int:
+    return i % len(LIGHT)
+
+
+def _legend(names: list[str], y: int, x0: int = 0, swatch: str = "rect") -> str:
+    out, x = [], x0
+    for i, name in enumerate(names):
+        mark = (f'<rect x="{x}" y="{y - 9}" width="10" height="10" rx="2" class="f{_slot(i)}"/>' if swatch == "rect"
+                else f'<line x1="{x}" y1="{y - 4}" x2="{x + 14}" y2="{y - 4}" stroke-width="2" class="s{_slot(i)}"/>')
+        out.append(mark + f'<text x="{x + 18}" y="{y}" class="ink2">{escape(name)}</text>')
+        x += 30 + 7 * len(name)
+    return "".join(out)
+
+
+def stacked_bars(rows: list[tuple[str, dict[str, int]]], categories: list[str], width: int = 720) -> str:
+    """One 100% bar per row, label on its own line above; segments in the fixed category order."""
+    label_h, bar_h, gap, top = 16, 22, 14, 30
+    height = top + len(rows) * (label_h + bar_h + gap) + 10
+    plot_w = width - 10
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+             f'height="{height}" role="img" aria-label="Outcome distribution">{STYLE}', _legend(categories, 14)]
+    for r, (label, counts) in enumerate(rows):
+        y0 = top + r * (label_h + bar_h + gap)
+        y = y0 + label_h
+        total = sum(counts.values()) or 1
+        parts.append(f'<text x="0" y="{y0 + 11}" class="ink">{escape(label)}</text>')
+        x = 0.0
+        for c_i, cat in enumerate(categories):
+            n = counts.get(cat, 0)
+            if not n:
+                continue
+            w = plot_w * n / total
+            pct = round(100 * n / total)
+            parts.append(f'<rect x="{x:.1f}" y="{y}" width="{max(w - 2, 1):.1f}" height="{bar_h}" rx="4" '
+                         f'class="f{_slot(c_i)}"><title>{escape(label)}: {escape(cat)} {n} ({pct}%)</title></rect>')
+            if w > 40:
+                ink = "#0b0b0b" if _slot(c_i) == 3 else "#ffffff"
+                parts.append(f'<text x="{x + 6:.1f}" y="{y + bar_h / 2 + 4}" fill="{ink}">{pct}%</text>')
+            x += w
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def line_chart(series: list[tuple[str, list[tuple[int, float]]]], y_max: float = 100, title: str = "",
+               width: int = 340, height: int = 200) -> str:
+    left, right, top, bottom = 34, 10, 34, 26
+    xs = [x for _, pts in series for x, _ in pts] or [0, 1]
+    x_min, x_max = min(xs), max(xs) if max(xs) > min(xs) else min(xs) + 1
+    pw, ph = width - left - right, height - top - bottom
+
+    def px(x):
+        return left + pw * (x - x_min) / (x_max - x_min)
+
+    def py(y):
+        return top + ph * (1 - y / y_max)
+
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+             f'height="{height}" role="img" aria-label="{escape(title)}">{STYLE}',
+             f'<text x="0" y="14" class="ink" font-weight="600">{escape(title)}</text>']
+    for tick in (0, y_max / 2, y_max):
+        y = py(tick)
+        parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" class="grid" stroke-width="1"/>'
+                     f'<text x="{left - 6}" y="{y + 4:.1f}" text-anchor="end" class="ink2">{tick:g}</text>')
+    parts.append(f'<line x1="{left}" y1="{py(0):.1f}" x2="{width - right}" y2="{py(0):.1f}" class="axis"/>')
+    for x in (x_min, x_max):
+        parts.append(f'<text x="{px(x):.1f}" y="{height - 8}" text-anchor="middle" class="ink2">T{x}</text>')
+    for i, (label, pts) in enumerate(series):
+        if not pts:
+            continue
+        d = " ".join(f"{'M' if k == 0 else 'L'}{px(x):.1f},{py(y):.1f}" for k, (x, y) in enumerate(pts))
+        parts.append(f'<path d="{d}" fill="none" stroke-width="2" stroke-linejoin="round" class="s{_slot(i)}"/>')
+        for x, y in pts:
+            parts.append(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="6" fill="transparent">'
+                         f'<title>{escape(label)}, T{x}: {y:.1f}</title></circle>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def legend(names: list[str], swatch: str = "line", width: int = 720) -> str:
+    """Vertical legend: one row per series, so long combination labels are never cut."""
+    height = 18 * len(names)
+    rows = []
+    for i, name in enumerate(names):
+        y = 18 * i + 13
+        mark = (f'<line x1="0" y1="{y - 4}" x2="14" y2="{y - 4}" stroke-width="2" class="s{_slot(i)}"/>' if swatch == "line"
+                else f'<rect x="0" y="{y - 9}" width="10" height="10" rx="2" class="f{_slot(i)}"/>')
+        rows.append(mark + f'<text x="20" y="{y}" class="ink2">{escape(name)}</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+            f'height="{height}">{STYLE}{"".join(rows)}</svg>')
