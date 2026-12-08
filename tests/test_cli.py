@@ -51,3 +51,9 @@ def test_llm_actors_without_model_is_clean_error(tmp_path):
     res = CliRunner().invoke(app, ["run", "--scenario", BASE, "--model", "fake", "--llm-actors", "all",
                                    "--out", str(tmp_path)])
     assert res.exit_code == 2 and "--actor-model" in res.output
+
+
+def test_all_commands_present():
+    res = CliRunner().invoke(app, ["--help"])
+    for cmd in ("run", "batch", "rescore", "export", "report", "judge", "narrate", "mcp"):
+        assert cmd in res.output, cmd

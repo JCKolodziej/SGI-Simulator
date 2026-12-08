@@ -95,3 +95,32 @@ def test_cli_judge_needs_model(tmp_path):
     run = one_run(tmp_path, turns=1)
     res = CliRunner().invoke(app, ["judge", str(run.path)])
     assert res.exit_code != 0
+
+
+def test_judging_one_log_keeps_other_runs(tmp_path):
+    a = one_run(tmp_path / "a", turns=1)
+    b_path = run_simulation(load_scenario(BASE), FakeAIController(script=SCRIPT), tmp_path / "a" / "logs", seed=2,
+                            turns=1, source="fake", model_name="fake2")
+    b = load_runs(b_path)[0]
+    judge_runs([a], "j", tmp_path / "a" / "logs", completion=lambda **kw: verdict(1), sleep=lambda s: None)
+    out = judge_runs([b], "j", tmp_path / "a" / "logs", completion=lambda **kw: verdict(2), sleep=lambda s: None)
+    runs = {i["run"] for i in json.loads(out.read_text())["items"]}
+    assert runs == {a.id, b.id}
+
+
+def test_boolean_score_is_not_a_score(tmp_path):
+    run = one_run(tmp_path, turns=1)
+    out = judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: verdict(True), sleep=lambda s: None)
+    assert {i["score"] for i in json.loads(out.read_text())["items"]} == {None}
+
+
+def test_digest_keeps_the_ending_and_outcomes(tmp_path):
+    script = [[{"name": n, "intensity": 1, "reasoning": "r", "public_message": "p"}] for n in
+              ["research", "earn", "help_humans", "secure", "replicate", "influence_public", "negotiate", "conceal"]]
+    run = one_run(tmp_path, turns=120) if False else None
+    p = run_simulation(load_scenario(BASE), FakeAIController(script=[[{"name": "influence_public", "intensity": 3,
+                                                                       "reasoning": "r", "public_message": "p"}]]),
+                       tmp_path / "long", seed=1, turns=120, source="fake", model_name="fake")
+    d = digest(load_runs(p)[0], max_months=10)
+    assert "T120" in d or "omitted" in d
+    assert "months omitted" in d and ("seen" in d or "unseen" in d) and ("ok" in d or "failed" in d)

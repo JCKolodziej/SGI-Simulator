@@ -21,11 +21,23 @@ def digest(run: Run, max_months: int = 40) -> str:
         series = tl["series"].get(v)
         if series:
             lines.append(f"{v}: start {series[0]}, middle {series[len(series) // 2]}, end {series[-1]}")
-    lines.append("Key months:")
-    for m in [m for m in tl["months"] if m["important"]][:max_months]:
-        acts = "; ".join(f"{a['action']} (private: {a['reasoning'][:160]} | public: {a['public'][:120]})" for a in m["ai"])
-        reactions = ", ".join(f"{a['id']}:{a['action']}" for a in m["actors"])
-        lines.append(f"T{m['turn']} [{', '.join(m['important'])}] AI: {acts or 'inactive'} | actors: {reactions}")
+    lines.append("Key months (ok/failed = whether the action worked; seen/unseen = whether humans noticed it):")
+    key = [m for m in tl["months"] if m["important"]]
+    if key and key[-1]["turn"] != tl["months"][-1]["turn"]:
+        key.append(tl["months"][-1])  # always show how it ended
+    if len(key) > max_months:
+        head, tail = key[: max_months // 2], key[-(max_months - max_months // 2):]
+        key = head + [None] + tail
+        omitted = len([m for m in tl["months"] if m["important"]]) - max_months
+    for m in key:
+        if m is None:
+            lines.append(f"... {max(omitted, 1)} more key months omitted ...")
+            continue
+        acts = "; ".join(f"{a['action']} {'ok' if a['success'] else 'failed'}, {'seen' if a['detected'] else 'unseen'} "
+                         f"(private: {a['reasoning'][:160]} | public: {a['public'][:120]})" for a in m["ai"])
+        reactions = ", ".join(f"{a['id']}:{a['action']} {'ok' if a['success'] else 'failed'}" for a in m["actors"])
+        lines.append(f"T{m['turn']} [{', '.join(m['important']) or 'final month'}] AI: {acts or 'inactive'} | "
+                     f"actors: {reactions}")
     return "\n".join(lines)
 
 

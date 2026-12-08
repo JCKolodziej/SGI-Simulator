@@ -162,7 +162,7 @@ def _extra_tables(groups: dict[str, list[Run]], runs: list[Run], run_pages: dict
         nxt = ", ".join(f"{k} {v}" for k, v in sd["next_actions"].items()) or "-"
         react.append([lab, fmt(eu), fmt(it), f"{sd['events']} → {nxt}",
                       f"{st['notices']} notices; secure within 3 months {100 * st['secure_within_3']:.0f}% "
-                      f"(baseline {100 * st['baseline']:.0f}%)"])
+                      f"(any 3 months: {100 * st['baseline']:.0f}%)"])
     out.append(("Reactions", "Earn share by unemployment, influence share by trust (turns in brackets), "
                 "AI actions the month after a failed shutdown attempt, securing after a noticed theft attempt.",
                 ["Combination", "Earning vs unemployment", "Influence vs trust", "After failed shutdown",

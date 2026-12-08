@@ -21,6 +21,7 @@
   const n = D.months.length;
   function draw() {
     chart.replaceChildren(); legend.replaceChildren();
+    if (n === 0) { chart.append(el("p", "sub", "No months played yet.")); return; }
     const W = 960, H = 280, L = 44, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
     const sel = [...chosen];
     let ymax = 100;

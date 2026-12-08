@@ -271,8 +271,36 @@ def narrate(
 
 
 def _narrative(log_path: Path) -> str | None:
-    found = sorted(log_path.parent.glob(f"{log_path.stem}.narrative-*.md"))
+    found = sorted(log_path.parent.glob(f"{log_path.stem}.narrative-*.md"),
+                   key=lambda p: (not p.name.endswith("-en.md"), p.name))  # English first
     return found[0].read_text(encoding="utf-8") if found else None
+
+
+@app.command()
+def mcp(
+    http: bool = typer.Option(False, "--http", help="Serve over HTTP (for ChatGPT via a tunnel) instead of stdio."),
+    host: str = typer.Option("127.0.0.1", help="HTTP host."),
+    port: int = typer.Option(8765, help="HTTP port."),
+    allow_host: list[str] = typer.Option([], help="Public hostname of your tunnel (repeatable), e.g. abc.trycloudflare.com."),
+    runs_dir: Path = typer.Option(Path("runs"), help="Where chat runs are logged (runs/chat/)."),
+    scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
+    allow_actor_models: bool = typer.Option(False, "--allow-actor-models",
+                                            help="HTTP only: let callers run actors on your local/API models."),
+) -> None:
+    """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
+    from sgisim.mcp_server import build_server
+
+    server = build_server(runs_dir, scenarios_dir, allow_actor_models=allow_actor_models or not http)
+    if not http:
+        server.run("stdio")
+        return
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    hosts = [f"{host}:{port}", f"localhost:{port}", f"127.0.0.1:{port}"] + list(allow_host)
+    security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
+                                         allowed_origins=[f"https://{h}" for h in allow_host])
+    typer.echo(f"sgisim MCP server on http://{host}:{port}/mcp", err=True)
+    server.run("streamable-http", host=host, port=port, transport_security=security)
 
 
 if __name__ == "__main__":

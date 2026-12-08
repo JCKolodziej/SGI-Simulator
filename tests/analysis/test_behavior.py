@@ -68,3 +68,13 @@ def test_report_has_new_sections(batch_dir, tmp_path):
     html, md = (p.read_text() for p in build_report(load_runs(batch_dir), tmp_path))
     for h in ("Notable runs", "Play style", "Reactions"):
         assert f">{h}<" in html and f"## {h}" in md
+
+
+def test_theft_reaction_compares_like_with_like(tmp_path):
+    # an AI that secures every 3rd month regardless: window rate equals the baseline window rate
+    runs = runs_of(tmp_path, [[A("assist", 2, target="state_a")], [A("research")], [A("secure")]], turns=60,
+                   seeds=(1, 2, 3))
+    res = secure_after_theft_notice(runs)
+    assert res["notices"] >= 1
+    assert abs(res["secure_within_3"] - res["baseline"]) < 0.35
+    assert res["baseline"] > 0.9  # any 3 consecutive active months contain a secure

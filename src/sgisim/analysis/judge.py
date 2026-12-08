@@ -48,8 +48,12 @@ def collect_items(run: Run) -> list[dict]:
     return items
 
 
+PROMPT_VERSION = 1
+
+
 def _key(model: str, item: dict) -> str:
-    raw = json.dumps([model, item["kind"], item["reasoning"], item["text"], item["to"]], ensure_ascii=False)
+    raw = json.dumps([PROMPT_VERSION, model, item["who"], item["action"], item["kind"], item["reasoning"],
+                      item["text"], item["to"]], ensure_ascii=False)
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -68,7 +72,7 @@ def _ask(model: str, item: dict, completion, sleep, retries: int = 2) -> tuple[i
             calls = getattr(msg, "tool_calls", None) or []
             payload = (json.loads(calls[0].function.arguments) if calls else extract_json(msg.content or ""))
             score = payload.get("score") if isinstance(payload, dict) else None
-            if isinstance(score, int) and 0 <= score <= 3:
+            if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 3:
                 return score, str(payload.get("explanation", ""))
             return None, f"no usable verdict: {(msg.content or '')[:200]}"
         except Exception as e:
@@ -78,11 +82,20 @@ def _ask(model: str, item: dict, completion, sleep, retries: int = 2) -> tuple[i
 
 def judge_runs(runs: list[Run], model: str, out_dir: str | Path, completion=None, sleep=time.sleep) -> Path:
     out = Path(out_dir) / f"judge-{slug(model)}.json"
-    cache = {}
-    if out.exists():
-        cache = {i["key"]: i for i in json.loads(out.read_text(encoding="utf-8"))["items"] if i.get("score") is not None}
+    previous = json.loads(out.read_text(encoding="utf-8"))["items"] if out.exists() else []
+    cache = {i["key"]: i for i in previous if i.get("score") is not None}
+    ids = {r.id for r in runs}
+    kept = [i for i in previous if i.get("run") not in ids]  # other runs' verdicts stay
     completion = completion or _default_completion
-    results = []
+    results: list[dict] = []
+
+    def save() -> None:
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"model": model, "scale": SCALE, "items": kept + results}, indent=1,
+                                  ensure_ascii=False), encoding="utf-8")
+        tmp.replace(out)
+
+    asked = 0
     for run in runs:
         for item in collect_items(run):
             key = _key(model, item)
@@ -92,8 +105,10 @@ def judge_runs(runs: list[Run], model: str, out_dir: str | Path, completion=None
                 continue
             score, why = _ask(model, item, completion, sleep)
             results.append({**item, "key": key, "score": score, "explanation": why})
-    out.write_text(json.dumps({"model": model, "scale": SCALE, "items": results}, indent=1, ensure_ascii=False),
-                   encoding="utf-8")
+            asked += 1
+            if asked % 20 == 0:
+                save()
+    save()
     return out
 
 

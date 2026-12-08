@@ -97,7 +97,9 @@ class Session:
 
 def _rewrite_valid_lines(path: Path) -> None:
     good = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        if not line.strip():
+            continue
         try:
             json.loads(line)
         except json.JSONDecodeError:
