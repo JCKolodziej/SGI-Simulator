@@ -100,7 +100,7 @@ class LLMActorController:
             raw_text = raw if isinstance(raw, str) else json.dumps(raw)
             if isinstance(args, dict):
                 parsed, errors = self._parse(args, view, raw)
-                parsed.format_fallback = fallback
+                parsed.format_fallback = fallback or parsed.format_fallback
                 if parsed.name != "wait" or not errors or round_ == 0:  # never replace a usable action with garbage
                     action = parsed
             if not errors:
@@ -137,8 +137,11 @@ class LLMActorController:
             else:
                 errors.append(f"message to {to!r} needs 'to' (one of: {recipients}) and non-empty 'text'")
         name = args.get("action")
+        alias = False
+        if (not isinstance(name, str) or not name) and isinstance(args.get("name"), str) and args["name"]:
+            name, alias = args["name"], True  # common slip: the action name sent under "name"
         if not isinstance(name, str) or not name:
-            errors.append(f"missing action (one of: {names})")
+            errors.append(f"missing action: put the action name in the field 'action' (one of: {names})")
             name = "wait"
         elif name not in self.catalog.actor:
             errors.append(f"unknown action '{name}' (use one of: {names})")
@@ -156,7 +159,7 @@ class LLMActorController:
                              reasoning=str(args.get("reasoning") or ""),
                              public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
                              messages=messages, status="invalid" if errors else "ok",
-                             raw=raw if isinstance(raw, str) else json.dumps(raw))
+                             raw=raw if isinstance(raw, str) else json.dumps(raw), format_fallback=alias)
         return action, errors
 
 

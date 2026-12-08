@@ -142,3 +142,15 @@ def test_actor_keeps_valid_action_when_later_answers_are_garbage():
     seq = Seq(tool({"action": "cooperate", "reasoning": "r", "messages": [{"to": "nobody", "text": "x"}]}), text("hmm"))
     a = actor(seq).decide(VIEW)
     assert a.name == "cooperate" and a.status == "invalid" and a.corrections == 3
+
+
+def test_actor_name_field_accepted_as_action():
+    seq = Seq(tool({"name": "propaganda", "stance": "against_ai", "reasoning": "r"}))
+    a = actor(seq).decide(VIEW)
+    assert a.name == "propaganda" and a.status == "ok" and a.corrections == 0 and len(seq.calls) == 1
+
+
+def test_actor_missing_action_message_names_the_field():
+    seq = Seq(tool({"reasoning": "r"}), tool({"action": "wait", "reasoning": "r"}))
+    actor(seq).decide(VIEW)
+    assert "field 'action'" in seq.calls[1]["messages"][-1]["content"]

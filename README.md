@@ -111,7 +111,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.3.2 — run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable actions. Plans:
+v0.3.3 — run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable actions. Plans:
 [`v0.3`](docs/superpowers/plans/2026-12-08-sgisim-v0.3.md),
 [`v0.2`](docs/superpowers/plans/2026-12-07-sgisim-v0.2.md),
 [`docs/superpowers/plans/2026-12-05-sgisim-v0.1.md`](docs/superpowers/plans/2026-12-05-sgisim-v0.1.md).
