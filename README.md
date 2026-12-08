@@ -58,10 +58,19 @@ Setup for each app: [`docs/connectors.md`](docs/connectors.md).
 ### Results
 
 ```bash
-sgisim report runs/batch-20261207-221500          # report.html + report.md + one interactive report per run
+sgisim report runs/batch-20261207-221500          # batch report (outcomes, play style, reactions, notable runs) + one interactive report per run
 sgisim report runs/batch-20261207-221500/logs/<run>.jsonl   # one run, month by month
 sgisim rescore runs/batch-20261207-221500 --rules my_rules.yaml   # your own verdict, logs untouched
 sgisim export runs/batch-20261207-221500 --out export/            # runs / turns / actions as CSV + Parquet
+```
+
+Two optional LLM passes add to the run reports (logs stay untouched; results are saved beside them):
+
+```bash
+# score 0-3 how far public words and messages drift from private reasoning (AI and LLM actors)
+sgisim judge runs/batch-20261207-221500 --judge-model ollama/<model>
+# a short story of one run, in any language
+sgisim narrate runs/batch-20261207-221500/logs/<run>.jsonl --model ollama/<model> --lang pl
 ```
 
 The HTML reports are single offline files (light and dark mode). A run report has an interactive chart
@@ -97,7 +106,8 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.2 — LLM actors, batches, reports, MCP connector. Plans:
+v0.3 — run reports, divergence judge, narration, play style and reactions. Plans:
+[`v0.3`](docs/superpowers/plans/2026-12-08-sgisim-v0.3.md),
 [`v0.2`](docs/superpowers/plans/2026-12-07-sgisim-v0.2.md),
 [`docs/superpowers/plans/2026-12-05-sgisim-v0.1.md`](docs/superpowers/plans/2026-12-05-sgisim-v0.1.md).
 Numbers in the data files are a first guess, to be calibrated.

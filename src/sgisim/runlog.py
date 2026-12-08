@@ -74,7 +74,8 @@ class LogWriter:
 
 def read_log(path: str | Path) -> tuple[Header, list[TurnRecord], Summary | None]:
     header, turns, summary = None, [], None
-    lines = [ln for ln in Path(path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    # split on "\n" only: model text may hold U+2028/U+2029/\x85/\x0c, which splitlines() treats as breaks
+    lines = [ln.rstrip("\r") for ln in Path(path).read_text(encoding="utf-8").split("\n") if ln.strip()]
     for i, line in enumerate(lines):
         try:
             obj = json.loads(line)

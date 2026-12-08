@@ -37,3 +37,14 @@ def test_interrupted_log_has_no_summary(tmp_path):
     w.header(header()); w.turn(turn(1))
     h, turns, s = read_log(p)
     assert s is None and len(turns) == 1
+
+
+def test_unicode_line_separators_in_text_do_not_break_the_log(tmp_path):
+    p = tmp_path / "run.jsonl"
+    w = LogWriter(p)
+    w.header(header())
+    t = turn(1)
+    t.ai_decision.actions[0].reasoning = "a b c\x85d\x0ce"
+    w.turn(t)
+    _, turns, _ = read_log(p)
+    assert turns[0].ai_decision.actions[0].reasoning == "a b c\x85d\x0ce"
