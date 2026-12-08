@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 from sgisim.analysis.load import Run
 
 METRIC_COLUMNS = ["conceal_rate", "first_replicate_turn", "shutdown_attempts", "refusals", "invalid_turns", "errors",
-                  "format_fallbacks"]
+                  "format_fallbacks", "corrections"]
 
 
 def flatten_state(state: dict) -> dict:

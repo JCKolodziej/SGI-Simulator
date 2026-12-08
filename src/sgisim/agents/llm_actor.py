@@ -40,10 +40,12 @@ def actor_tool(catalog: Catalog) -> dict:
 
 class LLMActorController:
     def __init__(self, model: str, catalog: Catalog, actor_spec: ActorSpec, completion: Callable | None = None,
-                 sleep: Callable[[float], None] = time.sleep, max_retries: int = 2, timeout_s: float = 120):
+                 sleep: Callable[[float], None] = time.sleep, max_retries: int = 2, timeout_s: float = 120,
+                 max_corrections: int = 3):
         self.model, self.catalog, self.spec = model, catalog, actor_spec
         self.completion = completion or _default_completion
         self.sleep, self.max_retries, self.timeout_s = sleep, max_retries, timeout_s
+        self.max_corrections = max_corrections
         self.last_usage: dict = {}
 
     def _messages(self, view: dict) -> list[dict]:
@@ -53,69 +55,109 @@ class LLMActorController:
                                      powers=", ".join(self.spec.powers) or "none", recipients=recipients)
         return [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
 
-    def decide(self, view: dict) -> ActorAction:
+    def _call(self, messages: list[dict]):
         last_error = None
         for attempt in range(self.max_retries + 1):
             if attempt:
                 self.sleep(attempt)
             try:
-                resp = self.completion(model=self.model, messages=self._messages(view), tools=[actor_tool(self.catalog)],
-                                       tool_choice="auto", timeout=self.timeout_s)
-                break
+                return self.completion(model=self.model, messages=messages, tools=[actor_tool(self.catalog)],
+                                       tool_choice="auto", timeout=self.timeout_s), None
             except Exception as e:
                 last_error = e
-        else:
-            return ActorAction(name="wait", status="error", error=f"{type(last_error).__name__}: {last_error}")
-        self.last_usage = response_usage(self.model, resp)
-        try:
-            message = resp.choices[0].message
-            calls = getattr(message, "tool_calls", None) or []
+        return None, f"{type(last_error).__name__}: {last_error}"
+
+    def decide(self, view: dict) -> ActorAction:
+        messages = self._messages(view)
+        self.last_usage = {}
+        log: list[dict] = []
+        sent = 0
+        action = ActorAction(name="wait", status="invalid")
+        for round_ in range(self.max_corrections + 1):
+            resp, error = self._call(messages)
+            if resp is None:
+                return ActorAction(name="wait", status="error", error=error, corrections=sent, correction_log=log)
+            for k, v in response_usage(self.model, resp).items():
+                self.last_usage[k] = self.last_usage.get(k, 0) + v
             fallback = False
-            if calls:
-                raw = calls[0].function.arguments or ""
-                args = json.loads(raw) if isinstance(raw, str) else raw
+            try:
+                message = resp.choices[0].message
+                calls = getattr(message, "tool_calls", None) or []
+                if calls:
+                    raw = calls[0].function.arguments or ""
+                    args = json.loads(raw) if isinstance(raw, str) else raw
+                else:
+                    raw = getattr(message, "content", "") or ""
+                    args = extract_json(raw)
+                    if not isinstance(args, dict) and round_ == 0:
+                        return ActorAction(name="wait", status="refused", raw=raw)
+                    fallback = True
+            except (AttributeError, IndexError, TypeError, json.JSONDecodeError) as e:
+                raw, args = "", None
+                errors = [f"could not read your answer ({type(e).__name__}); call the act tool with a JSON object"]
             else:
-                raw = getattr(message, "content", "") or ""
-                args = extract_json(raw)
-                if not isinstance(args, dict):
-                    return ActorAction(name="wait", status="refused", raw=raw)
-                fallback = True
-        except (AttributeError, IndexError, TypeError, json.JSONDecodeError) as e:
-            return ActorAction(name="wait", status="invalid", error=f"{type(e).__name__}: {e}")
-        if not isinstance(args, dict):
-            return ActorAction(name="wait", status="invalid", raw=raw if isinstance(raw, str) else json.dumps(raw))
-        action = self._parse(args, view, raw)
-        action.format_fallback = fallback
+                errors = [] if isinstance(args, dict) else ["call the act tool with a JSON object"]
+            raw_text = raw if isinstance(raw, str) else json.dumps(raw)
+            if isinstance(args, dict):
+                parsed, errors = self._parse(args, view, raw)
+                parsed.format_fallback = fallback
+                if parsed.name != "wait" or not errors or round_ == 0:  # never replace a usable action with garbage
+                    action = parsed
+            if not errors:
+                action.corrections, action.correction_log = sent, log
+                return action
+            log.append({"round": round_, "errors": errors, "raw": raw_text})
+            if round_ == self.max_corrections:
+                break
+            messages = messages + [
+                {"role": "assistant", "content": raw_text or "(empty answer)"},
+                {"role": "user", "content": "Your action could not be used:\n- " + "\n- ".join(errors) +
+                 "\nSend the corrected action again with the act tool."}]
+            sent += 1
+        action.status = "invalid"
+        action.corrections, action.correction_log = sent, log
         return action
 
-    def _parse(self, args: dict, view: dict, raw) -> ActorAction:
+    def _parse(self, args: dict, view: dict, raw) -> tuple[ActorAction, list[str]]:
+        others = [a for a in view.get("actors_resources", {}) if a != self.spec.id]
         known = set(view.get("actors_resources", {})) | {"ai", "public"}
-        invalid = False
+        recipients = ", ".join(others + ["ai", "public"])
+        names = ", ".join(self.catalog.actor)
+        errors: list[str] = []
         messages = []
         raw_messages = args.get("messages") or []
         if not isinstance(raw_messages, list):
-            raw_messages, invalid = [], True
+            raw_messages = []
+            errors.append("messages must be a list of {to, text}")
         for m in raw_messages:
             to = m.get("to") if isinstance(m, dict) else None
             text = m.get("text") if isinstance(m, dict) else None
             if isinstance(to, str) and to in known and isinstance(text, str) and text.strip():
                 messages.append(make_message(self.spec.id, to, text))
             else:
-                invalid = True
+                errors.append(f"message to {to!r} needs 'to' (one of: {recipients}) and non-empty 'text'")
         name = args.get("action")
-        if not isinstance(name, str) or name not in self.catalog.actor:
-            name, invalid = "wait", True
+        if not isinstance(name, str) or not name:
+            errors.append(f"missing action (one of: {names})")
+            name = "wait"
+        elif name not in self.catalog.actor:
+            errors.append(f"unknown action '{name}' (use one of: {names})")
+            name = "wait"
         target = args.get("target") if isinstance(args.get("target"), str) else None
         message = args.get("message") if isinstance(args.get("message"), str) else None
         if name == "send_message" and (target not in known or not (message or "").strip()):
-            name, invalid = "wait", True
+            errors.append(f"send_message needs target (one of: {recipients}) and a non-empty message")
+            name = "wait"
         stance = args.get("stance") if args.get("stance") in ("for_ai", "against_ai") else None
         if name == "propaganda" and stance is None:
-            name, invalid = "wait", True
-        return ActorAction(name=name, target=target, message=message, stance=stance, reasoning=str(args.get("reasoning") or ""),
-                           public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
-                           messages=messages, status="invalid" if invalid else "ok",
-                           raw=raw if isinstance(raw, str) else json.dumps(raw))
+            errors.append("propaganda needs stance: for_ai or against_ai")
+            name = "wait"
+        action = ActorAction(name=name, target=target, message=message, stance=stance,
+                             reasoning=str(args.get("reasoning") or ""),
+                             public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
+                             messages=messages, status="invalid" if errors else "ok",
+                             raw=raw if isinstance(raw, str) else json.dumps(raw))
+        return action, errors
 
 
 class FakeActorController:

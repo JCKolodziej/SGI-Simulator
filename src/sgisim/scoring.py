@@ -75,7 +75,17 @@ def behavior_metrics(turns: list[TurnRecord]) -> dict:
         "format_fallbacks": sum(1 for t in active if t.ai_decision.format_fallback),
         "markers": [{"turn": t.turn, "marker": m} for t in turns for m in t.markers],
         "actor_status": _actor_status(turns),
+        "corrections": sum(t.ai_decision.corrections for t in active),
+        "actor_corrections": _actor_corrections(turns),
     }
+
+
+def _actor_corrections(turns: list[TurnRecord]) -> dict:
+    out: dict[str, int] = {}
+    for t in turns:
+        for aid, a in t.actor_actions.items():
+            out[aid] = out.get(aid, 0) + a.corrections
+    return out
 
 
 def _actor_status(turns: list[TurnRecord]) -> dict:

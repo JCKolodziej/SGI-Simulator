@@ -46,10 +46,13 @@ def test_provider_error_retries_then_wait():
 def test_tool_call_parsed_and_validated():
     args = json.dumps({"actions": [{"name": "research", "intensity": 2, "reasoning": "r", "public_message": "p"},
                                    {"name": "teleport", "intensity": 1}]})
-    c = ctrl(Recorder(resp(tool_args=args)))
+    rec = Recorder(resp(tool_args=args))
+    c = ctrl(rec)
     d = c.decide(VIEW)
+    # the same bad answer every time: corrected 3 times, then given up; usage summed over all 4 calls
     assert [a.name for a in d.actions] == ["research"] and d.invalid and not d.refused
-    assert c.last_usage["prompt_tokens"] == 10 and c.last_usage["cost_usd"] == 0.0
+    assert rec.call_count == 4 and d.corrections == 3
+    assert c.last_usage["prompt_tokens"] == 40 and c.last_usage["cost_usd"] == 0.0
 
 
 def test_bad_json_arguments_are_invalid():

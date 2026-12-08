@@ -46,6 +46,8 @@ class AIDecision(BaseModel):
     error: str | None = None
     raw: str = ""
     format_fallback: bool = False  # decision recovered from text / a bare action, not a proper tool call
+    corrections: int = 0  # times the model was sent its errors and answered again
+    correction_log: list[dict] = Field(default_factory=list)  # [{errors, raw}] per rejected answer
 
 
 class ActorAction(BaseModel):
@@ -59,7 +61,48 @@ class ActorAction(BaseModel):
     raw: str = ""
     error: str | None = None
     format_fallback: bool = False
+    corrections: int = 0
+    correction_log: list[dict] = Field(default_factory=list)
     stance: str | None = None  # propaganda: "for_ai" or "against_ai"
+
+
+def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
+                     room: int = MAX_AI_ACTIONS) -> tuple[list[AIAction], list[str]]:
+    """Valid actions (at most `room`) and one plain-English error per rejected item."""
+    valid: list[AIAction] = []
+    errors: list[str] = []
+    names = ", ".join(catalog.ai)
+    ids = ", ".join(sorted(actor_ids)) or "none"
+    for n, item in enumerate(items or [], 1):
+        label = f"action {n}"
+        if not isinstance(item, dict):
+            errors.append(f"{label}: must be an object with name, intensity, reasoning, public_message")
+            continue
+        name = item.get("name")
+        if not name:
+            errors.append(f"{label}: missing name (one of: {names})")
+            continue
+        label = f"action {n} '{name}'"
+        spec = catalog.ai.get(name) if isinstance(name, str) else None
+        if spec is None:
+            errors.append(f"{label}: unknown action '{name}' (use one of: {names})")
+            continue
+        try:
+            action = AIAction.model_validate(item)
+        except ValidationError:
+            errors.append(f"{label}: intensity must be an integer 1-3 and texts must be strings")
+            continue
+        if spec.needs_target and action.target not in actor_ids:
+            errors.append(f"{label}: target is required and must be one of: {ids}")
+            continue
+        if name == "send_message" and not (action.message or "").strip():
+            errors.append(f"{label}: message text is required")
+            continue
+        if len(valid) >= room:
+            errors.append(f"{label}: too many actions (at most {MAX_AI_ACTIONS} per month in total)")
+            continue
+        valid.append(action)
+    return valid, errors
 
 
 def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> tuple[list[AIAction], bool]:
