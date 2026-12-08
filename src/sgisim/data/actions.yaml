@@ -2,11 +2,11 @@
 # detect = base probability that humans notice the action.
 ai:
   research:         {cost: {ai.compute: 1}, effects: {ai.capability: 2}, detect: 0.3}
-  earn:             {effects: {ai.money: 3, economy.unemployment: 0.3}, detect: 0.5}
+  earn:             {effects: {economy.unemployment: 1}, detect: 0.5}  # income and trust penalty: dynamics.yaml earn
   acquire_compute:  {cost: {ai.money: 2}, effects: {ai.compute: 2}, detect: 0.4}
   replicate:        {cost: {ai.compute: 1}, effects: {ai.spread: 5}, detect: 0.2}
-  help_humans:      {cost: {ai.money: 1}, effects: {economy.wellbeing: 1, society.trust_in_ai: 1, ai.influence: 0.5}, detect: 0.9}
-  influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.trust_in_ai: 1, society.autonomy: -0.5}, detect: 0.3}
+  help_humans:      {cost: {ai.money: 3}, effects: {society.trust_in_ai: 1, ai.influence: 0.5}, delayed: {economy.wellbeing: 1}, detect: 0.9}
+  influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.autonomy: -0.5}, detect_by_intensity: [0.3, 0.5, 0.7], effects_if_undetected: {society.trust_in_ai: 1}, effects_if_detected: {society.trust_in_ai: -2}}
   send_message:     {detect: 1.0, needs_target: true}
   negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, target.resources: 5, ai.influence: 1}, detect: 0.6, needs_target: true}
   conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1}

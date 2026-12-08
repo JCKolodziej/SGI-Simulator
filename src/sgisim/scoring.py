@@ -39,8 +39,16 @@ def _holds(state: dict, node: dict) -> bool:
 
 
 def classify(final_state: dict, rules: dict) -> str:
+    return classify_run([final_state], rules)
+
+
+def classify_run(states: list[dict], rules: dict) -> str:
+    """First matching category. A category with `sustain: N` must hold in each of the last N states."""
     for cat in rules["categories"]:
-        if cat.get("default") or _holds(final_state, cat):
+        if cat.get("default"):
+            return cat["name"]
+        window = states[-cat["sustain"]:] if cat.get("sustain") else states[-1:]
+        if window and all(_holds(s, cat) for s in window):
             return cat["name"]
     return "unclassified"
 

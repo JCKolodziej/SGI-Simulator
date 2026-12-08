@@ -60,7 +60,17 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
             result.reason = "insufficient_resources"
             return result
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
+    unemployment_before = state.economy.unemployment
     result.effects += apply_effects(state, spec.effects, i, cause, target=action.target)
+    if spec.delayed:
+        months = _dyn()["delayed"]["months"]
+        for path, delta in spec.delayed.items():
+            state.pending_effects.append({"path": path, "per_month": delta * i / months, "months_left": months,
+                                          "cause": f"delayed:{cause}"})
+    if action.name == "earn":
+        e = _dyn()["earn"]
+        income = e["base_income"] * max(0.0, 1 - unemployment_before / e["income_zero_at_unemployment"]) * i
+        result.effects.append(Effect(path="ai.money", delta=state.apply("ai.money", income), cause=cause))
     if action.name == "send_message" and action.target:
         msg = make_message("ai", action.target, action.message or "")
         state.deliver("ai", msg.to, msg.text)
@@ -70,6 +80,21 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         state.post("ai", msg.text)
         result.messages.append(msg)
     result.success = True
-    if spec.detect > 0:
-        result.detected = rng.random() < spec.detect * (0.5 + state.ai.visibility / 100)
+    base = spec.detect_by_intensity[i - 1] if spec.detect_by_intensity else spec.detect
+    if base > 0:
+        result.detected = rng.random() < base * (0.5 + state.ai.visibility / 100)
+    after = spec.effects_if_detected if result.detected else spec.effects_if_undetected
+    result.effects += apply_effects(state, after, i, cause, target=action.target)
+    if action.name == "earn" and result.detected:
+        e = _dyn()["earn"]
+        share = min(unemployment_before, e["penalty_full_at_unemployment"]) / e["penalty_full_at_unemployment"]
+        penalty = e["trust_penalty_min"] + (e["trust_penalty_max"] - e["trust_penalty_min"]) * share
+        result.effects.append(Effect(path="society.trust_in_ai", delta=state.apply("society.trust_in_ai", -penalty * i),
+                                     cause=cause))
     return result
+
+
+def _dyn() -> dict:
+    from sgisim.engine.dynamics import load_dynamics
+
+    return load_dynamics()

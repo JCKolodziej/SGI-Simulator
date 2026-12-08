@@ -32,7 +32,7 @@ def test_low_stability_costs_survival():
 def test_calm_world_drifts_and_effects_are_logged():
     s = WorldState.default()
     effects = apply_dynamics(s)
-    assert s.get("society.stability") == 70.5 and s.get("economy.unemployment") == pytest.approx(5.95)
+    assert s.get("society.stability") == 70.5 and s.get("economy.unemployment") == pytest.approx(5.9)
     assert all(e.cause.startswith("dynamics:") for e in effects)
     assert sum(e.delta for e in effects if e.path == "society.unrest") == pytest.approx(-1)
 

@@ -16,6 +16,10 @@ class ActionSpec(BaseModel):
     requires: dict[str, float] | None = None
     requires_power: str | None = None
     needs_target: bool = False
+    delayed: dict[str, float] = Field(default_factory=dict)
+    detect_by_intensity: list[float] | None = None
+    effects_if_detected: dict[str, float] = Field(default_factory=dict)
+    effects_if_undetected: dict[str, float] = Field(default_factory=dict)
 
 
 class Catalog(BaseModel):

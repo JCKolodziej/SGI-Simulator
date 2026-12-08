@@ -78,6 +78,7 @@ class WorldState(BaseModel):
     markers: list[str] = Field(default_factory=list)
     inbox: dict[str, list[str]] = Field(default_factory=dict)
     public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
+    pending_effects: list[dict] = Field(default_factory=list)  # {path, per_month, months_left, cause}
 
     def post(self, sender: str, text: str) -> None:
         """Public statement made while playing turn self.turn + 1."""

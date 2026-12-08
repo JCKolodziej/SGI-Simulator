@@ -155,12 +155,13 @@ def rescore(
     from collections import Counter
 
     from sgisim.analysis.load import load_runs
-    from sgisim.scoring import classify, load_rules
+    from sgisim.scoring import classify_run, load_rules
 
     runs = load_runs(path)
     r = load_rules(rules)
     rows = [{"id": run.id, "label": run.label, "finished": run.summary is not None,
-             "category": classify(run.turns[-1].state_after, r) if run.summary is not None else "unfinished"}
+             "category": classify_run([t.state_after for t in run.turns], r) if run.summary is not None
+             else "unfinished"}
             for run in runs]
     folder = path if path.is_dir() else path.parent
     out = folder / f"rescore-{rules.stem}.json"
