@@ -18,6 +18,8 @@ survival:
   loss_when_unstable: 0.5
 unemployment:
   drift: -0.05
+  natural_rate: 5          # above this, people find other work faster
+  recovery_per_excess_point: 0.05
 ai_return:
   spread_divisor: 200
 events:

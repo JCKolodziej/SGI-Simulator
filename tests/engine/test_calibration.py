@@ -87,3 +87,12 @@ def test_influence_trust_depends_on_detection():
     s2 = WorldState.default()
     resolve_ai_action(s2, act("influence_public", 2), load_catalog(), NO_DETECT)
     assert s2.get("society.trust_in_ai") == 52
+
+
+@pytest.mark.parametrize("u,expected_drop", [(5, 0.05), (25, 0.05 + 0.05 * 20), (65, 0.05 + 0.05 * 60)])
+def test_job_market_recovers_faster_when_unemployment_is_high(u, expected_drop):
+    s = WorldState.default()
+    s.set("economy.unemployment", u)
+    effects = apply_dynamics(s)
+    drop = -sum(e.delta for e in effects if e.cause == "dynamics:job_recovery")
+    assert drop == pytest.approx(expected_drop)

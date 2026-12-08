@@ -39,7 +39,10 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
             "unemployment_hurts", out)
     if state.society.stability < sv["unstable_below"]:
         _change(state, "population.survival", -sv["loss_when_unstable"], "instability_kills", out)
-    _change(state, "economy.unemployment", d["unemployment"]["drift"], "job_recovery", out)
+    un = d["unemployment"]
+    recovery = un["drift"] - un.get("recovery_per_excess_point", 0) * max(0.0, state.economy.unemployment
+                                                                           - un.get("natural_rate", 100))
+    _change(state, "economy.unemployment", recovery, "job_recovery", out)
     if state.ai.security > 0:
         _change(state, "ai.security", d["security"]["decay"], "security_decay", out)
     for aid in sorted(state.actors):
