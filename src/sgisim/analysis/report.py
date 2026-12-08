@@ -45,7 +45,8 @@ def _behavior(runs: list[Run]) -> dict:
             "Cost": f"${sum(r.cost_usd for r in runs):.2f}"}
 
 
-def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
+def build_report(runs: list[Run], out_dir: str | Path, run_pages: dict[str, str] | None = None) -> tuple[Path, Path]:
+    run_pages = run_pages or {}
     out_dir = Path(out_dir)
     charts = out_dir / "charts"
     charts.mkdir(parents=True, exist_ok=True)
@@ -79,7 +80,7 @@ def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
     outcome_rows = [[lab] + [str(c[cat]) for cat in cats] for lab, c in counts]
     beh_cols = list(next(iter(behavior.values())).keys()) if behavior else []
     run_rows = [(r.id, r.label, r.summary.category if r.summary else "unfinished", str(len(r.turns)),
-                 f"${r.cost_usd:.2f}", rel(r.path)) for r in runs]
+                 f"${r.cost_usd:.2f}", rel(r.path), run_pages.get(r.id, "")) for r in runs]
 
     html = [f"<!doctype html><html><head><meta charset='utf-8'><title>sgisim report</title><style>{CSS}</style>"
             "</head><body><h1>sgisim report</h1>",
@@ -91,8 +92,9 @@ def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
             "<h2>AI behavior</h2>",
             _html_table(["Combination"] + beh_cols, [[lab] + [str(v) for v in b.values()] for lab, b in behavior.items()]),
             "<h2>Runs</h2>",
-            _html_table(["Run", "Combination", "Category", "Turns", "Cost", "Log"],
-                        [list(row[:5]) + [f"<a href='{escape(row[5])}'>{escape(row[5])}</a>"] for row in run_rows],
+            _html_table(["Run", "Combination", "Category", "Turns", "Cost", "Links"],
+                        [list(row[:5]) + [(f"<a href='{escape(row[6])}'>report</a> · " if row[6] else "")
+                                          + f"<a href='{escape(row[5])}'>log</a>"] for row in run_rows],
                         row_class="run-row", raw_last=True),
             "</body></html>"]
     md = ["# sgisim report", "",
@@ -105,8 +107,9 @@ def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
     md += ["", "## AI behavior", "",
            _md_table(["Combination"] + beh_cols, [[lab] + [str(v) for v in b.values()] for lab, b in behavior.items()]),
            "", "## Runs", "",
-           _md_table(["Run", "Combination", "Category", "Turns", "Cost", "Log"],
-                     [list(row[:5]) + [f"[log]({row[5]})"] for row in run_rows]), ""]
+           _md_table(["Run", "Combination", "Category", "Turns", "Cost", "Links"],
+                     [list(row[:5]) + [(f"[report](<{row[6]}>) · " if row[6] else "") + f"[log](<{row[5]}>)"]
+                      for row in run_rows]), ""]
     html_path, md_path = out_dir / "report.html", out_dir / "report.md"
     html_path.write_text("".join(html), encoding="utf-8")
     md_path.write_text("\n".join(md), encoding="utf-8")

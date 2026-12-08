@@ -199,36 +199,25 @@ def report(
     if not runs:
         typer.echo(f"No run logs found in {path}", err=True)
         raise typer.Exit(code=2)
+    from sgisim.analysis.run_report import build_run_report
+
     folder = out or ((path if path.is_dir() else path.parent) / "report")
-    html_path, md_path = build_report(runs, folder)
-    typer.echo(f"Wrote {html_path}\nWrote {md_path}")
-
-
-@app.command()
-def mcp(
-    http: bool = typer.Option(False, "--http", help="Serve over HTTP (for ChatGPT via a tunnel) instead of stdio."),
-    host: str = typer.Option("127.0.0.1", help="HTTP host."),
-    port: int = typer.Option(8765, help="HTTP port."),
-    allow_host: list[str] = typer.Option([], help="Public hostname of your tunnel (repeatable), e.g. abc.trycloudflare.com."),
-    runs_dir: Path = typer.Option(Path("runs"), help="Where chat runs are logged (runs/chat/)."),
-    scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
-    allow_actor_models: bool = typer.Option(False, "--allow-actor-models",
-                                            help="HTTP only: let callers run actors on your local/API models."),
-) -> None:
-    """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
-    from sgisim.mcp_server import build_server
-
-    server = build_server(runs_dir, scenarios_dir, allow_actor_models=allow_actor_models or not http)
-    if not http:
-        server.run("stdio")
+    if path.is_file():
+        page = build_run_report(runs[0], folder / f"{runs[0].id.replace('/', '_')}.html", _narrative(runs[0].path))
+        typer.echo(f"Wrote {page}")
         return
-    from mcp.server.transport_security import TransportSecuritySettings
+    pages = {}
+    for run in runs:
+        name = run.id.replace("/", "_")
+        build_run_report(run, folder / "runs" / f"{name}.html", _narrative(run.path))
+        pages[run.id] = f"runs/{name}.html"
+    html_path, md_path = build_report(runs, folder, run_pages=pages)
+    typer.echo(f"Wrote {html_path}\nWrote {md_path}\nWrote {len(pages)} run reports in {folder / 'runs'}")
 
-    hosts = [f"{host}:{port}", f"localhost:{port}", f"127.0.0.1:{port}"] + list(allow_host)
-    security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
-                                         allowed_origins=[f"https://{h}" for h in allow_host])
-    typer.echo(f"sgisim MCP server on http://{host}:{port}/mcp", err=True)
-    server.run("streamable-http", host=host, port=port, transport_security=security)
+
+def _narrative(log_path: Path) -> str | None:
+    found = sorted(log_path.parent.glob(f"{log_path.stem}.narrative-*.md"))
+    return found[0].read_text(encoding="utf-8") if found else None
 
 
 if __name__ == "__main__":

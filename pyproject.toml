@@ -20,7 +20,7 @@ sgisim = "sgisim.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sgisim = ["data/*.yaml"]
+sgisim = ["data/*.yaml", "analysis/assets/*.js"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

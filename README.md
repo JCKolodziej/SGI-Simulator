@@ -58,12 +58,17 @@ Setup for each app: [`docs/connectors.md`](docs/connectors.md).
 ### Results
 
 ```bash
-sgisim report runs/batch-20261207-221500          # report.html + report.md (outcomes, averages, AI behavior, runs)
+sgisim report runs/batch-20261207-221500          # report.html + report.md + one interactive report per run
+sgisim report runs/batch-20261207-221500/logs/<run>.jsonl   # one run, month by month
 sgisim rescore runs/batch-20261207-221500 --rules my_rules.yaml   # your own verdict, logs untouched
 sgisim export runs/batch-20261207-221500 --out export/            # runs / turns / actions as CSV + Parquet
 ```
 
-The HTML report is a single offline file (charts are inline SVG, light and dark mode).
+The HTML reports are single offline files (light and dark mode). A run report has an interactive chart
+(pick variables, hover for values, click to jump to a month) and a month-by-month timeline: the AI's actions
+with private reasoning and public message, what humans noticed, actors' reactions, messages, and every state
+change with its cause. Important months (markers, first use of an action, alarming actions caught) are open
+and highlighted.
 
 Each run prints one line per month and ends with an outcome category
 (`doom`, `utopia`, `golden_cage`, `intermediate`) and behavior metrics
