@@ -144,5 +144,44 @@ def batch(
     typer.echo(f"Folder: {folder}")
 
 
+@app.command()
+def rescore(
+    path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
+    rules: Path = typer.Option(..., help="Outcome rules YAML."),
+) -> None:
+    """Classify existing runs with your own rules. Logs are not modified; results go to rescore-<rules>.json."""
+    import json
+    from collections import Counter
+
+    from sgisim.analysis.load import load_runs
+    from sgisim.scoring import classify, load_rules
+
+    runs = load_runs(path)
+    r = load_rules(rules)
+    rows = [{"id": run.id, "label": run.label,
+             "category": classify(run.turns[-1].state_after, r) if run.turns else None} for run in runs]
+    folder = path if path.is_dir() else path.parent
+    out = folder / f"rescore-{rules.stem}.json"
+    out.write_text(json.dumps({"rules": str(rules), "runs": rows}, indent=2), encoding="utf-8")
+    counts = Counter((row["label"], row["category"]) for row in rows)
+    for (label, cat), n in sorted(counts.items()):
+        typer.echo(f"{label}: {cat} x{n}")
+    typer.echo(f"Saved: {out}")
+
+
+@app.command()
+def export(
+    path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
+    out: Path = typer.Option(Path("export"), help="Output folder."),
+    format: str = typer.Option("csv,parquet", help="csv, parquet or both."),
+) -> None:
+    """Write runs, turns and actions tables as CSV and/or Parquet."""
+    from sgisim.analysis.export import export_tables
+    from sgisim.analysis.load import load_runs
+
+    for f in export_tables(load_runs(path), out, formats=tuple(x.strip() for x in format.split(","))):
+        typer.echo(f"Wrote {f}")
+
+
 if __name__ == "__main__":
     app()
