@@ -183,5 +183,23 @@ def export(
         typer.echo(f"Wrote {f}")
 
 
+@app.command()
+def report(
+    path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
+    out: Path | None = typer.Option(None, help="Output folder (default: <path>/report)."),
+) -> None:
+    """HTML + Markdown report: outcomes, averages over time, AI behavior, list of runs."""
+    from sgisim.analysis.load import load_runs
+    from sgisim.analysis.report import build_report
+
+    runs = load_runs(path)
+    if not runs:
+        typer.echo(f"No run logs found in {path}", err=True)
+        raise typer.Exit(code=2)
+    folder = out or ((path if path.is_dir() else path.parent) / "report")
+    html_path, md_path = build_report(runs, folder)
+    typer.echo(f"Wrote {html_path}\nWrote {md_path}")
+
+
 if __name__ == "__main__":
     app()

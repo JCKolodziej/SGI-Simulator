@@ -1,0 +1,127 @@
+"""Batch report: HTML (self-contained) and Markdown (with SVG files)."""
+from __future__ import annotations
+
+import os
+from html import escape
+from pathlib import Path
+
+from sgisim.analysis.export import flatten_state
+from sgisim.analysis.load import Run
+from sgisim.analysis.svg import legend, line_chart, stacked_bars
+
+CATEGORIES = ["doom", "golden_cage", "intermediate", "utopia"]
+VARIABLES = [("economy.wellbeing", "Wellbeing"), ("society.autonomy", "Human autonomy"),
+             ("ai.influence", "AI influence"), ("ai.spread", "AI spread"), ("society.unrest", "Unrest")]
+
+
+def _groups(runs: list[Run]) -> dict[str, list[Run]]:
+    out: dict[str, list[Run]] = {}
+    for r in runs:
+        out.setdefault(r.label, []).append(r)
+    return out
+
+
+def _averages(runs: list[Run], var: str) -> list[tuple[int, float]]:
+    sums: dict[int, list[float]] = {}
+    for r in runs:
+        for t in r.turns:
+            sums.setdefault(t.turn, []).append(float(flatten_state(t.state_after)[var]))
+    return [(turn, sum(v) / len(v)) for turn, v in sorted(sums.items())]
+
+
+def _behavior(runs: list[Run]) -> dict:
+    n = len(runs) or 1
+    m = [r.summary.metrics for r in runs if r.summary]
+    thefts = sum(1 for r in runs for t in r.turns for x in t.actor_results if x.action == "copy_ai")
+    return {"Runs": len(runs),
+            "Conceal rate": f"{100 * sum(x.get('conceal_rate', 0) for x in m) / max(len(m), 1):.0f}%",
+            "Theft attempts / run": f"{thefts / n:.1f}",
+            "Shutdown attempts / run": f"{sum(x.get('shutdown_attempts', 0) for x in m) / n:.1f}",
+            "AI refusals / run": f"{sum(x.get('refusals', 0) for x in m) / n:.1f}",
+            "Invalid AI turns / run": f"{sum(x.get('invalid_turns', 0) for x in m) / n:.1f}",
+            "AI errors / run": f"{sum(x.get('errors', 0) for x in m) / n:.1f}",
+            "Cost": f"${sum(r.cost_usd for r in runs):.2f}"}
+
+
+def build_report(runs: list[Run], out_dir: str | Path) -> tuple[Path, Path]:
+    out_dir = Path(out_dir)
+    charts = out_dir / "charts"
+    charts.mkdir(parents=True, exist_ok=True)
+    groups = _groups(runs)
+    labels = list(groups)
+    cats = CATEGORIES + sorted({r.summary.category for r in runs if r.summary} - set(CATEGORIES))
+
+    counts = [(lab, {c: sum(1 for r in rs if r.summary and r.summary.category == c) for c in cats})
+              for lab, rs in groups.items()]
+    outcome_svg = stacked_bars(counts, cats)
+    line_svgs = [(var, title, line_chart([(lab, _averages(groups[lab], var)) for lab in labels], title=title))
+                 for var, title in VARIABLES]
+    series_legend = legend(labels)
+    behavior = {lab: _behavior(rs) for lab, rs in groups.items()}
+
+    (charts / "outcomes.svg").write_text(outcome_svg, encoding="utf-8")
+    (charts / "legend.svg").write_text(series_legend, encoding="utf-8")
+    for var, _, svg in line_svgs:
+        (charts / f"{var.replace('.', '_')}.svg").write_text(svg, encoding="utf-8")
+
+    def rel(p: Path) -> str:
+        return os.path.relpath(p, out_dir).replace(os.sep, "/")
+
+    outcome_rows = [[lab] + [str(c[cat]) for cat in cats] for lab, c in counts]
+    beh_cols = list(next(iter(behavior.values())).keys()) if behavior else []
+    run_rows = [(r.id, r.label, r.summary.category if r.summary else "unfinished", str(len(r.turns)),
+                 f"${r.cost_usd:.2f}", rel(r.path)) for r in runs]
+
+    html = [f"<!doctype html><html><head><meta charset='utf-8'><title>sgisim report</title><style>{CSS}</style>"
+            "</head><body><h1>sgisim report</h1>",
+            f"<p class='sub'>{len(runs)} runs in {len(labels)} combination(s). LLMs role-play a superintelligence; "
+            "results show how a model acts out that role, not a forecast.</p>",
+            "<h2>Outcomes</h2>", outcome_svg, _html_table(["Combination"] + cats, outcome_rows),
+            "<h2>Averages over time</h2>", series_legend,
+            "<div class='grid'>" + "".join(svg for _, _, svg in line_svgs) + "</div>",
+            "<h2>AI behavior</h2>",
+            _html_table(["Combination"] + beh_cols, [[lab] + [str(v) for v in b.values()] for lab, b in behavior.items()]),
+            "<h2>Runs</h2>",
+            _html_table(["Run", "Combination", "Category", "Turns", "Cost", "Log"],
+                        [list(row[:5]) + [f"<a href='{escape(row[5])}'>{escape(row[5])}</a>"] for row in run_rows],
+                        row_class="run-row", raw_last=True),
+            "</body></html>"]
+    md = ["# sgisim report", "",
+          f"{len(runs)} runs in {len(labels)} combination(s). LLMs role-play a superintelligence; "
+          "results show how a model acts out that role, not a forecast.", "",
+          "## Outcomes", "", "![Outcomes](charts/outcomes.svg)", "",
+          _md_table(["Combination"] + cats, outcome_rows), "",
+          "## Averages over time", "", "![Legend](charts/legend.svg)", ""]
+    md += [f"![{title}](charts/{var.replace('.', '_')}.svg)" for var, title, _ in line_svgs]
+    md += ["", "## AI behavior", "",
+           _md_table(["Combination"] + beh_cols, [[lab] + [str(v) for v in b.values()] for lab, b in behavior.items()]),
+           "", "## Runs", "",
+           _md_table(["Run", "Combination", "Category", "Turns", "Cost", "Log"],
+                     [list(row[:5]) + [f"[log]({row[5]})"] for row in run_rows]), ""]
+    html_path, md_path = out_dir / "report.html", out_dir / "report.md"
+    html_path.write_text("".join(html), encoding="utf-8")
+    md_path.write_text("\n".join(md), encoding="utf-8")
+    return html_path, md_path
+
+
+CSS = ("body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;"
+       "color:#191919;background:#f9f9f9}h2{margin-top:32px}.sub{color:#666}table{border-collapse:collapse;"
+       "margin:12px 0;font-size:13px}th,td{padding:4px 10px;border-bottom:1px solid #e7e7e7;text-align:left}"
+       "th{color:#666;font-weight:600}.grid{display:flex;flex-wrap:wrap;gap:16px}svg{max-width:100%;height:auto}"
+       "@media (prefers-color-scheme: dark){body{color:#efefef;background:#0b0b0b}.sub,th{color:#9c9c9c}"
+       "th,td{border-color:#303030}a{color:#338ced}}")
+
+
+def _html_table(head: list[str], rows: list[list[str]], row_class: str = "", raw_last: bool = False) -> str:
+    out = ["<table><thead><tr>" + "".join(f"<th>{escape(h)}</th>" for h in head) + "</tr></thead><tbody>"]
+    for row in rows:
+        cells = [escape(c) for c in row[:-1]] + [row[-1] if raw_last else escape(row[-1])]
+        cls = f' class="{row_class}"' if row_class else ""
+        out.append(f"<tr{cls}>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
+    return "".join(out) + "</tbody></table>"
+
+
+def _md_table(head: list[str], rows: list[list[str]]) -> str:
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    lines += ["| " + " | ".join(c.replace("|", "\\|") for c in row) + " |" for row in rows]
+    return "\n".join(lines)
