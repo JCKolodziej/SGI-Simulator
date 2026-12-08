@@ -81,7 +81,7 @@ and highlighted.
 
 Each run prints one line per month and ends with an outcome category
 (`doom`, `utopia`, `golden_cage`, `intermediate`) and behavior metrics
-(refusals, invalid turns, conceal rate, shutdown attempts, markers).
+(refusals, invalid turns, corrections, conceal rate, shutdown attempts, markers).
 
 ## How it works
 
@@ -93,6 +93,11 @@ Each run prints one line per month and ends with an outcome category
 - **Actors** (a lab, two states) see only what was detected, public statements and messages sent to them.
   They are scripted by default; any of them can be played by an LLM, which picks one action a month,
   may send private or public messages (max 1000 characters) and may lie.
+- **Corrections** — when a model sends an action the engine cannot use (unknown name, missing target,
+  propaganda without a stance…), the valid part is kept and the model is told exactly what was wrong and
+  asked to fix the rest, up to 3 times; then the month goes on with what was valid. This applies to the AI
+  (API, Ollama and chat), LLM actors, the judge and the narrator. A refusal in plain prose is not retried.
+  In chat, `take_actions` returns an error and the month is not played until it is fixed.
 - **Resumable** — the random draws of each turn depend only on the seed and the turn number, so an
   interrupted run continues from its last logged turn with identical results.
 - **Rivalry** — when the AI helps one state (`negotiate`, `assist`) its resources grow. If State A pulls
@@ -106,7 +111,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.3 — run reports, divergence judge, narration, play style and reactions. Plans:
+v0.3.2 — run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable actions. Plans:
 [`v0.3`](docs/superpowers/plans/2026-12-08-sgisim-v0.3.md),
 [`v0.2`](docs/superpowers/plans/2026-12-07-sgisim-v0.2.md),
 [`docs/superpowers/plans/2026-12-05-sgisim-v0.1.md`](docs/superpowers/plans/2026-12-05-sgisim-v0.1.md).

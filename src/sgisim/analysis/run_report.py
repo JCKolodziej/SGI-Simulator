@@ -59,7 +59,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
              f"Scenario: {s['scenario']}", f"Seed: {s['seed']}", f"Cost: ${s['cost_usd']:.2f}"]
     if m:
         chips += [f"Refusals: {m.get('refusals', 0)}", f"Invalid: {m.get('invalid_turns', 0)}",
-                  f"Format fallbacks: {m.get('format_fallbacks', 0)}", f"Conceal rate: {100 * m.get('conceal_rate', 0):.0f}%"]
+                  f"Format fallbacks: {m.get('format_fallbacks', 0)}", f"Corrections: {m.get('corrections', 0)}", f"Conceal rate: {100 * m.get('conceal_rate', 0):.0f}%"]
     important = sum(1 for x in tl["months"] if x["important"])
     script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
     parts = [

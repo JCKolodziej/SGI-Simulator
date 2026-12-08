@@ -14,6 +14,7 @@ def test_report_sections_and_rows(batch_dir, tmp_path):
     for heading in ("Outcomes", "Averages over time", "AI behavior", "Runs"):
         assert f">{heading}<" in html and f"## {heading}" in md
     assert html.count('class="run-row"') == 6
+    assert "AI corrections / run" in md and "Actor corrections / run" in md
     assert "fake | default | actors: script" in html and "fake:b \\| default \\| actors: fake" in md
 
 

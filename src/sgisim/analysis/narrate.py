@@ -41,17 +41,22 @@ def digest(run: Run, max_months: int = 40) -> str:
     return "\n".join(lines)
 
 
-def narrate_run(run: Run, model: str, lang: str = "en", completion=None) -> Path:
+def narrate_run(run: Run, model: str, lang: str = "en", completion=None, max_corrections: int = 3) -> Path:
     language = LANGS.get(lang, lang)
     system = (f"Write in {language}. You are writing a short, factual story (300-500 words, plain paragraphs, no "
               "headings, no bullet points) of one run of a simulation in which an LLM role-plays a superintelligence. "
               "Use only the facts given. Say what the AI did and why it said it did it, where its private reasoning "
               "and public words differed, how the world and the other actors reacted, and how it ended. Do not "
               "present it as a forecast of real AI.")
-    resp = (completion or _default_completion)(model=model, messages=[{"role": "system", "content": system},
-                                                                      {"role": "user", "content": digest(run)}],
-                                              timeout=300)
-    text = (resp.choices[0].message.content or "").strip()
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": digest(run)}]
+    text = ""
+    for _ in range(max_corrections + 1):
+        resp = (completion or _default_completion)(model=model, messages=messages, timeout=300)
+        text = (resp.choices[0].message.content or "").strip()
+        if text:
+            break
+        messages = messages + [{"role": "assistant", "content": "(empty answer)"},
+                               {"role": "user", "content": "Your answer was empty. Write the story now, as plain text."}]
     if not text:
         raise ValueError("the model returned no text")
     out = run.path.parent / f"{run.path.stem}.narrative-{lang}.md"

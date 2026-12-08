@@ -8,10 +8,12 @@ import threading
 from pathlib import Path
 
 from sgisim.engine.catalog import load_catalog
-from sgisim.engine.decisions import AIDecision, validate_ai_actions
+from sgisim.engine.decisions import AIDecision, check_ai_actions
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
 from sgisim.engine.session import Session
 from sgisim.scenario import expand_variants, load_scenario
+
+MAX_CORRECTIONS = 3
 
 
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -27,6 +29,7 @@ class ChatRuns:
         self.sessions: dict[str, Session] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
+        self._rejected: dict[str, list[dict]] = {}  # run_id -> rejected attempts for the open month
 
     def _lock(self, run_id: str) -> threading.Lock:
         with self._guard:
@@ -146,11 +149,22 @@ class ChatRuns:
             raise ValueError(f"this run is waiting for turn {expected}, not turn {turn}")
         decision = None
         if s.state.ai.active:
-            valid, invalid = validate_ai_actions(actions if isinstance(actions, list) else [], load_catalog(),
-                                                 {a.id for a in s.scenario.actors})
-            decision = AIDecision(actions=valid, invalid=invalid or not isinstance(actions, list),
+            items = actions if isinstance(actions, list) else []
+            valid, errors = check_ai_actions(items, load_catalog(), {a.id for a in s.scenario.actors})
+            if not isinstance(actions, list):
+                errors = ["actions must be a list of objects"]
+            log = self._rejected.setdefault(run_id, [])
+            if errors and len(log) < MAX_CORRECTIONS:
+                log.append({"round": len(log), "errors": errors,
+                            "raw": json.dumps(actions, ensure_ascii=False, default=str)})
+                left = MAX_CORRECTIONS - len(log) + 1
+                raise ValueError(f"turn {turn} was NOT played. Fix these and call take_actions again for turn {turn} "
+                                 f"({left} attempt(s) left before the valid part is played as is):\n- "
+                                 + "\n- ".join(errors))
+            decision = AIDecision(actions=valid, invalid=bool(errors), corrections=len(log), correction_log=list(log),
                                   raw=json.dumps(actions, ensure_ascii=False, default=str))
         record = s.step(decision, {})
+        self._rejected.pop(run_id, None)  # only once the month was really played
         result = {
             "turn": record.turn,
             "invalid": bool(decision and decision.invalid),

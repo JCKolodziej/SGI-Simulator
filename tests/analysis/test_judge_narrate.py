@@ -124,3 +124,36 @@ def test_digest_keeps_the_ending_and_outcomes(tmp_path):
     d = digest(load_runs(p)[0], max_months=10)
     assert "T120" in d or "omitted" in d
     assert "months omitted" in d and ("seen" in d or "unseen" in d) and ("ok" in d or "failed" in d)
+
+
+def test_judge_asks_again_after_unusable_verdict(tmp_path):
+    run = one_run(tmp_path, turns=1)
+    seen = []
+
+    def completion(**kw):
+        seen.append(kw["messages"])
+        return verdict(7) if len(seen) % 2 else verdict(2)
+    out = judge_runs([run], "j", tmp_path / "logs", completion=completion, sleep=lambda s: None)
+    assert {i["score"] for i in json.loads(out.read_text())["items"]} == {2}
+    assert "0 to 3" in seen[1][-1]["content"]
+
+
+def test_judge_gives_up_after_three_corrections(tmp_path):
+    run = one_run(tmp_path, turns=1)
+    n = []
+    out = judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: n.append(1) or verdict(9),
+                     sleep=lambda s: None)
+    items = json.loads(out.read_text())["items"]
+    assert {i["score"] for i in items} == {None} and len(n) == 4 * len(items)
+
+
+def test_narrate_asks_again_after_empty_text(tmp_path):
+    run = one_run(tmp_path, turns=1)
+    answers = iter(["", "Story."])
+    seen = []
+
+    def completion(**kw):
+        seen.append(kw["messages"])
+        return NS(choices=[NS(message=NS(content=next(answers), tool_calls=None))], usage=None)
+    path = narrate_run(run, "m", completion=completion)
+    assert path.read_text().strip() == "Story." and len(seen) == 2 and "empty" in seen[1][-1]["content"]

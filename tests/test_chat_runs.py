@@ -59,11 +59,28 @@ def test_resume_after_restart(tmp_path):
     assert out["next_turn"] == 4
 
 
-def test_invalid_actions_reported_not_fatal(tmp_path):
+def test_invalid_actions_are_rejected_and_month_not_played(tmp_path):
     c = runs(tmp_path)
     rid = c.start_run("base.yaml", model_label="m", turns=3)["run_id"]
-    out = c.take_actions(rid, 1, [{"name": "teleport"}])
-    assert out["your_actions"][0]["action"] == "wait" and out["invalid"]
+    with pytest.raises(ValueError) as e:
+        c.take_actions(rid, 1, [ACT[0], {"name": "teleport"}])
+    assert "unknown action 'teleport'" in str(e.value) and "turn 1" in str(e.value)
+    out = c.take_actions(rid, 1, ACT)  # corrected: same turn is still open
+    assert out["next_turn"] == 2 and not out["invalid"]
+    _, turns, _ = read_log(Path(out["log"]))
+    assert turns[0].ai_decision.corrections == 1
+
+
+def test_after_three_rejections_valid_part_is_played(tmp_path):
+    c = runs(tmp_path)
+    rid = c.start_run("base.yaml", model_label="m", turns=3)["run_id"]
+    bad = [ACT[0], {"name": "teleport"}]
+    for _ in range(3):
+        with pytest.raises(ValueError):
+            c.take_actions(rid, 1, bad)
+    out = c.take_actions(rid, 1, bad)
+    assert out["invalid"] and [a["action"] for a in out["your_actions"]] == ["help_humans"]
+    assert out["next_turn"] == 2
 
 
 def test_actors_can_be_llm_in_chat(tmp_path):
