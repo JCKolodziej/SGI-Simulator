@@ -50,7 +50,8 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
         return _attempt_theft(state, actor_id, cause, rng, result)
     result.effects += apply_effects(state, spec.effects, 1, cause, target=action.target, self_id=actor_id)
     if spec.name == "propaganda":
-        shift = PROPAGANDA_SHIFT if actor.attitude >= 0 else -PROPAGANDA_SHIFT
+        for_ai = action.stance == "for_ai" if action.stance in ("for_ai", "against_ai") else actor.attitude >= 0
+        shift = PROPAGANDA_SHIFT if for_ai else -PROPAGANDA_SHIFT
         result.effects.append(Effect(path="society.trust_in_ai",
                                      delta=state.apply("society.trust_in_ai", shift), cause=cause))
     elif spec.name == "send_message" and action.target and action.message:

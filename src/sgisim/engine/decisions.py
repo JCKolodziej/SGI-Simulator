@@ -59,6 +59,7 @@ class ActorAction(BaseModel):
     raw: str = ""
     error: str | None = None
     format_fallback: bool = False
+    stance: str | None = None  # propaganda: "for_ai" or "against_ai"
 
 
 def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> tuple[list[AIAction], bool]:

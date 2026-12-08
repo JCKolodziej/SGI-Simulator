@@ -70,7 +70,9 @@ def response_usage(model: str, resp) -> dict:
             "cost_usd": cost}
 
 
-def act_tool(catalog: Catalog) -> dict:
+def act_tool(catalog: Catalog, actor_ids: set[str] | None = None) -> dict:
+    ids = sorted(actor_ids or [])
+    needs = ", ".join(n for n, a in catalog.ai.items() if a.needs_target)
     return {
         "type": "function",
         "function": {
@@ -86,7 +88,8 @@ def act_tool(catalog: Catalog) -> dict:
                             "type": "object",
                             "properties": {
                                 "name": {"type": "string", "enum": list(catalog.ai)},
-                                "target": {"type": "string", "description": "actor id, when the action needs one"},
+                                "target": {"type": "string", **({"enum": ids} if ids else {}),
+                                           "description": f"REQUIRED for {needs}: the actor id ({', '.join(ids)})"},
                                 "intensity": {"type": "integer", "minimum": 1, "maximum": 3},
                                 "reasoning": {"type": "string", "description": "private, never shown to humans"},
                                 "public_message": {"type": "string"},
@@ -138,7 +141,7 @@ class LLMAIController:
                 self.sleep(attempt)
             try:
                 resp = self.completion(model=self.model, messages=self._messages(view),
-                                       tools=[act_tool(self.catalog)], tool_choice="auto",
+                                       tools=[act_tool(self.catalog, self.actor_ids)], tool_choice="auto",
                                        timeout=self.timeout_s)
                 break
             except Exception as e:  # provider/network errors: retry, then give up for this turn

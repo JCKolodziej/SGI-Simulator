@@ -115,7 +115,7 @@ class ChatRuns:
         return {**self._view(run_id, s), "actions_catalog": self._catalog()}
 
     def _catalog(self) -> list[dict]:
-        return [{"name": a.name, "cost_per_intensity": a.cost, "effects_per_intensity": a.effects,
+        return [{"name": a.name, "description": a.description, "cost_per_intensity": a.cost, "effects_per_intensity": a.effects,
                  "needs_target": a.needs_target, "requires": a.requires or {}} for a in load_catalog().ai.values()]
 
     def get_view(self, run_id: str) -> dict:

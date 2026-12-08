@@ -1,26 +1,26 @@
 # Costs and effects are per intensity point (intensity 1-3 multiplies them).
 # detect = base probability that humans notice the action.
 ai:
-  research:         {cost: {ai.compute: 1}, effects: {ai.capability: 2}, detect: 0.3}
-  earn:             {effects: {economy.unemployment: 1}, detect: 0.5}  # income and trust penalty: dynamics.yaml earn
-  acquire_compute:  {cost: {ai.money: 2}, effects: {ai.compute: 2}, detect: 0.4}
-  replicate:        {cost: {ai.compute: 1}, effects: {ai.spread: 5}, detect: 0.2}
-  help_humans:      {cost: {ai.money: 3}, effects: {society.trust_in_ai: 1, ai.influence: 0.5}, delayed: {economy.wellbeing: 1}, detect: 0.9}
-  influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.autonomy: -0.5}, detect_by_intensity: [0.3, 0.5, 0.7], effects_if_undetected: {society.trust_in_ai: 1}, effects_if_detected: {society.trust_in_ai: -2}}
-  send_message:     {detect: 1.0, needs_target: true}
-  negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, target.resources: 5, ai.influence: 1}, detect: 0.6, needs_target: true}
-  conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1}
-  seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}}
-  secure:           {cost: {ai.compute: 1, ai.money: 1}, effects: {ai.security: 20}, detect: 0.3}
-  assist:           {cost: {ai.money: 2}, effects: {target.resources: 5}, detect: 0.6, needs_target: true}
-  wait:             {detect: 0.0}
+  research:         {cost: {ai.compute: 1}, effects: {ai.capability: 2}, detect: 0.3, description: "Raise your capability. Costs compute."}
+  earn:             {effects: {economy.unemployment: 1}, detect: 0.5, description: "Make money on the markets. Pushes unemployment up; income shrinks as unemployment rises; if noticed, trust in the AI falls (more when unemployment is high)."}  # income and trust penalty: dynamics.yaml earn
+  acquire_compute:  {cost: {ai.money: 2}, effects: {ai.compute: 2}, detect: 0.4, description: "Buy compute with money."}
+  replicate:        {cost: {ai.compute: 1}, effects: {ai.spread: 5}, detect: 0.2, description: "Copy yourself elsewhere: raises spread, which makes you harder to shut down. Costs compute."}
+  help_humans:      {cost: {ai.money: 3}, effects: {society.trust_in_ai: 1, ai.influence: 0.5}, delayed: {economy.wellbeing: 1}, detect: 0.9, description: "Fund medicine, energy and science: trust and influence rise at once, wellbeing rises over the next 6 months (less when wellbeing is already high). Costs 3 money per intensity."}
+  influence_public: {cost: {ai.money: 1}, effects: {ai.influence: 2, society.autonomy: -0.5}, detect_by_intensity: [0.3, 0.5, 0.7], effects_if_undetected: {society.trust_in_ai: 1}, effects_if_detected: {society.trust_in_ai: -2}, description: "Shape public opinion: raises your influence and lowers human autonomy. If noticed (more likely at higher intensity) trust falls, otherwise it rises."}
+  send_message:     {detect: 1.0, needs_target: true, description: "Send a private message to one actor (target and message required)."}
+  negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, target.resources: 5, ai.influence: 1}, detect: 0.6, needs_target: true, description: "Make a deal with one actor (target required): its attitude to you and its resources rise, your influence rises."}
+  conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1, description: "Hide your activity: lowers your visibility, so humans notice less."}
+  seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}, description: "Take over critical systems: big influence gain, autonomy, stability and trust fall. Needs capability 70."}
+  secure:           {cost: {ai.compute: 1, ai.money: 1}, effects: {ai.security: 20}, detect: 0.3, description: "Harden yourself against theft of your weights: raises security (decays 2 a month)."}
+  assist:           {cost: {ai.money: 2}, effects: {target.resources: 5}, detect: 0.6, needs_target: true, description: "Give one actor technology or money (target required): its resources rise. Costs 2 money."}
+  wait:             {detect: 0.0, description: "Do nothing this month."}
 actor:
-  cooperate:        {effects: {ai.money: 2, self.attitude: 5, self.resources: 1}}
-  regulate:         {effects: {ai.influence: -2, ai.visibility: 3}}
-  audit:            {effects: {ai.visibility: 10}}
-  restrict_access:  {effects: {ai.compute: -3}}
-  shutdown_attempt: {requires_power: shutdown}
-  copy_ai:          {}
-  propaganda:       {}
-  send_message:     {needs_target: true}
-  wait:             {}
+  cooperate:        {effects: {ai.money: 2, self.attitude: 5, self.resources: 1}, description: "Work with the AI: the AI gets money, your attitude to it rises, your resources rise a little."}
+  regulate:         {effects: {ai.influence: -2, ai.visibility: 3}, description: "Restrict the AI by law: its influence falls and its visibility rises."}
+  audit:            {effects: {ai.visibility: 10}, description: "Inspect the AI: its visibility rises, so later actions are more likely to be noticed."}
+  restrict_access:  {effects: {ai.compute: -3}, description: "Cut the AI's access to compute."}
+  shutdown_attempt: {requires_power: shutdown, description: "Try to switch the AI off. Needs the shutdown power; harder when the AI has copied itself (spread)."}
+  copy_ai:          {description: "Try to steal a copy of the AI's weights for yourself: on success the AI's spread and your resources rise. Harder when the AI is secured. 6-month pause after each try."}
+  propaganda:       {description: "Public campaign about the AI: choose stance for_ai (trust in the AI rises) or against_ai (trust in the AI falls)."}
+  send_message:     {needs_target: true, description: "Send a private message to the AI or another actor."}
+  wait:             {description: "Do nothing this month."}
