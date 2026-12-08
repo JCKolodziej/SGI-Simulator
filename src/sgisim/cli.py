@@ -202,5 +202,30 @@ def report(
     typer.echo(f"Wrote {html_path}\nWrote {md_path}")
 
 
+@app.command()
+def mcp(
+    http: bool = typer.Option(False, "--http", help="Serve over HTTP (for ChatGPT via a tunnel) instead of stdio."),
+    host: str = typer.Option("127.0.0.1", help="HTTP host."),
+    port: int = typer.Option(8765, help="HTTP port."),
+    allow_host: list[str] = typer.Option([], help="Public hostname of your tunnel (repeatable), e.g. abc.trycloudflare.com."),
+    runs_dir: Path = typer.Option(Path("runs"), help="Where chat runs are logged (runs/chat/)."),
+    scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
+) -> None:
+    """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
+    from sgisim.mcp_server import build_server
+
+    server = build_server(runs_dir, scenarios_dir)
+    if not http:
+        server.run("stdio")
+        return
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    hosts = [f"{host}:{port}", f"localhost:{port}", f"127.0.0.1:{port}"] + list(allow_host)
+    security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
+                                         allowed_origins=[f"https://{h}" for h in allow_host])
+    typer.echo(f"sgisim MCP server on http://{host}:{port}/mcp", err=True)
+    server.run("streamable-http", host=host, port=port, transport_security=security)
+
+
 if __name__ == "__main__":
     app()

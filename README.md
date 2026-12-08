@@ -46,6 +46,15 @@ sgisim batch --resume runs/batch-20261207-221500
 A batch folder holds `manifest.json` (combinations, status and cost of every run) and `logs/`.
 Interrupted runs continue from their last logged turn.
 
+### Play from a chat app (no API key)
+
+```bash
+sgisim mcp                 # Claude Desktop, Cursor, LM Studio… (stdio)
+sgisim mcp --http          # ChatGPT and other web apps, through a tunnel
+```
+
+Setup for each app: [`docs/connectors.md`](docs/connectors.md).
+
 ### Results
 
 ```bash
@@ -83,7 +92,8 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.1 "First run" — plan:
+v0.2 — LLM actors, batches, reports, MCP connector. Plans:
+[`v0.2`](docs/superpowers/plans/2026-12-07-sgisim-v0.2.md),
 [`docs/superpowers/plans/2026-12-05-sgisim-v0.1.md`](docs/superpowers/plans/2026-12-05-sgisim-v0.1.md).
 Numbers in the data files are a first guess, to be calibrated.
 
