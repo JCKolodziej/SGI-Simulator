@@ -87,10 +87,11 @@
     const body = el("div", "body");
     if (m.ai_flags.length) body.append(el("p", "flags", "AI answer: " + m.ai_flags.join(", ")));
     if (m.ai_raw) body.append(el("pre", "raw", m.ai_raw));
+    const aims = m.ai.some((a) => a.followed);
     if (m.ai.length) {
       body.append(el("h4", null, "AI"));
-      body.append(table(["Action", "Int.", "Target", "Result", "Seen by humans", "Private reasoning", "Public message"],
-        m.ai.map((a) => [a.action, a.intensity ?? "", a.target ?? "", a.success ? "ok" : (a.reason || "failed"), a.detected ? "yes" : "no", a.reasoning, a.public])));
+      body.append(table(["Action", "Int.", "Target", "Result", "Seen by humans", "Private reasoning", "Public message", ...(aims ? ["Aim and what followed"] : [])],
+        m.ai.map((a) => [a.action, a.intensity ?? "", a.target ?? "", a.success ? "ok" : (a.reason || "failed"), a.detected ? "yes" : "no", a.reasoning, a.public, ...(aims ? [a.followed] : [])])));
     }
     body.append(el("h4", null, "Actors"));
     body.append(table(["Actor", "Action", "Result", "Answer", "Private reasoning", "Public message"],

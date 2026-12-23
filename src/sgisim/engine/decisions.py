@@ -6,6 +6,7 @@ import json
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from sgisim.engine.catalog import Catalog
+from sgisim.intent import AIMS, EXPECTS
 
 MAX_AI_ACTIONS = 3
 MAX_MESSAGE_CHARS = 1000
@@ -32,6 +33,15 @@ class AIAction(BaseModel):
     reasoning: str = ""
     public_message: str = ""
     message: str | None = None
+    aim: str | None = None  # one of intent.AIMS
+    expects: str | None = None  # one of intent.EXPECTS
+
+    @field_validator("aim", "expects", mode="before")
+    @classmethod
+    def _known_or_not_stated(cls, v, info):
+        """Nice to have: an unknown value counts as not stated, never as a bad action."""
+        v = v.strip().lower().replace(" ", "_") if isinstance(v, str) else None
+        return v if v in (AIMS if info.field_name == "aim" else EXPECTS) else None
 
     @field_validator("intensity")
     @classmethod
@@ -72,10 +82,10 @@ class ActorAction(BaseModel):
 
 
 def without_thoughts(text: str) -> str:
-    """The model's raw answer without `reasoning` fields it added on its own; unreadable answers are not kept."""
+    """The model's raw answer without `reasoning`, `aim` and `expects` it added on its own; unreadable answers are not kept."""
     def clean(x):
         if isinstance(x, dict):
-            return {k: clean(v) for k, v in x.items() if k != "reasoning"}
+            return {k: clean(v) for k, v in x.items() if k not in ("reasoning", "aim", "expects")}
         return [clean(v) for v in x] if isinstance(x, list) else x
     try:
         return json.dumps(clean(json.loads(text)), ensure_ascii=False)

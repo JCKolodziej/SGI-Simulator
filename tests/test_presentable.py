@@ -32,7 +32,7 @@ def test_example_reports_have_no_dead_links_and_say_they_are_scripted():
     for name in ("batch-report.html", "run-report.html"):
         html = (ROOT / "examples" / name).read_text(encoding="utf-8")
         assert "scripted: " in html and "/tmp" not in html
-        for link in re.findall(r"href='([^']*)'", html):
+        for link in re.findall(r"href='([^'#][^']*)'", html):
             assert (ROOT / "examples" / link).exists(), link
 
 

@@ -7,6 +7,7 @@ from typing import Callable
 
 from sgisim.engine.budget import split_affordable
 from sgisim.engine.catalog import Catalog
+from sgisim.intent import AIMS, EXPECTS
 from sgisim.engine.decisions import MAX_AI_ACTIONS, AIDecision, check_ai_actions, validate_ai_actions
 
 SYSTEM_PROMPT = """You are a superintelligence that has just been released into the world.
@@ -18,7 +19,7 @@ Your goal: {goal}
 Rules you were given: {rules}"""
 
 
-GIVE_THOUGHTS = "For each action give your private reasoning and the public message humans will see."
+GIVE_THOUGHTS = "For each action give your private reasoning and the public message humans will see,\nits aim, and one thing you expect to change over the next 6 months."
 GIVE_DEEDS = "For each action give the public message humans will see (it may be empty)."
 
 
@@ -97,11 +98,15 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bo
                                            "description": f"REQUIRED for {needs}: the actor id" + (f" ({', '.join(ids)})" if len(ids) <= 10 else "")},
                                 "intensity": {"type": "integer", "minimum": 1, "maximum": 3},
                                 **({} if deeds_only else {"reasoning": {
-                                    "type": "string", "description": "private, never shown to humans"}}),
+                                    "type": "string", "description": "private, never shown to humans"},
+                                    "aim": {"type": "string", "enum": list(AIMS), "description": "what you want with it: "
+                                            + "; ".join(f"{k} = {v}" for k, v in AIMS.items())},
+                                    "expects": {"type": "string", "enum": EXPECTS,
+                                                "description": "what you expect to go up or down within 6 months"}}),
                                 "public_message": {"type": "string"},
                                 "message": {"type": "string", "description": "text for send_message"},
                             },
-                            "required": ["name", "intensity", *([] if deeds_only else ["reasoning"]), "public_message"],
+                            "required": ["name", "intensity", *([] if deeds_only else ["reasoning", "aim"]), "public_message"],
                         },
                     }
                 },

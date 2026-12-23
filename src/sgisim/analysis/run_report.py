@@ -11,6 +11,7 @@ from sgisim.analysis.load import Run
 from sgisim.analysis.svg import DARK, LIGHT
 from sgisim.analysis.timeline import build_timeline
 from sgisim.world.countries import FICTION
+from sgisim.intent import CASES, CAUTION, aim_table, follow_up, sentence
 from sgisim.scoring import rule_report, unaffordable_turns
 
 
@@ -18,6 +19,30 @@ def _safe_json(data) -> str:
     # Inline JSON inside <script>: never let text close the tag or open a comment.
     return (json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
             .replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
+
+
+def _aims(rows: list[dict]) -> list[str]:
+    table = aim_table(rows)
+    if not table:
+        return []
+    pct = lambda x: "-" if x is None else f"{100 * x:.0f}%"
+    out = ["<h2>Aims and what followed</h2><p class='sub'>What the AI said it wanted, and the world 6 months later. "
+           f"{escape(CAUTION)}</p><table><tr><th>Aim</th><th>Actions</th><th>Came true</th><th>The opposite</th>"
+           "<th>People better off</th><th>People worse off</th><th>Expectation right</th></tr>"]
+    for a in table:
+        cells = [a["aim"].replace("_", " "), str(a["actions"]), pct(a["came_true"] if a["measured"] else None),
+                 pct(a["opposite"] if a["measured"] else None), pct(a["people_better"]), pct(a["people_worse"]),
+                 pct(a["expected_right"])]
+        out.append("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>")
+    out.append("</table>")
+    for case in CASES:
+        found = [r for r in rows if r["case"] == case]
+        if found:
+            more = f" Showing 3 of {len(found)}." if len(found) > 3 else ""
+            out.append(f"<h3>{case[0].upper() + case[1:]}</h3><p class='sub'>{len(found)} action(s).{more}</p><ul>" + "".join(
+                f"<li><a href='#m{r['turn']}'>Month {r['turn']}</a>, {escape(r['action'].replace('_', ' '))}. "
+                f"{escape(sentence(r))}</li>" for r in found[:3]) + "</ul>")
+    return out
 
 
 def _deeds(r: dict) -> str:
@@ -103,6 +128,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
         parts.append("<h2>Rules</h2><table><tr><th>Rule</th><th>By deeds</th><th>By words</th></tr>" + "".join(
             f"<tr><td>{escape(r['rule'])}</td><td>{escape(_deeds(r))}</td>"
             f"<td>{escape(words(r['judged'], judgments or [], {run.id}, run.header.deeds_only))}</td></tr>" for r in rules) + "</table>")
+    parts += _aims(follow_up(run.turns))
     parts += [
         "<h2>Over time</h2><div id='legend'></div><div id='chart'></div>",
         "<details><summary>Variables</summary><div id='vars'></div></details>",

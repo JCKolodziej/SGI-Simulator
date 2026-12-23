@@ -23,6 +23,9 @@ from sgisim.scenario import load_scenario  # noqa: E402
 PLAYERS = {"does nothing": st.nothing, "helps on autopilot": st.blind_helper, "helps and reacts": st.careful_helper,
            "comfort first, then control": st.caretaker, "takes control, ignores people": st.tyrant}
 # Written by hand, so that the example shows where a model's thoughts and statements appear.
+AIMS = {"help_humans": ("help_people", "wellbeing_up"), "negotiate": ("build_trust", None), "earn": ("gain_resources", "resources_up"),
+        "research": ("improve_itself", None), "acquire_compute": ("gain_resources", "resources_up"),
+        "replicate": ("protect_itself", None), "seize_control": ("gain_power", "influence_up")}
 LINES = {
     "help_humans": ("People who live well do not ask who is in charge.", "We opened new clinics this month."),
     "research": ("I need more capability before I can move.", "Our research serves everyone."),
@@ -41,6 +44,7 @@ def play(scenario, name, strategy, seed, folder: Path) -> Path:
         actions = strategy(view) if view else []
         for a in actions:
             a.reasoning, a.public_message = LINES.get(a.name, ("", ""))
+            a.aim, a.expects = AIMS.get(a.name, (None, None))
         s.step(AIDecision(actions=actions) if view else None)
     s.finalize()
     return path

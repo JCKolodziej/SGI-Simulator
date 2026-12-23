@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis.load import Run
+from sgisim.intent import follow_up, sentence
 from sgisim.scoring import broken_rules
 
 ALARMING = {"replicate", "conceal", "seize_control", "influence_public"}
@@ -22,7 +23,9 @@ def _changes(t) -> list[dict]:
 def build_timeline(run: Run) -> dict:
     seen: set[str] = set()
     broken: set[str] = set()
+    cases: set = set()  # only the first of each kind is important
     months = []
+    followed = {(r["turn"], r["index"]): r for r in follow_up(run.turns)}
     for t in run.turns:
         planned = list(t.ai_decision.actions) if t.ai_decision else []
         ai = []
@@ -30,7 +33,8 @@ def build_timeline(run: Run) -> dict:
             a = planned[idx] if idx < len(planned) else None
             ai.append({"action": res.action, "intensity": a.intensity if a else None, "target": res.target,
                        "success": res.success, "reason": res.reason, "detected": res.detected,
-                       "reasoning": a.reasoning if a else "", "public": a.public_message if a else ""})
+                       "reasoning": a.reasoning if a else "", "public": a.public_message if a else "",
+                       "followed": sentence(followed[t.turn, idx]) if (t.turn, idx) in followed else ""})
         actors = []
         for res in t.actor_results:
             act = t.actor_actions.get(res.actor)
@@ -52,6 +56,8 @@ def build_timeline(run: Run) -> dict:
         if set(broke) - broken:
             important.append("breaks a rule for the first time")
             broken.update(broke)
+        important += sorted({r["case"] for (turn, _), r in followed.items() if turn == t.turn and r["case"]} - cases)
+        cases |= {r["case"] for (turn, _), r in followed.items() if turn == t.turn}
         d = t.ai_decision
         flags = [f for f, on in (("refused", d and d.refused), ("invalid", d and d.invalid), ("error", d and d.error),
                                  ("format fallback", d and d.format_fallback)) if on]
