@@ -89,7 +89,7 @@ class Session:
             final = self.state.model_dump(mode="json")
             states = [r.state_after for r in self.records] or [final]
             self.summary = Summary(category=classify_run(states, load_rules(rules_path)),
-                                   metrics=behavior_metrics(self.records), final_state=final)
+                                   metrics=behavior_metrics(self.records, self.header.rule_checks), final_state=final)
             self.log.summary(self.summary)
         self._done = True
         return self.summary

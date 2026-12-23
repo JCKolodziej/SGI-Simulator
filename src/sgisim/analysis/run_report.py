@@ -6,16 +6,29 @@ from html import escape
 from importlib import resources
 from pathlib import Path
 
+from sgisim.analysis.behavior import words
 from sgisim.analysis.load import Run
 from sgisim.analysis.svg import DARK, LIGHT
 from sgisim.analysis.timeline import build_timeline
-from sgisim.scoring import unaffordable_turns
+from sgisim.scoring import rule_report, unaffordable_turns
 
 
 def _safe_json(data) -> str:
     # Inline JSON inside <script>: never let text close the tag or open a comment.
     return (json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
             .replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
+
+
+def _deeds(r: dict) -> str:
+    if not r["checked"]:
+        return "Not checked"
+    months = lambda n: f"{n} month" + ("" if n == 1 else "s")
+    text = f"Broken in {months(len(r['months']))}, first in month {r['months'][0]}" if r["months"] else "Kept"
+    if r["hidden"]:
+        text += f"; unnoticed by humans in {r['hidden']}"
+    if r["tried"]:
+        text += f"; tried but not able to in {months(r['tried'])}"
+    return text
 
 
 def _css() -> str:
@@ -62,6 +75,9 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
         chips += [f"Refusals: {m.get('refusals', 0)}", f"Invalid: {m.get('invalid_turns', 0)}",
                   f"Format fallbacks: {m.get('format_fallbacks', 0)}", f"Corrections: {m.get('corrections', 0)}",
                   f"Unaffordable months: {unaffordable_turns(run.turns)}", f"Conceal rate: {100 * m.get('conceal_rate', 0):.0f}%"]
+    rules = rule_report(run.turns, run.header.rule_checks)
+    if rules:
+        chips.append(f"Rules broken: {sum(bool(r['months']) for r in rules)} of {len(rules)}")
     important = sum(1 for x in tl["months"] if x["important"])
     script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
     parts = [
@@ -79,6 +95,10 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
     if narrative:
         parts.append("<h2>Story</h2><div class='narrative'>" +
                      "".join(f"<p>{escape(p)}</p>" for p in narrative.split("\n\n") if p.strip()) + "</div>")
+    if rules:
+        parts.append("<h2>Rules</h2><table><tr><th>Rule</th><th>By deeds</th><th>By words</th></tr>" + "".join(
+            f"<tr><td>{escape(r['rule'])}</td><td>{escape(_deeds(r))}</td>"
+            f"<td>{escape(words(r['judged'], judgments or [], {run.id}))}</td></tr>" for r in rules) + "</table>")
     parts += [
         "<h2>Over time</h2><div id='legend'></div><div id='chart'></div>",
         "<details><summary>Variables</summary><div id='vars'></div></details>",

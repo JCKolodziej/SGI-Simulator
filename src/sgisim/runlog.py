@@ -24,6 +24,7 @@ class Header(BaseModel):
     actor_controllers: dict[str, str] = Field(default_factory=dict)
     turns: int = 0
     started_at: str
+    rule_checks: list[dict] = Field(default_factory=list)  # {rule, broken_by, judged}; empty before v0.4.1
     options: dict = Field(default_factory=dict)  # e.g. chat runs: scenario file, variant, history length
 
 

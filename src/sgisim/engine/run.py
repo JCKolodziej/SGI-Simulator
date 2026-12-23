@@ -56,6 +56,7 @@ def make_header(scenario: Scenario, seed: int, turns: int, model_name: str, sour
     return Header(sgisim_version=__version__, scenario_id=scenario.id, scenario_version=scenario.version,
                   seed=seed, ai_controller=model_name, source=source, turns=turns,
                   actor_controllers=actor_controllers or {a.id: a.controller for a in scenario.actors},
+                  rule_checks=[c.model_dump() for c in scenario.rule_checks],
                   started_at=datetime.now(timezone.utc).isoformat())
 
 

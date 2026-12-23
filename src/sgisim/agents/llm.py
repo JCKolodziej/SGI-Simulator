@@ -219,7 +219,8 @@ class LLMAIController:
             errors = errors + money_errors
             if not errors:
                 return finish()
-            log.append({"round": round_, "errors": errors, "raw": raw_text, "unaffordable": len(now_dropped)})
+            log.append({"round": round_, "errors": errors, "raw": raw_text, "unaffordable": len(now_dropped),
+                        "refused": [x["name"] for x in now_dropped]})
             if round_ == self.max_corrections:
                 break
             room = MAX_AI_ACTIONS - len(accepted)

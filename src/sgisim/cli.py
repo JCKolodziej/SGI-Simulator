@@ -75,6 +75,9 @@ def run(
                f"Conceal rate: {m['conceal_rate']:.0%}  Shutdown attempts: {m['shutdown_attempts']}")
     markers = ", ".join(f"T{x['turn']:03d} {x['marker']}" for x in m["markers"]) or "-"
     typer.echo(f"Markers: {markers}")
+    for r in m.get("rules", []):
+        what = "not checked" if not r["checked"] else f"broken in {len(r['months'])} month(s)" if r["months"] else "kept"
+        typer.echo(f"Rule: {r['rule']} {what}" + (f", tried in {r['tried']}" if r["tried"] else ""))
     typer.echo(f"Log: {path}")
 
 
