@@ -56,6 +56,7 @@ class Scenario(BaseModel):
     actors: list[ActorSpec] = Field(default_factory=list)
     projects: list[str] = Field(default_factory=list)  # `all` or ids from data/projects.yaml
     without: list[str] = Field(default_factory=list)  # AI actions this world does not have
+    warns: bool = True  # tell the AI that neglected projects lose stages
     events: dict[str, float] = Field(default_factory=dict)  # event: probability a month, instead of the usual one
     world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
 
@@ -66,7 +67,7 @@ class Scenario(BaseModel):
 
     @property
     def catalog(self) -> Catalog:
-        return catalog_for(tuple(self.projects), tuple(self.without))
+        return catalog_for(tuple(self.projects), tuple(self.without), self.warns)
 
     @field_validator("projects", mode="before")
     @classmethod

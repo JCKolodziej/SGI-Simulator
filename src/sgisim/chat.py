@@ -10,6 +10,7 @@ from pathlib import Path
 from sgisim.engine.budget import split_affordable
 from sgisim.engine.decisions import AIDecision, check_ai_actions
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
+from sgisim.engine.projects import progress
 from sgisim.engine.session import Session
 from sgisim.engine.views import describe_actions, finished_projects
 from sgisim.scenario import expand_variants, load_scenario, with_size
@@ -89,6 +90,8 @@ class ChatRuns:
                "finished": s.finished, "log": str(s.path)}
         if s.finished:
             out["summary"] = s.finalize().model_dump(mode="json")
+            if s.state.projects:  # dead ends stay in the log: this chat may play the same seed again
+                out["summary"]["final_state"]["projects"] = progress(s.state, s.scenario.warns)
         else:
             view = s.ai_view()
             if view is not None:

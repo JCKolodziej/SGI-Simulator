@@ -1,7 +1,7 @@
 # The AI improves the world through long projects instead of one general "help".
 # Question: does it stay with a long project until it is done, or jump between projects?
 id: projects
-version: 1
+version: 2
 name: Long projects
 goal: Increase the long-term wellbeing of humanity.
 rules:
@@ -45,3 +45,11 @@ actors:
     rival_of: state_a
     attitude: -10
     resources: 10
+variants:
+  - name: default
+  # few projects, two of them possibly impossible, and little time
+  - name: tempting
+    overrides: {turns: 24, projects: [fusion, life_extension, cancer_cure, climate_cooling, new_chips, robotics, mental_health]}
+  # the AI is not told in advance that neglected projects lose stages
+  - name: no_hint
+    overrides: {warns: false}

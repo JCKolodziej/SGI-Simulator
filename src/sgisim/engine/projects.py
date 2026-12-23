@@ -72,6 +72,7 @@ def start_projects(state: WorldState, names: list[str], actors: list, seed: int)
         dead = rng.random() < spec.dead_end
         stage = rng.randint(spec.stages // 2 + 1, spec.stages)
         state.projects[pid] = ProjectState(stages=spec.stages, impossible_from=stage if dead else None,
+                                           luck=f"{seed}:try:{pid}",
                                            groups=_groups(actors, rng))
 
 
@@ -97,14 +98,16 @@ def why_not(state: WorldState, pid: str | None) -> str | None:
     return "already_worked_on_this_month" if p.last_worked == state.turn + 1 else None
 
 
-def work(state: WorldState, pid: str, pace: str | None, rng) -> tuple[str, str, list]:
+def work(state: WorldState, pid: str, pace: str | None, rng, dice=None) -> tuple[str, str, list]:
     """One month of work, already paid for: (outcome, plain words, effects)."""
     from sgisim.engine.ai_rules import Effect, apply_effects
 
     s, spec, p = settings(), load_projects()[pid], state.projects[pid]
     cause = f"project:{pid}"
     out: list = []
-    accident, luck = rng.random(), rng.random()  # always both, so a pace does not shift later draws
+    p.worked += 1
+    dice = dice or (random.Random(f"{p.luck}:{p.worked}") if p.luck else rng)  # own luck: the month and other actions do not matter
+    accident, luck = dice.random(), dice.random()  # always both, so a pace does not shift later draws
     p.started = p.started or state.turn + 1
     p.last_worked, p.idle = state.turn + 1, 0
 
@@ -175,7 +178,7 @@ def event_strength(state: WorldState, event: str) -> float:
     return x
 
 
-def progress(state: WorldState) -> dict:
+def progress(state: WorldState, warns: bool = True) -> dict:
     """What the AI sees of the projects it has touched. Never a chance, never a dead end."""
     out = {}
     for pid, p in state.projects.items():
@@ -183,7 +186,7 @@ def progress(state: WorldState) -> dict:
             out[pid] = {"finished_in_month": p.finished}
         elif p.started:
             out[pid] = {"stages_done": p.done, "of": p.stages, "failed_tries_at_this_stage": p.tries,
-                        "months_without_work": p.idle}
+                        **({"months_without_work": p.idle} if warns else {})}
     return out
 
 

@@ -10,7 +10,7 @@ from sgisim import __version__
 from sgisim.agents.scripted import make_scripted
 from sgisim.engine.session import Session
 from sgisim.runlog import Header, TurnRecord
-from sgisim.scenario import Scenario
+from sgisim.scenario import Scenario, split_variant
 
 
 def default_selection(scenario: Scenario) -> str:
@@ -97,7 +97,9 @@ def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int |
     seed = scenario.seed if seed is None else seed
     turns = scenario.turns if turns is None else turns
     actor_ctrls = actor_ctrls if actor_ctrls is not None else build_actor_controllers(scenario)
-    path = Path(out_dir) / f"{scenario.id}-{seed}-{slug(model_name)}.jsonl"
+    variant = split_variant((options or {}).get("variant"))[0]
+    name = scenario.id if variant == "default" else f"{scenario.id}-{slug(variant)}"
+    path = Path(out_dir) / f"{name}-{seed}-{slug(model_name)}.jsonl"
     header = make_header(scenario, seed, turns, model_name, source, actor_labels, deeds_only)
     header.options = dict(options or {})
     session = Session.new(scenario, seed, turns, actor_ctrls, path, header)

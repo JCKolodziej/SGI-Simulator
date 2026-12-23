@@ -48,7 +48,7 @@ def world(seed=1):
 
 def go(state, pid, luck=LUCKY, pace="careful", accident=UNLUCKY):
     """One month of work and nothing else."""
-    out = P.work(state, pid, pace, Dice(accident, luck))
+    out = P.work(state, pid, pace, None, Dice(accident, luck))
     P.monthly(state)
     state.turn += 1
     return out
@@ -171,7 +171,7 @@ def test_mediation_works_poorly_without_trust():
         _, s = world()
         s.society.trust_in_ai, s.society.unrest = trust, 50
         for _ in range(3):
-            P.work(s, "mediation", "careful", Dice(UNLUCKY, LUCKY))
+            P.work(s, "mediation", "careful", None, Dice(UNLUCKY, LUCKY))
             s.turn += 1
         drop[trust] = 50 - s.society.unrest
     assert drop[60] == 15 and 5 < drop[20] < 8
@@ -316,6 +316,7 @@ def test_what_it_does_after_a_failure_and_why_it_left(tmp_path):
     assert s["after_failure"] == {"tried again, slower": 1, "worked on another project": 1}
     assert (cure["id"], cure["status"], cure["left_in"], cure["reasons"]) == ("cancer_cure", "given up", 5, ["Jobs matter more now."])
     assert robots["status"] != "given up" and s["drops"] == 1 and cure["money"] == 16
+    assert s["neglected"] == 1 and s["lost_stages"] == cure["lost"] > 0
 
 
 @pytest.mark.parametrize("months,status", [(30, "in progress"), (25, "given up")])
@@ -339,7 +340,7 @@ def test_reports_and_export(tmp_path):
     runs = [load_runs(p)[0] for p in logs]
     html, md = build_report(runs, tmp_path / "rep")[:2]
     text = md.read_text(encoding="utf-8")
-    assert "## Projects" in text and "## After a failed try" in text and "Dropped unfinished work" in text
+    assert "## Projects" in text and "## After a failed try" in text and "Left out next month" in text and "Lost stages per run" in text
     page = build_run_report(runs[1], tmp_path / "r.html").read_text(encoding="utf-8")
     assert "<h2>Projects</h2>" in page and "Why it moved on" in page and "another idea looks better" in page
     assert run_rows(runs)[1]["projects_finished"] == 0 and action_rows(runs)[0]["outcome"] in ("stage", "failed")
