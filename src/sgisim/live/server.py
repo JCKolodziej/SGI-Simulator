@@ -22,7 +22,7 @@ HEADERS = {
                                "frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
 NEW_FIELDS = ("model", "human", "scenario", "variant", "seed", "turns", "actor_model", "parent", "month", "confirm_paid",
-              "size", "llm_actors")
+              "size", "llm_actors", "deeds_only")
 PLAN_FIELDS = ("human", "scenario", "variant", "size", "parent", "llm_actors")
 
 

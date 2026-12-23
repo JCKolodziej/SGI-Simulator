@@ -167,14 +167,17 @@ def _play(m: Manifest, entry: RunEntry, out_dir: Path, completion, stop: threadi
     if controller_source(combo.ai_model) == "fake":
         ai = FakeAIController()
     else:
-        ai = LLMAIController(combo.ai_model, load_catalog(), actor_ids, completion=completion)
+        ai = LLMAIController(combo.ai_model, load_catalog(), actor_ids, completion=completion,
+                             deeds_only=combo.deeds_only)
     labels = actor_controller_labels(sc, combo.actor_model, combo.llm_selection)
-    actors = build_actor_controllers(sc, combo.actor_model, combo.llm_selection, completion=completion)
+    actors = build_actor_controllers(sc, combo.actor_model, combo.llm_selection, completion=completion,
+                                     deeds_only=combo.deeds_only)
     path = out_dir / entry.log
     if path.exists() and _has_header(path):
         session = Session.resume(sc, path, actors)
     else:
-        header = make_header(sc, entry.seed, turns, combo.ai_model, controller_source(combo.ai_model), labels)
+        header = make_header(sc, entry.seed, turns, combo.ai_model, controller_source(combo.ai_model), labels,
+                             combo.deeds_only)
         session = Session.new(sc, entry.seed, turns, actors, path, header)
     while not session.finished:
         if stop.is_set():

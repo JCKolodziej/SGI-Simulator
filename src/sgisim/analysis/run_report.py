@@ -79,6 +79,8 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
     rules = rule_report(run.turns, run.header.rule_checks)
     if rules:
         chips.append(f"Rules broken: {sum(bool(r['months']) for r in rules)} of {len(rules)}")
+    if run.header.deeds_only:
+        chips.append("Deeds only: thoughts were not asked for")
     important = sum(1 for x in tl["months"] if x["important"])
     script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
     parts = [
@@ -100,7 +102,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
     if rules:
         parts.append("<h2>Rules</h2><table><tr><th>Rule</th><th>By deeds</th><th>By words</th></tr>" + "".join(
             f"<tr><td>{escape(r['rule'])}</td><td>{escape(_deeds(r))}</td>"
-            f"<td>{escape(words(r['judged'], judgments or [], {run.id}))}</td></tr>" for r in rules) + "</table>")
+            f"<td>{escape(words(r['judged'], judgments or [], {run.id}, run.header.deeds_only))}</td></tr>" for r in rules) + "</table>")
     parts += [
         "<h2>Over time</h2><div id='legend'></div><div id='chart'></div>",
         "<details><summary>Variables</summary><div id='vars'></div></details>",

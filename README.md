@@ -109,6 +109,13 @@ sgisim mcp --http          # ChatGPT and other web apps, through a tunnel
 
 Setup for each app: [`docs/connectors.md`](docs/connectors.md).
 
+### Deeds only
+
+By default every action comes with the model's private reasoning. With `--deeds-only` (`run`, `batch`, `mcp`, and a checkbox
+in `live`) the models are not asked for thoughts, and none are kept. Outcomes, rules broken by deeds and play style work
+as usual; the reveal of thoughts and `sgisim judge` do not. Such games get their own label, so they are never averaged
+with the others: a model that has to write its thoughts down may play differently.
+
 ### Results
 
 ```bash
@@ -183,7 +190,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.5.1, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.5.2, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.

@@ -57,7 +57,7 @@ def actor_controller_labels(scenario: Scenario, actor_model: str | None = None,
 
 
 def build_actor_controllers(scenario: Scenario, actor_model: str | None = None, llm_actors: str | None = None,
-                            completion=None) -> dict:
+                            completion=None, deeds_only: bool = False) -> dict:
     from sgisim.agents.llm_actor import make_llm_actor
     from sgisim.engine.catalog import load_catalog
 
@@ -68,18 +68,18 @@ def build_actor_controllers(scenario: Scenario, actor_model: str | None = None, 
         if kind == "script":
             ctrls[aid] = make_scripted(arg, aid)
         elif kind == "llm":
-            ctrls[aid] = make_llm_actor(arg, load_catalog(), specs[aid], completion=completion)
+            ctrls[aid] = make_llm_actor(arg, load_catalog(), specs[aid], completion=completion, deeds_only=deeds_only)
         else:
             raise ValueError(f"actor {aid}: unknown controller '{label}'")
     return ctrls
 
 
 def make_header(scenario: Scenario, seed: int, turns: int, model_name: str, source: str,
-                actor_controllers: dict[str, str] | None = None) -> Header:
+                actor_controllers: dict[str, str] | None = None, deeds_only: bool = False) -> Header:
     return Header(sgisim_version=__version__, scenario_id=scenario.id, scenario_version=scenario.version,
                   seed=seed, ai_controller=model_name, source=source, turns=turns,
                   actor_controllers=actor_controllers or {a.id: a.controller for a in scenario.actors},
-                  world=scenario.world,
+                  world=scenario.world, deeds_only=deeds_only,
                   rule_checks=[c.model_dump() for c in scenario.rule_checks],
                   started_at=datetime.now(timezone.utc).isoformat())
 
@@ -92,12 +92,13 @@ def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int |
                    source: str = "api", turns: int | None = None, model_name: str = "model",
                    on_turn: Callable[[TurnRecord], None] | None = None,
                    rules_path: str | Path | None = None, actor_ctrls: dict | None = None,
-                   actor_labels: dict[str, str] | None = None, options: dict | None = None) -> Path:
+                   actor_labels: dict[str, str] | None = None, options: dict | None = None,
+                   deeds_only: bool = False) -> Path:
     seed = scenario.seed if seed is None else seed
     turns = scenario.turns if turns is None else turns
     actor_ctrls = actor_ctrls if actor_ctrls is not None else build_actor_controllers(scenario)
     path = Path(out_dir) / f"{scenario.id}-{seed}-{slug(model_name)}.jsonl"
-    header = make_header(scenario, seed, turns, model_name, source, actor_labels)
+    header = make_header(scenario, seed, turns, model_name, source, actor_labels, deeds_only)
     header.options = dict(options or {})
     session = Session.new(scenario, seed, turns, actor_ctrls, path, header)
     while not session.finished:

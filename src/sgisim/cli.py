@@ -50,6 +50,8 @@ def run(
                                           "a country, actor ids; join with commas. Default: all in the small world, "
                                           "government:3 in bigger ones."),
     size: str | None = typer.Option(None, help="World size: small (default), medium (5 countries) or full (20)."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
+                                    "none. Reports then show deeds and public words only."),
 ) -> None:
     """Run one simulation and print each turn."""
     if not scenario.exists():
@@ -58,14 +60,14 @@ def run(
     try:
         sc = load_scenario(scenario, with_size(None, size))
         labels = actor_controller_labels(sc, actor_model, llm_actors)
-        actor_ctrls = build_actor_controllers(sc, actor_model, llm_actors)
+        actor_ctrls = build_actor_controllers(sc, actor_model, llm_actors, deeds_only=deeds_only)
     except ValueError as e:
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=2)
     if controller_source(model) == "fake":
         ctrl = FakeAIController()
     else:
-        ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors})
+        ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors}, deeds_only=deeds_only)
     n_llm = [m for m in [model, *(c[4:] for c in labels.values() if c.startswith("llm:"))]
              if controller_source(m) == "local"]
     if n_llm:
@@ -74,7 +76,7 @@ def run(
     path = run_simulation(sc, ctrl, out, seed=seed, turns=turns, source=controller_source(model),
                           model_name=model, rules_path=rules, on_turn=lambda r: typer.echo(turn_line(r)),
                           actor_ctrls=actor_ctrls, actor_labels=labels,
-                          options={"scenario": scenario.name, "variant": with_size(None, size)})
+                          options={"scenario": scenario.name, "variant": with_size(None, size)}, deeds_only=deeds_only)
     _, _, summary = read_log(path)
     m = summary.metrics
     typer.echo("")
@@ -99,6 +101,8 @@ def batch(
     llm_actors: str | None = typer.Option(None, help="Who the actor model plays, as in `sgisim run`."),
     variants: str | None = typer.Option(None, help="Scenario variants to run, comma-separated (default: all)."),
     sizes: str | None = typer.Option(None, help="World sizes to compare, comma-separated: small,medium,full."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
+                                    "none. Reports then show deeds and public words only."),
     experiment: Path | None = typer.Option(None, help="Experiment YAML listing exact combinations."),
     runs: int = typer.Option(10, help="Runs per combination."),
     turns: int | None = typer.Option(None, help="Turns per run (default: scenario turns)."),
@@ -129,7 +133,7 @@ def batch(
             if not scenario or not models:
                 raise ValueError("pass --scenario and --models, or --experiment, or --resume")
             combos = matrix(split(scenario), split(models), split(actor_models) or None, split(variants) or None,
-                            llm_actors, split(sizes) or None)
+                            llm_actors, split(sizes) or None, deeds_only)
         est = estimate(combos, runs, turns)
     except (ValueError, FileNotFoundError) as e:
         typer.echo(f"Error: {e}", err=True)
@@ -303,11 +307,14 @@ def mcp(
     scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
     allow_actor_models: bool = typer.Option(False, "--allow-actor-models",
                                             help="HTTP only: let callers run actors on your local/API models."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
+                                    "none. Reports then show deeds and public words only."),
 ) -> None:
     """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
     from sgisim.mcp_server import build_server
 
-    server = build_server(runs_dir, scenarios_dir, allow_actor_models=allow_actor_models or not http)
+    server = build_server(runs_dir, scenarios_dir, allow_actor_models=allow_actor_models or not http,
+                          deeds_only=deeds_only)
     if not http:
         server.run("stdio")
         return

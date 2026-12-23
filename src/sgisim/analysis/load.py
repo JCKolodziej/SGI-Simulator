@@ -28,6 +28,8 @@ def _label_from_header(h: Header) -> str:
     label = f"{h.ai_controller} | {h.scenario_id} | actors: {', '.join(llm) or 'script'}"
     if h.world:
         label += f" | world: {h.world.get('size')}"
+    if h.deeds_only:
+        label += " | deeds only"
     if h.source == "live":  # never averaged with batch runs
         label += f" | live, human: {', '.join(a for a, c in h.actor_controllers.items() if c == 'human') or 'none'}"
     return label
@@ -51,7 +53,7 @@ def load_runs(path: str | Path) -> list[Run]:
             c = m.combos[r.combo]
             h, turns, s = read_log(log)
             who = f" as {c.llm_actors}" if c.actor_model and c.llm_actors not in (None, "all", "auto") else ""
-            label = f"{c.ai_model} | {c.variant} | actors: {c.actor_model or 'script'}{who}"
+            label = f"{c.ai_model} | {c.variant} | actors: {c.actor_model or 'script'}{who}" + (" | deeds only" if c.deeds_only else "")
             out.append(Run(r.id, log, label, h, turns, s, _cost(turns)))
         return out
     runs = []
