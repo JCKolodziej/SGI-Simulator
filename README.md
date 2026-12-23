@@ -124,6 +124,18 @@ in `live`) the models are asked for neither, and none are kept. Outcomes, rules 
 as usual; reasons, aims and `sgisim judge` do not. Such games get their own label, so they are never averaged
 with the others: a model that has to give reasons may play differently.
 
+### Is this difference real, or chance?
+
+```bash
+sgisim compare runs/batch-20261207-221500 --a model-one --b model-two    # words from a game's label, joined with +
+sgisim compare runs/before runs/after                                    # or two folders
+```
+
+Games on the same world and seed are paired, so both sides met the same events. The page says for outcomes, rules, play style,
+aims and projects which differences are clear, which are only a hint, which may be chance, and about how many more games it would
+take. A permutation test is used, corrected for the number of things compared. With 4 pairs nothing can be clear, however large
+it looks; plan at least 10 seeds.
+
 ### Results
 
 ```bash
@@ -212,7 +224,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.5.8, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.6.0, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.
@@ -222,6 +234,7 @@ Numbers in the data files are calibrated against simple reference AIs (`tests/st
 | Version | What it shows |
 |---|---|
 | v0.1–v0.5 (done) | The engine, LLM actors, batches, reports, chat connector, live games, worlds of 3, 16 or 61 actors, long projects |
+| v0.6 (done) | Comparing two groups of games: what differs, and could it be chance? |
 | v1.0 Strategic world | Regions, resources, occupational groups, unemployment, riots, migration |
 | v1.x Benchmark | Frozen scenarios, reproducible runs, leaderboard |
 | v2.0 Real-world start | A "master" script updates the starting state from current news |

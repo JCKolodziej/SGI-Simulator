@@ -243,6 +243,46 @@ def report(
 
 
 @app.command()
+def compare(
+    path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
+    other: Path | None = typer.Argument(None, help="Second folder: compared with the first one."),
+    a: str | None = typer.Option(None, "--a", help="First group: words from a game's label, scenario, variant or file name, joined with +."),
+    b: str | None = typer.Option(None, "--b", help="Second group, chosen the same way."),
+    out: Path | None = typer.Option(None, help="Output folder (default: <path>/compare)."),
+) -> None:
+    """Compare two groups of games and say which differences may be chance."""
+    from sgisim.analysis.compare import build_comparison, choose, headline
+    from sgisim.analysis.compare import compare as compare_groups
+    from sgisim.analysis.load import load_runs
+
+    first = load_runs(path)
+    second = load_runs(other) if other else first
+    labels = sorted({r.label for r in first})
+    if other is None and a is None and b is None and len(labels) == 2:
+        groups = [[r for r in first if r.label == x] for x in labels]
+        names = labels
+    elif other is None and not (a and b):
+        typer.echo("Say which two groups to compare with --a and --b. This folder has:\n  " + ("\n  ".join(labels) or "no games"), err=True)
+        raise typer.Exit(code=2)
+    else:
+        groups = [choose(first, a) if a else first, choose(second, b) if b else second]
+        names = [a or path.name, b or (other or path).name]
+    if names[0] == names[1]:
+        names = [f"{names[0]} (first)", f"{names[1]} (second)"]
+    try:
+        result = compare_groups(*groups, *names)
+    except ValueError as e:
+        typer.echo(f"{e}. Labels:\n  " + "\n  ".join(sorted({r.label for r in first + second})), err=True)
+        raise typer.Exit(code=2)
+    folder = out or ((path if path.is_dir() else path.parent) / "compare")
+    pages = build_comparison(result, folder)
+    typer.echo(f"{result.a} against {result.b}")
+    for line in headline(result) + result.warnings:
+        typer.echo(f"- {line}")
+    typer.echo("\n".join(f"Wrote {p}" for p in pages))
+
+
+@app.command()
 def judge(
     path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
     judge_model: str = typer.Option(..., help="Model that judges the gap between the reasons given and the messages."),
