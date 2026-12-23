@@ -61,7 +61,7 @@ def action_rows(runs: list[Run]) -> list[dict]:
                              "intensity": a.intensity if a else None, "reasoning": a.reasoning if a else "",
                              "public_message": a.public_message if a else "", "aim": f.get("aim"),
                              "aim_result": f.get("result"), "people_after": f.get("people"), "expects": f.get("expects"),
-                             "expected": f.get("expected"), "case": f.get("case"),
+                             "expected": f.get("expected"), "right_anyway": f.get("anyway"), "case": f.get("case"),
                              "because": "; ".join(f.get("because", []))})
             for res in t.actor_results:
                 a = t.actor_actions.get(res.actor)

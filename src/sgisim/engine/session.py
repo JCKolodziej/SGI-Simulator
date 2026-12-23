@@ -8,6 +8,7 @@ from pathlib import Path
 from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import AIDecision, without_reasons
 from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
+from sgisim.engine.views import last_month
 from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
 from sgisim.scenario import Scenario
 from sgisim.scoring import behavior_metrics, classify_run, load_rules
@@ -71,6 +72,8 @@ class Session:
         view = ai_view_for(self.state, self.scenario, self.history[-self.history_turns:])
         if view is not None:
             view["turns_total"] = self.header.turns
+            if self.records:
+                view["last_month"] = last_month(self.records[-1])
         return view
 
     def step(self, decision: AIDecision | None, usage: dict | None = None) -> TurnRecord:
