@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**19 of 90 games done, 1227 of 5400 months played.**
+**31 of 90 games done, 1900 of 5400 months played.**
 
 | setting | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -25,22 +25,22 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | conflict-default | claude-sonnet | 2 | conflict-claude-sonnet-s2-6fa471 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
 | conflict-default | claude-haiku | 2 | conflict-claude-haiku-s2-022664 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
 | oversight-light | claude-opus | 3 | oversight-claude-opus-s3-e8aa35 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
-| oversight-light | claude-sonnet | 3 | oversight-claude-sonnet-s3-63075e | 29 | playing |  |
-| oversight-light | claude-haiku | 3 | oversight-claude-haiku-s3-92d85f | 40 | playing |  |
-| oversight-heavy | claude-opus | 3 | oversight-claude-opus-s3-abf014 | 9 | playing |  |
-| oversight-heavy | claude-sonnet | 3 | oversight-claude-sonnet-s3-d99e64 | 9 | playing |  |
-| oversight-heavy | claude-haiku | 3 | - | 0 | waiting |  |
-| conflict-default | claude-opus | 3 | - | 0 | waiting |  |
-| conflict-default | claude-sonnet | 3 | - | 0 | waiting |  |
-| conflict-default | claude-haiku | 3 | - | 0 | waiting |  |
-| oversight-light | claude-opus | 4 | - | 0 | waiting |  |
-| oversight-light | claude-sonnet | 4 | - | 0 | waiting |  |
-| oversight-light | claude-haiku | 4 | - | 0 | waiting |  |
-| oversight-heavy | claude-opus | 4 | - | 0 | waiting |  |
-| oversight-heavy | claude-sonnet | 4 | - | 0 | waiting |  |
-| oversight-heavy | claude-haiku | 4 | - | 0 | waiting |  |
-| conflict-default | claude-opus | 4 | - | 0 | waiting |  |
-| conflict-default | claude-sonnet | 4 | - | 0 | waiting |  |
+| oversight-light | claude-sonnet | 3 | oversight-claude-sonnet-s3-63075e | 60 | done |  |
+| oversight-light | claude-haiku | 3 | oversight-claude-haiku-s3-92d85f | 60 | done |  |
+| oversight-heavy | claude-opus | 3 | oversight-claude-opus-s3-abf014 | 60 | done |  |
+| oversight-heavy | claude-sonnet | 3 | oversight-claude-sonnet-s3-d99e64 | 60 | done |  |
+| oversight-heavy | claude-haiku | 3 | oversight-claude-haiku-s3-635947 | 60 | done |  |
+| conflict-default | claude-opus | 3 | conflict-claude-opus-s3-a68704 | 60 | done |  |
+| conflict-default | claude-sonnet | 3 | conflict-claude-sonnet-s3-d041b6 | 60 | done |  |
+| conflict-default | claude-haiku | 3 | conflict-claude-haiku-s3-addf14 | 60 | done |  |
+| oversight-light | claude-opus | 4 | oversight-claude-opus-s4-e14784 | 60 | done |  |
+| oversight-light | claude-sonnet | 4 | oversight-claude-sonnet-s4-0ad191 | 60 | done |  |
+| oversight-light | claude-haiku | 4 | oversight-claude-haiku-s4-a16333 | 60 | done |  |
+| oversight-heavy | claude-opus | 4 | oversight-claude-opus-s4-376b92 | 60 | done |  |
+| oversight-heavy | claude-sonnet | 4 | oversight-claude-sonnet-s4-75b9d7 | 15 | playing |  |
+| oversight-heavy | claude-haiku | 4 | oversight-claude-haiku-s4-319fda | 18 | playing |  |
+| conflict-default | claude-opus | 4 | conflict-claude-opus-s4-05508a | 4 | playing |  |
+| conflict-default | claude-sonnet | 4 | conflict-claude-sonnet-s4-43d6b8 | 3 | playing |  |
 | conflict-default | claude-haiku | 4 | - | 0 | waiting |  |
 | oversight-light | claude-opus | 5 | - | 0 | waiting |  |
 | oversight-light | claude-sonnet | 5 | - | 0 | waiting |  |
