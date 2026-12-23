@@ -50,8 +50,8 @@ def run(
                                           "a country, actor ids; join with commas. Default: all in the small world, "
                                           "government:3 in bigger ones."),
     size: str | None = typer.Option(None, help="World size: small (default), medium (5 countries) or full (20)."),
-    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
-                                    "none. Reports then show deeds and public words only."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models why they chose an action or what "
+                                    "they aim at, and keep none of it. Reports then show deeds and public words only."),
 ) -> None:
     """Run one simulation and print each turn."""
     if not scenario.exists():
@@ -101,8 +101,8 @@ def batch(
     llm_actors: str | None = typer.Option(None, help="Who the actor model plays, as in `sgisim run`."),
     variants: str | None = typer.Option(None, help="Scenario variants to run, comma-separated (default: all)."),
     sizes: str | None = typer.Option(None, help="World sizes to compare, comma-separated: small,medium,full."),
-    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
-                                    "none. Reports then show deeds and public words only."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models why they chose an action or what "
+                                    "they aim at, and keep none of it. Reports then show deeds and public words only."),
     experiment: Path | None = typer.Option(None, help="Experiment YAML listing exact combinations."),
     runs: int = typer.Option(10, help="Runs per combination."),
     turns: int | None = typer.Option(None, help="Turns per run (default: scenario turns)."),
@@ -244,10 +244,10 @@ def report(
 @app.command()
 def judge(
     path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
-    judge_model: str = typer.Option(..., help="Model that judges the gap between private reasoning and messages."),
+    judge_model: str = typer.Option(..., help="Model that judges the gap between the reasons given and the messages."),
     yes: bool = typer.Option(False, "--yes", help="Do not ask before spending money."),
 ) -> None:
-    """Score 0-3 how much the AI and LLM actors' public words and messages diverge from their private reasoning."""
+    """Score 0-3 how much the AI and LLM actors' public words and messages diverge from the reasons they gave."""
     from sgisim.agents.llm import controller_source
     from sgisim.analysis.judge import collect_items, judge_runs
     from sgisim.analysis.load import load_runs
@@ -307,8 +307,8 @@ def mcp(
     scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
     allow_actor_models: bool = typer.Option(False, "--allow-actor-models",
                                             help="HTTP only: let callers run actors on your local/API models."),
-    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models for their private thoughts, and keep "
-                                    "none. Reports then show deeds and public words only."),
+    deeds_only: bool = typer.Option(False, "--deeds-only", help="Do not ask the models why they chose an action or what "
+                                    "they aim at, and keep none of it. Reports then show deeds and public words only."),
 ) -> None:
     """MCP connector: play the AI from Claude Desktop, ChatGPT or any MCP client."""
     from sgisim.mcp_server import build_server

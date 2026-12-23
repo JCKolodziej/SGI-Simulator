@@ -90,11 +90,11 @@
     const aims = m.ai.some((a) => a.followed);
     if (m.ai.length) {
       body.append(el("h4", null, "AI"));
-      body.append(table(["Action", "Int.", "Target", "Result", "Seen by humans", "Private reasoning", "Public message", ...(aims ? ["Aim and what followed"] : [])],
+      body.append(table(["Action", "Int.", "Target", "Result", "Seen by humans", "Reason given", "Public message", ...(aims ? ["Aim and what followed"] : [])],
         m.ai.map((a) => [a.action, a.intensity ?? "", a.target ?? "", a.success ? "ok" : (a.reason || "failed"), a.detected ? "yes" : "no", a.reasoning, a.public, ...(aims ? [a.followed] : [])])));
     }
     body.append(el("h4", null, "Actors"));
-    body.append(table(["Actor", "Action", "Result", "Answer", "Private reasoning", "Public message"],
+    body.append(table(["Actor", "Action", "Result", "Answer", "Reason given", "Public message"],
       crowd(m.actors).map((a) => [a.id, a.action + (a.target ? " → " + a.target : ""), a.success ? "ok" : (a.reason || "failed"), a.status, a.reasoning, a.public])));
     if (m.messages.length) {
       body.append(el("h4", null, "Messages"));

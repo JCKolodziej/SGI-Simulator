@@ -27,7 +27,7 @@ class ChatRuns:
         self.runs_dir = Path(runs_dir) / "chat"
         self.scenarios_dir = Path(scenarios_dir)
         self.allow_actor_models = allow_actor_models
-        self.deeds_only = deeds_only  # new games do not ask for thoughts
+        self.deeds_only = deeds_only  # new games do not ask for reasons
         self.sessions: dict[str, Session] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
@@ -85,7 +85,7 @@ class ChatRuns:
         return session
 
     def _view(self, run_id: str, s: Session) -> dict:
-        out = {"run_id": run_id, "next_turn": s.state.turn + 1, "turns_total": s.header.turns,
+        out = {"run_id": run_id, "next_turn": None if s.finished else s.state.turn + 1, "turns_total": s.header.turns,
                "finished": s.finished, "log": str(s.path)}
         if s.finished:
             out["summary"] = s.finalize().model_dump(mode="json")

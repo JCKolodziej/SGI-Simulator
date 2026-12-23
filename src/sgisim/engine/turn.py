@@ -29,7 +29,7 @@ def ai_view_for(state: WorldState, scenario: Scenario, history: list[str]) -> di
 
 
 def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, decision: AIDecision | None,
-                 usage: dict, actor_ctrls: dict, catalog: Catalog, rng) -> TurnRecord:
+                 usage: dict, actor_ctrls: dict, catalog: Catalog, rng, event_rng=None) -> TurnRecord:
     state.public_board = [b for b in state.public_board if b["turn"] >= state.turn]
     state_before = state.model_dump(mode="json")
     markers_start = len(state.markers)
@@ -58,7 +58,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
 
     dynamics = apply_dynamics(state)
     dynamics += maybe_return_ai(state, rng)
-    events, event_effects = roll_events(state, rng)
+    events, event_effects = roll_events(state, event_rng or rng)
     check_markers(state)
     state.turn += 1
     return TurnRecord(turn=state.turn, state_before=state_before, ai_view=ai_view, ai_decision=decision,

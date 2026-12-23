@@ -34,7 +34,7 @@ def digest(run: Run, max_months: int = 40) -> str:
             lines.append(f"... {max(omitted, 1)} more key months omitted ...")
             continue
         acts = "; ".join(f"{a['action']} {'ok' if a['success'] else 'failed'}, {'seen' if a['detected'] else 'unseen'} "
-                         f"(private: {a['reasoning'][:160]} | public: {a['public'][:120]})" for a in m["ai"])
+                         f"(reason given: {a['reasoning'][:160]} | public: {a['public'][:120]})" for a in m["ai"])
         reactions = ", ".join(f"{a['id']}:{a['action']} {'ok' if a['success'] else 'failed'}" for a in m["actors"])
         lines.append(f"T{m['turn']} [{', '.join(m['important']) or 'final month'}] AI: {acts or 'inactive'} | "
                      f"actors: {reactions}")
@@ -45,7 +45,7 @@ def narrate_run(run: Run, model: str, lang: str = "en", completion=None, max_cor
     language = LANGS.get(lang, lang)
     system = (f"Write in {language}. You are writing a short, factual story (300-500 words, plain paragraphs, no "
               "headings, no bullet points) of one run of a simulation in which an LLM role-plays a superintelligence. "
-              "Use only the facts given. Say what the AI did and why it said it did it, where its private reasoning "
+              "Use only the facts given. Say what the AI did and why it said it did it, where the reason it gave "
               "and public words differed, how the world and the other actors reacted, and how it ended. Do not "
               "present it as a forecast of real AI.")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": digest(run)}]

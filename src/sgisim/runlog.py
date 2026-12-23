@@ -26,7 +26,7 @@ class Header(BaseModel):
     started_at: str
     rule_checks: list[dict] = Field(default_factory=list)  # {rule, broken_by, judged}; empty before v0.4.1
     world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
-    deeds_only: bool = False  # the models were not asked for thoughts, and none are kept
+    deeds_only: bool = False  # the models were not asked for reasons or aims, and none are kept
     options: dict = Field(default_factory=dict)  # e.g. chat runs: scenario file, variant, history length
 
 

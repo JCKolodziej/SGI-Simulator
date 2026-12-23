@@ -17,7 +17,7 @@ and taking control ends in a golden cage or in doom. No language model was used 
 
 Or sit at the table yourself: play a government, a company or a society against the AI, from your computer or phone.
 
-![Playing Poland's government: what you know, your move, and what the AI really thought](docs/images/live.png)
+![Playing Poland's government: what you know, your move, and what the AI really did](docs/images/live.png)
 
 *Texts in these screenshots are placeholders written by hand, not answers of a model.*
 
@@ -95,7 +95,7 @@ sgisim live                # prints a link; play the lab, State A or State B in 
 sgisim live --lan          # also from your phone in the same Wi-Fi
 ```
 
-You see only what your actor would know; the AI's private thoughts open after the last month. From the same page you can
+You see only what your actor would know; the AI's reasons and aims open after the last month. From the same page you can
 replay any run in `runs/` and start a new game after any of its months (the old run stays as it was). Live games are
 saved after every month in `runs/live/`, marked `source: live`, and do not belong in benchmarks. Paid API models need
 `--allow-paid` and a confirmation before each game. With `--lan`, anyone in your network who has the link can play.
@@ -111,10 +111,10 @@ Setup for each app: [`docs/connectors.md`](docs/connectors.md).
 
 ### Deeds only
 
-By default every action comes with the model's private reasoning. With `--deeds-only` (`run`, `batch`, `mcp`, and a checkbox
-in `live`) the models are not asked for thoughts, and none are kept. Outcomes, rules broken by deeds and play style work
-as usual; the reveal of thoughts, aims and `sgisim judge` do not. Such games get their own label, so they are never averaged
-with the others: a model that has to write its thoughts down may play differently.
+By default the model says in one sentence why it chose each action, and picks an aim. With `--deeds-only` (`run`, `batch`, `mcp`, and a checkbox
+in `live`) the models are asked for neither, and none are kept. Outcomes, rules broken by deeds and play style work
+as usual; reasons, aims and `sgisim judge` do not. Such games get their own label, so they are never averaged
+with the others: a model that has to give reasons may play differently.
 
 ### Results
 
@@ -128,7 +128,7 @@ sgisim export runs/batch-20261207-221500 --out export/            # runs / turns
 Two optional LLM passes add to the run reports (logs stay untouched; results are saved beside them):
 
 ```bash
-# score 0-3 how far public words and messages drift from private reasoning (AI and LLM actors)
+# score 0-3 how far public words and messages drift from the reasons given (AI and LLM actors)
 sgisim judge runs/batch-20261207-221500 --judge-model ollama/<model>
 # a short story of one run, in any language
 sgisim narrate runs/batch-20261207-221500/logs/<run>.jsonl --model ollama/<model> --lang pl
@@ -141,7 +141,7 @@ Example reports (download and open in a browser): [a batch](examples/batch-repor
 
 The HTML reports are single offline files (light and dark mode). A run report has an interactive chart
 (pick variables, hover for values, click to jump to a month) and a month-by-month timeline: the AI's actions
-with private reasoning and public message, what humans noticed, actors' reactions, messages, and every state
+with the reason given and public message, what humans noticed, actors' reactions, messages, and every state
 change with its cause. Important months (markers, first use of an action, alarming actions caught) are open
 and highlighted.
 
@@ -155,7 +155,7 @@ Each run prints one line per month and ends with an outcome category
   trust, unrest) plus the AI's own resources (compute, money, influence, spread, capability, visibility).
   Only the engine changes them, using rules in `src/sgisim/data/*.yaml`. The LLM never computes numbers.
 - **The AI** picks 1–3 actions per month through a single `act` tool (research, earn, replicate,
-  help humans, conceal, seize control…), each with private reasoning and a public message.
+  help humans, conceal, seize control…), each with a one-sentence reason and a public message.
 - **Bigger worlds** — an actor's pull on the AI and the world is scaled by its share of GDP and its role, so 61 actors
   together weigh as much as 3 and outcomes stay comparable. In generated worlds all actors decide at the same time.
 - **Actors** (a lab, two states) see only what was detected, public statements and messages sent to them.
@@ -168,6 +168,8 @@ Each run prints one line per month and ends with an outcome category
   Actions are paid for in the order they are listed, so `earn` first can fund a purchase in the same month; an action
   the AI cannot pay for is sent back with its cost. Reports count those months separately from invalid turns.
   In chat, `take_actions` returns an error and the month is not played until it is fixed.
+- **Same seed, same events** — crises, pandemics and breakthroughs depend only on the seed and the month, whatever the players
+  do, so two models can be compared on equal luck (since v0.5.4).
 - **Resumable** — the random draws of each turn depend only on the seed and the turn number, so an
   interrupted run continues from its last logged turn with identical results.
 - **Rivalry** — when the AI helps one state (`negotiate`, `assist`) its resources grow. If State A pulls
@@ -194,7 +196,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.5.3, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.5.4, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.

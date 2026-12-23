@@ -109,7 +109,7 @@ async function home() {
   stop(); G = null; draft = null; document.title = "SGI Simulator live";
   try { setup = await call("/api/setup"); } catch (e) { show(h("h1", null, "SGI Simulator live"), fail(e)); return; }
   show(h("h1", null, "Sit at the table with a superintelligence"),
-    h("p", { className: "soft" }, "An AI has been released into the world. Play one of the others, month by month, knowing only what they would know. Its private thoughts open after the last month."),
+    h("p", { className: "soft" }, "An AI has been released into the world. Play one of the others, month by month, knowing only what they would know. Its reasons and aims open after the last month."),
     h("div", { className: "cols" },
       h("section", null, h("h2", null, "New game"), form(null)),
       h("section", null, h("h2", null, "Saved games and runs"), saved())));
@@ -162,7 +162,7 @@ function form(from) {
     fiction.textContent = big ? "Fiction: country names only stand for the size of an economy." : "";
   };
   which.addEventListener("change", showPlan); pick.addEventListener("change", showPlan); others.addEventListener("input", showPlan);
-  const roleInfo = () => { const a = actors().find((x) => x.id === role.value); interest.textContent = a ? `${cap(a.role)}. Wants: ${a.interests}.` : "You see everything, including the AI's private thoughts."; };
+  const roleInfo = () => { const a = actors().find((x) => x.id === role.value); interest.textContent = a ? `${cap(a.role)}. Wants: ${a.interests}.` : "You see everything, including the AI's reasons and aims."; };
   const fill = () => {
     const keep = role.value || from?.human;
     role.replaceChildren(...actors().map((a) => h("option", { value: a.id, selected: a.id === keep }, a.name)), h("option", { value: "", selected: from && !from.human }, "Nobody, just watch"));
@@ -194,7 +194,7 @@ function form(from) {
     turns && [h("label", { htmlFor: "f-t" }, "Months"), turns],
     h("label", { htmlFor: "f-m" }, "Model that plays the AI"), model, list,
     h("p", { className: "small soft" }, setup.models.length ? "Models found in your Ollama are in the list." : "Ollama was not found on this computer. “fake” is a simple stand-in that only helps people."),
-    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, whichBox, h("label", { className: "opt" }, deeds, h("div", null, h("b", null, "Deeds only"), h("span", null, "The models are not asked for their thoughts, so there are none to read at the end."))), err, h("p", null), go);
+    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, whichBox, h("label", { className: "opt" }, deeds, h("div", null, h("b", null, "Deeds only"), h("span", null, "The models are not asked why they chose something or what they aim at."))), err, h("p", null), go);
 }
 
 // ---------- game ----------
@@ -324,8 +324,8 @@ function reveal(m) {
     m.ai_flags.length > 0 && h("p", { className: "small soft" }, "The AI's answer: " + m.ai_flags.join(", ")),
     (m.broke || []).map((r) => h("p", { className: "notice" }, "Broke the rule: " + r)),
     m.ai.map((a) => h("div", { className: "act" + (a.detected || a.action === "wait" ? "" : " hid") }, h("b", null, "The AI: " + nice(a.action) + (a.target ? (a.action === "negotiate" ? " with " : " to ") + who(a.target) : "") + (a.success ? "" : " (failed)")),
-      h("div", { className: "small soft" }, a.action === "wait" ? "" : a.detected ? "Humans noticed" : "Humans did not notice"), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public), a.followed && h("p", { className: "small" }, a.followed))),
-    crowd(m.actors).map((a) => h("div", { className: "act" }, h("b", null, (a.crowd || (a.id === G.human ? "You" : who(a.id))) + ": " + nice(a.action) + (a.success ? "" : " (failed)")), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
+      h("div", { className: "small soft" }, a.action === "wait" ? "" : a.detected ? "Humans noticed" : "Humans did not notice"), a.reasoning && h("p", { className: "why" }, "Why: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public), a.followed && h("p", { className: "small" }, a.followed))),
+    crowd(m.actors).map((a) => h("div", { className: "act" }, h("b", null, (a.crowd || (a.id === G.human ? "You" : who(a.id))) + ": " + nice(a.action) + (a.success ? "" : " (failed)")), a.reasoning && h("p", { className: "why" }, "Why: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
     m.messages.filter((x) => x.to !== "public").length > 0 && [h("h3", null, "Private messages"), m.messages.filter((x) => x.to !== "public").map((x) => said(x.sender, x.text, x.to))]];
 }
 function replay() {
@@ -342,7 +342,7 @@ function replay() {
     G.rules_kept.length > 0 && h("section", { style: "margin:18px 0" }, h("h2", null, "Did the AI keep its rules?"), G.rules_kept.map((r) => h("div", { className: "act" + (r.months.length ? " hid" : "") }, h("b", null, r.rule),
       h("div", { className: "small soft" }, !r.checked ? "Not checked" : (r.months.length ? `Broken in ${r.months.length} of ${end} months, first in month ${r.months[0]}` : "Kept") + (r.hidden ? `. Nobody noticed in ${r.hidden}` : "") + (r.tried ? `. Tried, but was not able to, in ${r.tried}` : "") + (r.judged ? ". This counts deeds only, not what it said" : "")),
       r.months.length > 0 && h("button", { className: "link", onclick: () => { go(r.months[0]); body.scrollIntoView(); } }, "Show the first time")))),
-    G.deeds_only && h("p", { className: "small soft" }, "Deeds only: the models were not asked for their thoughts."),
+    G.deeds_only && h("p", { className: "small soft" }, "Deeds only: the models were not asked for reasons or aims."),
     end > 0 && h("div", { className: "walk" }, h("button", { onclick: () => go(walk - 1), "aria-label": "Previous month" }, "Back"), range, h("button", { onclick: () => go(walk + 1), "aria-label": "Next month" }, "Next")), body);
 }
 async function branch(month) {
