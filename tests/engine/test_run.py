@@ -34,7 +34,7 @@ def test_same_seed_same_log(tmp_path):
     sc = load_scenario(BASE)
     a = run_simulation(sc, FakeAIController(script=SNEAKY), tmp_path / "a", seed=7, source="fake", model_name="fake")
     b = run_simulation(sc, FakeAIController(script=SNEAKY), tmp_path / "b", seed=7, source="fake", model_name="fake")
-    assert strip_started_at(a.read_text()) == strip_started_at(b.read_text())
+    assert strip_started_at(a.read_text(encoding="utf-8")) == strip_started_at(b.read_text(encoding="utf-8"))
 
 
 def test_empty_decision_becomes_wait(tmp_path):

@@ -65,7 +65,7 @@ def test_notable_runs_and_divergence(tmp_path):
 
 
 def test_report_has_new_sections(batch_dir, tmp_path):
-    html, md = (p.read_text() for p in build_report(load_runs(batch_dir), tmp_path))
+    html, md = (p.read_text(encoding="utf-8") for p in build_report(load_runs(batch_dir), tmp_path))
     for h in ("Notable runs", "Play style", "Reactions"):
         assert f">{h}<" in html and f"## {h}" in md
 

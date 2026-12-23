@@ -170,7 +170,7 @@ def test_batch_compares_sizes_and_resumes(tmp_path):
     log = tmp_path / "b" / m.runs[1].log
     lines = log.read_text(encoding="utf-8").split("\n")
     log.write_text("\n".join(lines[:2]) + "\n", encoding="utf-8")
-    manifest = json.loads((tmp_path / "b" / "manifest.json").read_text())
+    manifest = json.loads((tmp_path / "b" / "manifest.json").read_text(encoding="utf-8"))
     manifest["runs"][1]["status"] = "stopped"
     (tmp_path / "b" / "manifest.json").write_text(json.dumps(manifest))
     assert resume_batch(tmp_path / "b").runs[1].status == "done"

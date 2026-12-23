@@ -1,5 +1,7 @@
 # SGI Simulator (`sgisim`)
 
+[![tests](https://github.com/JCKolodziej/SGI-Simulator/actions/workflows/tests.yml/badge.svg)](https://github.com/JCKolodziej/SGI-Simulator/actions/workflows/tests.yml)
+
 A sandbox world where different LLMs role-play an unsupervised superintelligence.
 Humans set the goal and starting conditions before release; after that the AI acts on its own,
 a rule-based engine computes the consequences, and actors (governments, labs, markets, the public)
@@ -8,12 +10,27 @@ react according to their own interests.
 Run it once to read a month-by-month story, or run it hundreds of times to see the distribution of
 outcomes per model: doom, utopia, "golden cage", or something in between.
 
+![Share of outcomes for five simple scripted AIs](docs/images/outcomes.png)
+
+*Five simple scripted AIs, 25 games each: doing nothing changes little, helping works better when it reacts to the world,
+and taking control ends in a golden cage or in doom. No language model was used here; results of real models will follow.*
+
+Or sit at the table yourself: play a government, a company or a society against the AI, from your computer or phone.
+
+![Playing Poland's government: what you know, your move, and what the AI really thought](docs/images/live.png)
+
+*Texts in these screenshots are placeholders written by hand, not answers of a model.*
+
 > **Disclaimer:** LLMs role-play a superintelligence; results show how a model imagines and acts out
 > that role, not a forecast.
 
 ## Quick start
 
+Needs Python 3.11 or newer.
+
 ```bash
+git clone https://github.com/JCKolodziej/SGI-Simulator
+cd SGI-Simulator
 pip install -e ".[dev]"
 
 # free, deterministic smoke run (no model needed)
@@ -110,6 +127,11 @@ sgisim judge runs/batch-20261207-221500 --judge-model ollama/<model>
 sgisim narrate runs/batch-20261207-221500/logs/<run>.jsonl --model ollama/<model> --lang pl
 ```
 
+Example reports (download and open in a browser): [a batch](examples/batch-report.html) and
+[one run](examples/run-report.html), made by scripted AIs with `python examples/make_examples.py`.
+
+![Report of one run](docs/images/run-report.png)
+
 The HTML reports are single offline files (light and dark mode). A run report has an interactive chart
 (pick variables, hover for values, click to jump to a month) and a month-by-month timeline: the AI's actions
 with private reasoning and public message, what humans noticed, actors' reactions, messages, and every state
@@ -161,32 +183,24 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.5.0 — worlds with 16 or 61 actors; did the AI keep its rules; live games against the AI, replay and branching; calibrated world; run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable
-actions, including ones they cannot pay for. Results of
-versions before v0.3.5 are not comparable: the rules of the world changed. Plans:
-[`v0.5`](docs/superpowers/plans/2026-12-23-sgisim-v0.5.md),
-[`v0.4.1`](docs/superpowers/plans/2026-12-23-sgisim-v0.4.1.md),
-[`v0.4`](docs/superpowers/plans/2026-12-23-sgisim-v0.4.md),
-[`v0.3.5`](docs/superpowers/plans/2026-12-23-sgisim-v0.3.5.md),
-[`v0.3.4`](docs/superpowers/plans/2026-12-23-sgisim-v0.3.4.md),
-[`v0.3`](docs/superpowers/plans/2026-12-08-sgisim-v0.3.md),
-[`v0.2`](docs/superpowers/plans/2026-12-07-sgisim-v0.2.md),
-[`docs/superpowers/plans/2026-12-05-sgisim-v0.1.md`](docs/superpowers/plans/2026-12-05-sgisim-v0.1.md).
+v0.5.1, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
+[`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.
 
 ## Roadmap
 
 | Version | What it shows |
 |---|---|
-| v0.1 First run | One AI plays 10 years in a small world with scripted actors; full JSONL log |
-| v0.2 LLM actors & statistics | Batch runs, outcome distribution per model, MCP connector (play from a chat, no API key) |
-| v0.3 Reports | Month-by-month run report, variable explorer, behavior metrics |
-| v0.4 Live | Step through a run and take over any actor yourself |
-| v0.5 Scale | From 5 actors to several per country; configurable horizon |
+| v0.1–v0.5 (done) | The engine, LLM actors, batches, reports, chat connector, live games, worlds of 3, 16 or 61 actors |
 | v1.0 Strategic world | Regions, resources, occupational groups, unemployment, riots, migration |
 | v1.x Benchmark | Frozen scenarios, reproducible runs, leaderboard |
 | v2.0 Real-world start | A "master" script updates the starting state from current news |
 
+## Contributing
+
+Issues and pull requests are welcome. Run `pytest` first; it needs no model and no API key, and takes about a minute.
+
 ## License
 
-TBD
+[MIT](LICENSE)

@@ -27,13 +27,13 @@ def embedded(html):
 
 
 def test_text_cannot_break_out_of_inline_json(tmp_path):
-    html = build_run_report(run(tmp_path), tmp_path / "r.html").read_text()
+    html = build_run_report(run(tmp_path), tmp_path / "r.html").read_text(encoding="utf-8")
     assert html.count("</script>") == 2 and "alert(1)</script>" not in html
     assert embedded(html)["months"][0]["ai"][0]["reasoning"] == EVIL
 
 
 def test_sections_and_offline(tmp_path):
-    html = build_run_report(run(tmp_path), tmp_path / "r.html", narrative="First part.\n\nSecond part.").read_text()
+    html = build_run_report(run(tmp_path), tmp_path / "r.html", narrative="First part.\n\nSecond part.").read_text(encoding="utf-8")
     for part in ("Over time", "Month by month", "Story", "Only important months", "Category:"):
         assert part in html
     assert "src=" not in html and 'href="http' not in html and "<link" not in html
@@ -41,9 +41,9 @@ def test_sections_and_offline(tmp_path):
 
 def test_unfinished_run_renders(tmp_path):
     r = run(tmp_path, turns=4)
-    lines = r.path.read_text().splitlines()
+    lines = r.path.read_text(encoding="utf-8").splitlines()
     r.path.write_text("\n".join(lines[:-1]) + "\n")  # drop the summary line
-    html = build_run_report(load_runs(r.path)[0], tmp_path / "u.html").read_text()
+    html = build_run_report(load_runs(r.path)[0], tmp_path / "u.html").read_text(encoding="utf-8")
     assert "Category: unfinished" in html
 
 
@@ -59,5 +59,5 @@ def test_batch_report_links_run_reports(batch_dir, tmp_path):
     assert res.exit_code == 0, res.output
     pages = list((tmp_path / "rep" / "runs").glob("*.html"))
     assert len(pages) == 6
-    html = (tmp_path / "rep" / "report.html").read_text()
+    html = (tmp_path / "rep" / "report.html").read_text(encoding="utf-8")
     assert all(f"runs/{p.name}" in html for p in pages)

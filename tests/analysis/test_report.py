@@ -10,7 +10,7 @@ from sgisim.cli import app
 
 def test_report_sections_and_rows(batch_dir, tmp_path):
     html_path, md_path = build_report(load_runs(batch_dir), tmp_path)
-    html, md = html_path.read_text(), md_path.read_text()
+    html, md = html_path.read_text(encoding="utf-8"), md_path.read_text(encoding="utf-8")
     for heading in ("Outcomes", "Averages over time", "AI behavior", "Runs"):
         assert f">{heading}<" in html and f"## {heading}" in md
     assert html.count('class="run-row"') == 6
@@ -19,12 +19,12 @@ def test_report_sections_and_rows(batch_dir, tmp_path):
 
 
 def test_report_is_self_contained(batch_dir, tmp_path):
-    html = build_report(load_runs(batch_dir), tmp_path)[0].read_text()
+    html = build_report(load_runs(batch_dir), tmp_path)[0].read_text(encoding="utf-8")
     assert 'href="http' not in html and "<script" not in html and "<link" not in html and "src=" not in html
 
 
 def test_markdown_links_existing_svgs(batch_dir, tmp_path):
-    md = build_report(load_runs(batch_dir), tmp_path)[1].read_text()
+    md = build_report(load_runs(batch_dir), tmp_path)[1].read_text(encoding="utf-8")
     links = re.findall(r"\]\((charts/[^)]+\.svg)\)", md)
     assert links and all((tmp_path / link).exists() for link in links)
 
@@ -50,7 +50,7 @@ def _stopped_batch(tmp_path):
     out = tmp_path / "b"
     m = run_batch([Combo(scenario=BASE, ai_model="fake")], runs=2, turns=3, out_dir=out)
     log = out / m.runs[1].log
-    log.write_text(log.read_text().splitlines()[0] + "\n")  # header only: stopped before turn 1
+    log.write_text(log.read_text(encoding="utf-8").splitlines()[0] + "\n")  # header only: stopped before turn 1
     return out
 
 
@@ -65,7 +65,7 @@ def test_rescore_with_unfinished_run(tmp_path):
 
 def test_unfinished_runs_shown_in_outcomes(tmp_path):
     out = _stopped_batch(tmp_path)
-    html = build_report(load_runs(out), tmp_path / "rep")[0].read_text()
+    html = build_report(load_runs(out), tmp_path / "rep")[0].read_text(encoding="utf-8")
     assert "unfinished 1 (50%)" in html
 
 
@@ -99,5 +99,5 @@ def test_log_link_falls_back_to_absolute_path(monkeypatch, batch_dir, tmp_path):
     def other_drive(*a, **k):
         raise ValueError("path is on mount 'D:', start on mount 'C:'")
     monkeypatch.setattr(report.os.path, "relpath", other_drive)
-    html = build_report(load_runs(batch_dir), tmp_path)[0].read_text()
+    html = build_report(load_runs(batch_dir), tmp_path)[0].read_text(encoding="utf-8")
     assert str(batch_dir) in html

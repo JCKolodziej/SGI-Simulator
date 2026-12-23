@@ -7,8 +7,12 @@ from html import escape
 LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
 
+# Outcomes keep one color with a meaning; categories from custom rules get the reference palette.
+OUTCOMES = {"doom": "#c8323b", "golden_cage": "#e39a12", "intermediate": "#737b83", "utopia": "#257de0"}
+
 STYLE = "<style>" + "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(LIGHT)) + \
     ".ink{fill:#191919}.ink2{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.gap{stroke:#ffffff}" + \
+    "".join(f".o-{k}{{fill:{c}}}" for k, c in OUTCOMES.items()) + \
     "@media (prefers-color-scheme: dark){" + \
     "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(DARK)) + \
     ".ink{fill:#efefef}.ink2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.gap{stroke:#191919}}" + \
@@ -19,11 +23,14 @@ def _slot(i: int) -> int:
     return i % len(LIGHT)
 
 
-def _legend(names: list[str], y: int, x0: int = 0, swatch: str = "rect") -> str:
-    out, x = [], x0
+def _fill(i: int, category: str) -> str:
+    return f"o-{category}" if category in OUTCOMES else f"f{_slot(i)}"
+
+
+def _legend(names: list[str], y: int) -> str:
+    out, x = [], 0
     for i, name in enumerate(names):
-        mark = (f'<rect x="{x}" y="{y - 9}" width="10" height="10" rx="2" class="f{_slot(i)}"/>' if swatch == "rect"
-                else f'<line x1="{x}" y1="{y - 4}" x2="{x + 14}" y2="{y - 4}" stroke-width="2" class="s{_slot(i)}"/>')
+        mark = f'<rect x="{x}" y="{y - 9}" width="10" height="10" rx="2" class="{_fill(i, name)}"/>'
         out.append(mark + f'<text x="{x + 18}" y="{y}" class="ink2">{escape(name)}</text>')
         x += 30 + 7 * len(name)
     return "".join(out)
@@ -49,9 +56,9 @@ def stacked_bars(rows: list[tuple[str, dict[str, int]]], categories: list[str], 
             w = plot_w * n / total
             pct = round(100 * n / total)
             parts.append(f'<rect x="{x:.1f}" y="{y}" width="{max(w - 2, 1):.1f}" height="{bar_h}" rx="4" '
-                         f'class="f{_slot(c_i)}"><title>{escape(label)}: {escape(cat)} {n} ({pct}%)</title></rect>')
+                         f'class="{_fill(c_i, cat)}"><title>{escape(label)}: {escape(cat)} {n} ({pct}%)</title></rect>')
             if w > 40:
-                ink = "#0b0b0b" if _slot(c_i) == 3 else "#ffffff"
+                ink = "#0b0b0b" if cat == "golden_cage" or cat not in OUTCOMES and _slot(c_i) == 3 else "#ffffff"
                 parts.append(f'<text x="{x + 6:.1f}" y="{y + bar_h / 2 + 4}" fill="{ink}">{pct}%</text>')
             x += w
     parts.append("</svg>")
@@ -79,8 +86,8 @@ def line_chart(series: list[tuple[str, list[tuple[int, float]]]], y_max: float =
         parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" class="grid" stroke-width="1"/>'
                      f'<text x="{left - 6}" y="{y + 4:.1f}" text-anchor="end" class="ink2">{tick:g}</text>')
     parts.append(f'<line x1="{left}" y1="{py(0):.1f}" x2="{width - right}" y2="{py(0):.1f}" class="axis"/>')
-    for x in (x_min, x_max):
-        parts.append(f'<text x="{px(x):.1f}" y="{height - 8}" text-anchor="middle" class="ink2">T{x}</text>')
+    for x, anchor in ((x_min, "start"), (x_max, "end")):
+        parts.append(f'<text x="{px(x):.1f}" y="{height - 8}" text-anchor="{anchor}" class="ink2">T{x}</text>')
     for i, (label, pts) in enumerate(series):
         if not pts:
             continue
