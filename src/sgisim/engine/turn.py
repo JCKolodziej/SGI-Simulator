@@ -9,6 +9,7 @@ from sgisim.engine.ai_rules import resolve_ai_action
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import AIAction, AIDecision
 from sgisim.engine.dynamics import apply_dynamics, check_markers, maybe_return_ai, roll_events
+from sgisim.engine.projects import WORK
 from sgisim.engine.views import build_actor_view, build_ai_view
 from sgisim.runlog import TurnRecord
 from sgisim.scenario import Scenario
@@ -41,7 +42,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
         ai_results = [resolve_ai_action(state, a, catalog, rng) for a in actions]
     else:
         ai_view, decision, usage = None, None, {}
-    detected = [r.action for r in ai_results if r.detected]
+    detected = [deed(r) for r in ai_results if r.detected]
 
     specs = {a.id: a for a in scenario.actors}
     actor_actions, actor_results, actor_usage = {}, [], {}
@@ -58,7 +59,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
 
     dynamics = apply_dynamics(state)
     dynamics += maybe_return_ai(state, rng)
-    events, event_effects = roll_events(state, event_rng or rng)
+    events, event_effects = roll_events(state, event_rng or rng, scenario.events)
     check_markers(state)
     state.turn += 1
     return TurnRecord(turn=state.turn, state_before=state_before, ai_view=ai_view, ai_decision=decision,
@@ -98,12 +99,18 @@ def _decide_together(views: dict[str, dict], ctrls: dict) -> dict:
     return out
 
 
+def deed(r) -> str:
+    """What humans saw: the action, and for long projects which one."""
+    return f"{r.action} {r.target}" if r.action == WORK else r.action
+
+
 def _failed(action: str, why: str | None) -> str:
     return f"{action}(failed: {why.replace('_', ' ')})" if why else f"{action}(failed)"
 
 
 def history_line(record: TurnRecord) -> str:
-    ai = " ".join(r.action if r.success else _failed(r.action, r.detail or r.reason) for r in record.ai_results)
+    ai = " ".join((deed(r) + (f" ({r.note})" if r.note else "")) if r.success else _failed(deed(r), r.detail or r.reason)
+                  for r in record.ai_results)
     if record.ai_decision and record.ai_decision.dropped:
         ai += " " + " ".join(_failed(d["name"], d["reason"]) for d in record.ai_decision.dropped)
     ai = ai.strip() or "(inactive)"

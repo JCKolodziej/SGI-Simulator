@@ -70,6 +70,19 @@ def _clamp(value: float, rng: tuple[float | None, float | None]) -> float:
     return value
 
 
+class ProjectState(BaseModel):
+    stages: int
+    done: int = 0
+    tries: int = 0  # failed tries at the current stage, in a row
+    idle: int = 0  # months since it was last worked on
+    started: int | None = None  # month
+    last_worked: int | None = None  # month
+    finished: int | None = None  # month
+    impossible_from: int | None = None  # a dead end in this world: this stage never works. The AI is not told.
+    strength: float = 1.0
+    groups: dict[str, list[str]] = Field(default_factory=dict)  # which actors "states", "rival"… are
+
+
 class WorldState(BaseModel):
     turn: int = 0
     economy: Economy = Field(default_factory=Economy)
@@ -80,6 +93,7 @@ class WorldState(BaseModel):
     markers: list[str] = Field(default_factory=list)
     inbox: dict[str, list[str]] = Field(default_factory=dict)
     public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
+    projects: dict[str, ProjectState] = Field(default_factory=dict)
     pending_effects: list[dict] = Field(default_factory=list)  # {path, per_month, months_left, cause}
 
     def post(self, sender: str, text: str) -> None:

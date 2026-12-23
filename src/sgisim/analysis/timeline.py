@@ -33,6 +33,7 @@ def build_timeline(run: Run) -> dict:
             a = planned[idx] if idx < len(planned) else None
             ai.append({"action": res.action, "intensity": a.intensity if a else None, "target": res.target,
                        "success": res.success, "reason": res.reason, "detected": res.detected,
+                       "pace": a.pace if a else None, "note": res.note,
                        "reasoning": a.reasoning if a else "", "public": a.public_message if a else "",
                        "followed": sentence(followed[t.turn, idx]) if (t.turn, idx) in followed else ""})
         actors = []
@@ -50,6 +51,8 @@ def build_timeline(run: Run) -> dict:
             if res.action != "wait" and res.action not in seen:
                 important.append(f"first {res.action}")
                 seen.add(res.action)
+            if res.outcome in ("finished", "accident"):
+                important.append(f"{'finished' if res.outcome == 'finished' else 'accident in'} {res.target.replace('_', ' ')}")
             if res.detected and res.action in ALARMING:
                 important.append(f"detected {res.action}")
         broke = broken_rules(t, run.header.rule_checks)

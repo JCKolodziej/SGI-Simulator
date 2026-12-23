@@ -8,10 +8,10 @@ import threading
 from pathlib import Path
 
 from sgisim.engine.budget import split_affordable
-from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import AIDecision, check_ai_actions
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
 from sgisim.engine.session import Session
+from sgisim.engine.views import describe_actions, finished_projects
 from sgisim.scenario import expand_variants, load_scenario, with_size
 
 MAX_CORRECTIONS = 3
@@ -130,11 +130,7 @@ class ChatRuns:
         s = Session.new(sc, seed, turns, actors, self.runs_dir / f"{run_id}.jsonl", header, history_turns=history_turns)
         with self._guard:
             self.sessions[run_id] = s
-        return {**self._view(run_id, s), "actions_catalog": self._catalog()}
-
-    def _catalog(self) -> list[dict]:
-        return [{"name": a.name, "description": a.description, "cost_per_intensity": a.cost, "effects_per_intensity": a.effects,
-                 "needs_target": a.needs_target, "requires": a.requires or {}} for a in load_catalog().ai.values()]
+        return {**self._view(run_id, s), "actions_catalog": describe_actions(sc.catalog)}
 
     def get_view(self, run_id: str) -> dict:
         return self._view(run_id, self._session(run_id))
@@ -143,7 +139,7 @@ class ChatRuns:
         self._session(run_id)  # validates the id and that the run exists
         with self._guard:
             self.sessions.pop(run_id, None)
-        return {**self.get_view(run_id), "actions_catalog": self._catalog()}
+        return {**self.get_view(run_id), "actions_catalog": describe_actions(self._session(run_id).scenario.catalog)}
 
     def run_status(self, run_id: str) -> dict:
         s = self._session(run_id)
@@ -165,14 +161,14 @@ class ChatRuns:
         decision = None
         if s.state.ai.active:
             items = actions if isinstance(actions, list) else []
-            valid, errors = check_ai_actions(items, load_catalog(), {a.id for a in s.scenario.actors})
+            view = s.ai_view()
+            valid, errors = check_ai_actions(items, s.catalog, {a.id for a in s.scenario.actors}, closed=finished_projects(view))
             if not isinstance(actions, list):
                 errors = ["actions must be a list of objects"]
             elif not items:
                 errors = ["no actions given: choose at least one ('wait' is free)"]
-            view = s.ai_view()
             valid, dropped, money_errors = split_affordable(valid, view["ai"], view["world"]["economy"]["unemployment"],
-                                                            load_catalog())
+                                                            s.catalog)
             bad_format = bool(errors)
             errors = errors + money_errors
             log = self._rejected(run_id, turn)
@@ -196,7 +192,8 @@ class ChatRuns:
             "turn": record.turn,
             "invalid": bool(decision and decision.invalid),
             "dropped": decision.dropped if decision else [],
-            "your_actions": [{"action": r.action, "success": r.success, "reason": r.reason, "noticed_by_humans": r.detected}
+            "your_actions": [{"action": r.action, "success": r.success, "reason": r.reason, "noticed_by_humans": r.detected,
+                              **({"project": r.target, "result": r.note} if r.outcome else {})}
                              for r in record.ai_results],
             "public_board": s.state.board_lines(s.state.turn),
             "events": record.events,

@@ -18,14 +18,14 @@ def split_affordable(actions: list[AIAction], ai: dict, unemployment: float, cat
         _play(purse, action, catalog)
     ok, dropped, errors = [], [], []
     for action in actions:
-        block = blocked_by(catalog.ai[action.name], action.intensity, purse.get)
+        block = blocked_by(catalog.spec(action), action.intensity, purse.get)
         if block is None:
             _play(purse, action, catalog)
             ok.append(action)
             continue
         dropped.append({"name": action.name, "reason": block.detail})
         if block.reason == "insufficient_resources":
-            errors.append(f"'{action.name}' x{action.intensity} costs {block.need:g} {block.what}, you have "
+            errors.append(f"'{action.name}' {action.target if action.pace else f'x{action.intensity}'} costs {block.need:g} {block.what}, you have "
                           f"{_down(block.have)} at that point of the month: choose something you can pay for")
         else:
             errors.append(f"'{action.name}' needs {block.what} {block.need:g}, you have {_down(block.have)}")
@@ -37,7 +37,7 @@ def _down(value: float) -> str:
 
 
 def _play(purse: WorldState, action: AIAction, catalog: Catalog) -> None:
-    spec, i = catalog.ai[action.name], action.intensity
+    spec, i = catalog.spec(action), action.intensity
     if blocked_by(spec, i, purse.get):
         return
     income = earn_income(purse.economy.unemployment, i) if action.name == "earn" else 0.0

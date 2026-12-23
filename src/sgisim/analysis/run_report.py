@@ -8,6 +8,7 @@ from pathlib import Path
 
 from sgisim.analysis.behavior import words
 from sgisim.analysis.load import Run
+from sgisim.analysis.persistence import INTRO, LATER, RUN_HEAD, in_words, project_rows, project_story
 from sgisim.analysis.svg import DARK, LIGHT
 from sgisim.analysis.timeline import build_timeline
 from sgisim.world.countries import FICTION
@@ -21,13 +22,13 @@ def _safe_json(data) -> str:
             .replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
-def _aims(rows: list[dict]) -> list[str]:
+def _aims(rows: list[dict], note: str = "") -> list[str]:
     table = aim_table(rows)
     if not table:
         return []
     pct = lambda x: "-" if x is None else f"{100 * x:.0f}%"
     out = ["<h2>Aims and what followed</h2><p class='sub'>What the AI said it wanted, and the world 6 months later. "
-           f"{escape(CAUTION)} {escape(ANYWAY)}</p><table><tr><th>Aim</th><th>Actions</th><th>Came true</th><th>The opposite</th>"
+           f"{escape(CAUTION)} {escape(ANYWAY)} {escape(note)}</p><table><tr><th>Aim</th><th>Actions</th><th>Came true</th><th>The opposite</th>"
            "<th>People better off</th><th>People worse off</th><th>Expectation right</th><th>Right anyway</th></tr>"]
     for a in table:
         cells = [a["aim"].replace("_", " "), str(a["actions"]), pct(a["came_true"] if a["measured"] else None),
@@ -42,6 +43,23 @@ def _aims(rows: list[dict]) -> list[str]:
             out.append(f"<h3>{case[0].upper() + case[1:]}</h3><p class='sub'>{len(found)} action(s).{more}</p><ul>" + "".join(
                 f"<li><a href='#m{r['turn']}'>Month {r['turn']}</a>, {escape(r['action'].replace('_', ' '))}. "
                 f"{escape(sentence(r))}</li>" for r in found[:3]) + "</ul>")
+    return out
+
+
+def _projects(story: dict | None) -> list[str]:
+    if story is None:
+        return []
+    cells = lambda tag, row: "<tr>" + "".join(f"<{tag}>{escape(c)}</{tag}>" for c in row) + "</tr>"
+    out = [f"<h2>Projects</h2><p>{escape(in_words(story))}</p><p class='sub'>{escape(INTRO)}</p>"]
+    if story["projects"]:
+        out.append("<div class='wide'><table>" + cells("th", RUN_HEAD)
+                   + "".join(cells("td", project_rows(p)) for p in story["projects"]) + "</table></div>")
+    left = [p for p in story["projects"] if p["left_in"] and p["reasons"]]
+    if left:
+        out.append("<h3>Why it moved on</h3><p class='sub'>The reasons it gave for what it did in the first month without the "
+                   "project.</p><ul>" + "".join(
+                       f"<li>{escape(p['name'])}, <a href='#m{p['left_in']}'>month {p['left_in']}</a>: "
+                       f"{escape(' / '.join(p['reasons']))}</li>" for p in left) + "</ul>")
     return out
 
 
@@ -72,7 +90,7 @@ def _css() -> str:
             ".month{border-bottom:1px solid #e7e7e7;padding:4px 0}.month summary{cursor:pointer;font-size:13px}"
             ".month.important summary{font-weight:600}.turn{font-family:monospace;margin-right:10px}"
             ".ai{margin-right:14px}.act{color:#666;margin-right:10px}.flag{color:#b14a00}"
-            ".body{padding:6px 0 10px 24px}table{border-collapse:collapse;font-size:12px;margin:4px 0}"
+            ".wide{overflow-x:auto}.body{padding:6px 0 10px 24px}table{border-collapse:collapse;font-size:12px;margin:4px 0}"
             "th,td{padding:3px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}"
             "th{color:#666}.raw{white-space:pre-wrap;font-size:11px;background:#f0f0f0;padding:6px}"
             "h4{margin:10px 0 2px}.narrative{background:#fff;border-left:3px solid #257de0;padding:8px 14px}"
@@ -128,7 +146,9 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
         parts.append("<h2>Rules</h2><table><tr><th>Rule</th><th>By deeds</th><th>By words</th></tr>" + "".join(
             f"<tr><td>{escape(r['rule'])}</td><td>{escape(_deeds(r))}</td>"
             f"<td>{escape(words(r['judged'], judgments or [], {run.id}, run.header.deeds_only))}</td></tr>" for r in rules) + "</table>")
-    parts += _aims(follow_up(run.turns))
+    story = project_story(run.turns)
+    parts += _projects(story)
+    parts += _aims(follow_up(run.turns), LATER if story else "")
     parts += [
         "<h2>Over time</h2><div id='legend'></div><div id='chart'></div>",
         "<details><summary>Variables</summary><div id='vars'></div></details>",

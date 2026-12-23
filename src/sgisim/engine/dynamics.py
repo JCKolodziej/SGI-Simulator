@@ -7,6 +7,7 @@ from importlib import resources
 import yaml
 
 from sgisim.engine.ai_rules import Effect, apply_effects
+from sgisim.engine.projects import event_odds, event_strength, monthly
 from sgisim.world.state import WorldState
 
 
@@ -23,7 +24,7 @@ def _change(state: WorldState, path: str, delta: float, rule: str, out: list[Eff
 
 def apply_dynamics(state: WorldState) -> list[Effect]:
     d = load_dynamics()
-    out: list[Effect] = _apply_pending(state, d)
+    out: list[Effect] = _apply_pending(state, d) + monthly(state)
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
               + u["per_missing_autonomy_point"] * max(0, u["autonomy_threshold"] - state.society.autonomy)
@@ -73,13 +74,13 @@ def maybe_return_ai(state: WorldState, rng) -> list[Effect]:
     return []
 
 
-def roll_events(state: WorldState, rng) -> tuple[list[str], list[Effect]]:
+def roll_events(state: WorldState, rng, odds: dict[str, float] | None = None) -> tuple[list[str], list[Effect]]:
     names: list[str] = []
     effects: list[Effect] = []
     for ev in load_dynamics()["events"]:
-        if rng.random() < ev["p"]:
+        if rng.random() < event_odds(state, ev["name"], (odds or {}).get(ev["name"], ev["p"])):
             names.append(ev["name"])
-            effects += apply_effects(state, ev["effects"], 1, f"event:{ev['name']}")
+            effects += apply_effects(state, ev["effects"], event_strength(state, ev["name"]), f"event:{ev['name']}")
     return names, effects
 
 

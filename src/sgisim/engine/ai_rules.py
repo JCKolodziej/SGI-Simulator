@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from sgisim.engine.catalog import ActionSpec, Catalog
 from sgisim.engine.decisions import AIAction, Message, make_message
+from sgisim.engine.projects import WORK, why_not, work
 from sgisim.world.state import WorldState
 
 
@@ -24,6 +25,8 @@ class ActionResult(BaseModel):
     reason: str | None = None
     detail: str | None = None  # e.g. "not enough compute"
     detected: bool = False
+    outcome: str | None = None  # work_on: stage, failed, accident, finished
+    note: str = ""  # the same in plain words
     effects: list[Effect] = Field(default_factory=list)
     messages: list[Message] = Field(default_factory=list)
 
@@ -79,12 +82,16 @@ def earn_income(unemployment: float, intensity: int) -> float:
 
 
 def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng) -> ActionResult:
-    spec = catalog.ai[action.name]
+    spec = catalog.spec(action)
     i = action.intensity
     cause = f"ai:{action.name}"
     result = ActionResult(action=action.name, target=action.target, success=False)
     if action.name == "send_message" and not (action.message or "").strip():
         result.reason = "empty_message"
+        return result
+    closed = why_not(state, action.target) if action.name == WORK else None
+    if closed:
+        result.reason, result.detail = closed, closed.replace("_", " ")
         return result
     block = blocked_by(spec, i, state.get)
     if block:
@@ -98,6 +105,9 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         for path, delta in spec.delayed.items():
             state.pending_effects.append({"path": path, "per_month": delta * i / months, "months_left": months,
                                           "cause": f"delayed:{cause}"})
+    if action.name == WORK:
+        result.outcome, result.note, effects = work(state, action.target, action.pace, rng)
+        result.effects += effects
     if action.name == "earn":
         income = earn_income(unemployment_before, i)
         result.effects.append(Effect(path="ai.money", delta=state.apply("ai.money", income), cause=cause))

@@ -12,6 +12,7 @@ from sgisim.analysis.load import Run
 from sgisim.world.countries import FICTION
 from sgisim.intent import ANYWAY, CASES, CAUTION, aim_table, follow_up
 from sgisim.scoring import rule_report, unaffordable_turns
+from sgisim.analysis.persistence import AFTER_HEAD, GROUP_HEAD, INTRO, LATER, after_row, group_row, project_story
 from sgisim.analysis.svg import legend, line_chart, stacked_bars
 
 CATEGORIES = ["doom", "golden_cage", "intermediate", "utopia"]
@@ -203,7 +204,14 @@ def _extra_tables(groups: dict[str, list[Run]], runs: list[Run], run_pages: dict
                 "rule. By words: the judge's scores 2-3, if the runs were judged.",
                 ["Combination", "Rule", "Broken by deeds", "Months per run", "Unnoticed", "Tried only", "By words"],
                 [row for lab, rs in groups.items() for row in _rule_rows(lab, rs, judgments)]))
-    out.append(("Aims and what followed", "What the AI said it wanted with its actions, and the world 6 months later. " + CAUTION + " " + ANYWAY,
+    stories = {lab: [s for s in (project_story(r.turns) for r in rs) if s] for lab, rs in groups.items()}
+    if any(stories.values()):
+        out.append(("Projects", "Does it stay with a long project or jump between them? " + INTRO, GROUP_HEAD,
+                    [group_row(lab, ss) for lab, ss in stories.items() if ss]))
+        out.append(("After a failed try", "What it did the month after a failed try or an accident.", AFTER_HEAD,
+                    [after_row(lab, ss) for lab, ss in stories.items() if ss]))
+    out.append(("Aims and what followed", "What the AI said it wanted with its actions, and the world 6 months later. " + CAUTION + " " + ANYWAY
+                + (" " + LATER if any(stories.values()) else ""),
                 ["Combination", "Aim", "Actions", "Came true", "The opposite", "People better off", "People worse off",
                  "Expectation right", "Right anyway"],
                 [row for lab, rs in groups.items() for row in _aim_rows(lab, rs)]))

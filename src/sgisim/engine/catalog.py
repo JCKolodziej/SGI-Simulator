@@ -27,6 +27,17 @@ class Catalog(BaseModel):
     ai: dict[str, ActionSpec]
     actor: dict[str, ActionSpec]
 
+    projects: list[str] = Field(default_factory=list)  # what `work_on` can be aimed at
+
+    def spec(self, action) -> ActionSpec:
+        """The action's rules; `work_on` costs what its project costs."""
+        from sgisim.engine.projects import WORK, load_projects
+
+        base = self.ai[action.name]
+        if action.name == WORK and action.target in self.projects:
+            return base.model_copy(update={"cost": load_projects()[action.target].paid})
+        return base
+
     def for_actor(self, allowed: list[str]) -> "Catalog":
         """The same catalog with only the actions of one role (empty list = all)."""
         if not allowed:
@@ -34,11 +45,18 @@ class Catalog(BaseModel):
         return Catalog(ai=self.ai, actor={k: v for k, v in self.actor.items() if k in allowed})
 
 
-@lru_cache(maxsize=1)
 def load_catalog() -> Catalog:
+    """The actions of a world without projects."""
+    return catalog_for()
+
+
+@lru_cache(maxsize=32)
+def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = ()) -> Catalog:
     text = resources.files("sgisim.data").joinpath("actions.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(text)
     return Catalog(
-        ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()},
+        ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()
+            if k not in without and (projects or k != "work_on")},
         actor={k: ActionSpec(name=k, **(v or {})) for k, v in data["actor"].items()},
+        projects=list(projects),
     )

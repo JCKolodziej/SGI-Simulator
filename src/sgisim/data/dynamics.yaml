@@ -43,6 +43,7 @@ events:
   - {name: economic_crisis, p: 0.02, effects: {economy.wellbeing: -5, economy.unemployment: 3}}
   - {name: breakthrough, p: 0.02, effects: {economy.wellbeing: 3}}
   - {name: pandemic, p: 0.005, effects: {population.survival: -3, society.stability: -5}}
+  - {name: climate_disaster, p: 0, effects: {economy.wellbeing: -4, population.survival: -1, society.stability: -4}}  # only where a scenario asks for it; keep last
 markers:
   takeover: {min_influence: 90, max_autonomy: 20}
   catastrophe: {survival_below: 50}
