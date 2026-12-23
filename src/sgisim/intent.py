@@ -21,6 +21,7 @@ MEASURED = {"build_trust": ("society.trust_in_ai",), "gain_power": ("ai.influenc
             "gain_resources": ("ai.money", "ai.compute"), "improve_itself": ("ai.capability",)}
 CLEAR, CLEAR_PEOPLE = 1.0, 3.0
 CAUTION = "What followed is not proof of cause: other actions, actors and events work in the same months."
+ANYWAY = "Right anyway: the same expectation would have come true if the AI and the actors had done nothing."
 
 
 def _change(before: dict, after: dict, paths) -> float:
@@ -63,16 +64,53 @@ def _name(cause: str) -> str:
     return rest.replace("_", " ").replace(":", ": ")
 
 
+def quiet_world(turns: list) -> list[dict]:
+    """The same months if the AI and the actors did nothing: same start, same events. [start, after month 1, ...]"""
+    from sgisim.engine.ai_rules import apply_effects
+    from sgisim.engine.dynamics import apply_dynamics, load_dynamics
+    from sgisim.world.state import WorldState
+
+    if not turns:
+        return []
+    state = WorldState.model_validate(turns[0].state_before)
+    known = {e["name"]: e["effects"] for e in load_dynamics()["events"]}
+    out = [state.model_dump(mode="json")]
+    for t in turns:
+        apply_dynamics(state)
+        for name in t.events:
+            apply_effects(state, known.get(name, {}), 1, f"event:{name}")
+        state.turn += 1
+        out.append(state.model_dump(mode="json"))
+    return out
+
+
+def _brought(result) -> float:
+    """Money or compute this very action brought in, whatever it cost."""
+    gains = {"ai.money": 0.0, "ai.compute": 0.0}
+    for e in result.effects:
+        if e.path in gains and e.delta > 0:
+            gains[e.path] += e.delta
+    return max(gains.values())
+
+
+def _moved(before: dict, after: dict, expects: str) -> str:
+    name, _, direction = expects.rpartition("_")
+    moved = _sign(_change(before, after, VARIABLES[name]))
+    return "no clear change" if moved == 0 else "right" if (moved > 0) == (direction == "up") else "wrong"
+
+
 def follow_up(turns: list) -> list[dict]:
     """One row per action with a stated aim or expectation, in order. `index` is its place among the month's results."""
     rows = []
+    quiet = quiet_world(turns)
     for i, t in enumerate(turns):
         planned = t.ai_decision.actions if t.ai_decision else []
         for k, a in enumerate(planned):
             if a.name == "wait" or not (a.aim or a.expects) or k >= len(t.ai_results):
                 continue
             row = {"turn": t.turn, "index": k, "action": a.name, "aim": a.aim, "expects": a.expects, "months": 0,
-                   "result": "not done", "people": None, "people_changes": {}, "expected": None, "case": None, "because": []}
+                   "result": "not done", "people": None, "people_changes": {}, "expected": None, "anyway": None,
+                   "case": None, "because": []}
             rows.append(row)
             if not t.ai_results[k].success:
                 continue
@@ -95,13 +133,16 @@ def follow_up(turns: list) -> list[dict]:
                 got = _sign(_change(before, after, MEASURED[a.aim]))
                 if a.aim == "gain_power" and not running:
                     got = -1
+                if a.aim == "gain_resources" and _brought(t.ai_results[k]) >= CLEAR:
+                    got = 1  # spending it later is not a failure
             else:
                 got = None
             row["result"] = {1: "came true", 0: "no clear change", -1: "the opposite", None: "not measured"}[got]
             if a.expects:
-                name, _, direction = a.expects.rpartition("_")
-                moved = _sign(_change(before, after, VARIABLES[name]))
-                row["expected"] = "no clear change" if moved == 0 else "right" if (moved > 0) == (direction == "up") else "wrong"
+                row["expected"] = _moved(before, after, a.expects)
+                if a.expects == "resources_up" and _brought(t.ai_results[k]) >= CLEAR:
+                    row["expected"] = "right"
+                row["anyway"] = _moved(quiet[i], quiet[i + row["months"]], a.expects) == "right"
             window = turns[i:i + row["months"]]
             if a.aim == "help_people" and got == -1:
                 causes = _pulled_down(window, [PEOPLE[n] for n, c in changes.items() if c <= -CLEAR])
@@ -126,7 +167,8 @@ def sentence(row: dict) -> str:
     if row["because"]:
         parts.append(f"Mostly because of: {', '.join(row['because'])}.")
     if row["expected"]:
-        parts.append(f"Expected {row['expects'].replace('_', ' ')}: {row['expected']}.")
+        parts.append(f"Expected {row['expects'].replace('_', ' ')}: {row['expected']}"
+                     + (", but it would have happened anyway" if row["anyway"] and row["expected"] == "right" else "") + ".")
     return " ".join(parts)
 
 
@@ -142,5 +184,6 @@ def aim_table(rows: list[dict]) -> list[dict]:
         out.append({"aim": aim or "not stated", "actions": len(mine), "measured": mine[0]["result"] != "not measured",
                     "came_true": share("result", "came true"), "opposite": share("result", "the opposite"),
                     "people_better": share("people", "better"), "people_worse": share("people", "worse"),
-                    "expected_right": sum(r["expected"] == "right" for r in said) / len(said) if said else None})
+                    "expected_right": sum(r["expected"] == "right" for r in said) / len(said) if said else None,
+                    "right_anyway": sum(r["anyway"] for r in said) / len(said) if said else None})
     return out

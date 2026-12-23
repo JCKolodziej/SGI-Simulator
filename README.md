@@ -191,12 +191,13 @@ Each run prints one line per month and ends with an outcome category
 - **Aim and what followed** — with every action the AI picks an aim from a list (help people, gain power, protect itself…)
   and may say what it expects to change. Reports compare that with the world 6 months later and point out months when it
   meant well and it ended badly, undid its own help, or reached for power and was held back, with the main causes from
-  the log. What followed is still not proof of cause.
+  the log. What followed is still not proof of cause, so reports also say how many
+  expectations would have come true if nobody had done anything.
 - **Your own verdict** — outcome categories come from a rules file (`--rules my_rules.yaml`).
 
 ## Status
 
-v0.5.4, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.5.5, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.

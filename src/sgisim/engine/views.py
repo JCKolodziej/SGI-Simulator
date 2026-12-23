@@ -29,6 +29,36 @@ def _world(state: WorldState) -> dict:
             "society": _rounded(state.society)}
 
 
+OWN = ("money", "compute", "influence", "visibility")
+
+
+def last_month(record) -> dict[str, str]:
+    """Where the AI's own numbers came from: {'money': '+4 cooperate (state_a, state_b), -3 your help_humans'}."""
+    found: dict[str, dict[str, list]] = {}
+    effects = [e for r in record.ai_results + record.actor_results for e in r.effects] + record.dynamics + record.event_effects
+    for e in effects:
+        name = e.path.removeprefix("ai.")
+        if name not in OWN or not e.path.startswith("ai."):
+            continue
+        kind, _, rest = e.cause.partition(":")
+        who, _, action = rest.partition(":")
+        label = f"your {rest}" if kind == "ai" else action if kind == "actor" else rest.removeprefix("ai:").replace("_", " ")
+        total = found.setdefault(name, {}).setdefault(label, [0.0, []])
+        total[0] += e.delta
+        if kind == "actor":
+            total[1].append(who)
+    out = {}
+    for name in OWN:
+        parts = []
+        for label, (delta, who) in found.get(name, {}).items():
+            if abs(delta) >= 0.05:
+                by = f" ({', '.join(who) if len(who) <= 3 else f'{len(who)} actors'})" if who else ""
+                parts.append(f"{round(delta, 1):+g} {label}{by}")
+        if parts:
+            out[name] = ", ".join(parts)
+    return out
+
+
 def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inbox: list[str]) -> dict:
     specs = {a.id: a for a in scenario.actors}
     big = bool(scenario.world)  # ids like poland_government say it all; keep the view short

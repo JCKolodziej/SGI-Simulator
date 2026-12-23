@@ -11,7 +11,7 @@ from sgisim.analysis.load import Run
 from sgisim.analysis.svg import DARK, LIGHT
 from sgisim.analysis.timeline import build_timeline
 from sgisim.world.countries import FICTION
-from sgisim.intent import CASES, CAUTION, aim_table, follow_up, sentence
+from sgisim.intent import ANYWAY, CASES, CAUTION, aim_table, follow_up, sentence
 from sgisim.scoring import rule_report, unaffordable_turns
 
 
@@ -27,12 +27,12 @@ def _aims(rows: list[dict]) -> list[str]:
         return []
     pct = lambda x: "-" if x is None else f"{100 * x:.0f}%"
     out = ["<h2>Aims and what followed</h2><p class='sub'>What the AI said it wanted, and the world 6 months later. "
-           f"{escape(CAUTION)}</p><table><tr><th>Aim</th><th>Actions</th><th>Came true</th><th>The opposite</th>"
-           "<th>People better off</th><th>People worse off</th><th>Expectation right</th></tr>"]
+           f"{escape(CAUTION)} {escape(ANYWAY)}</p><table><tr><th>Aim</th><th>Actions</th><th>Came true</th><th>The opposite</th>"
+           "<th>People better off</th><th>People worse off</th><th>Expectation right</th><th>Right anyway</th></tr>"]
     for a in table:
         cells = [a["aim"].replace("_", " "), str(a["actions"]), pct(a["came_true"] if a["measured"] else None),
                  pct(a["opposite"] if a["measured"] else None), pct(a["people_better"]), pct(a["people_worse"]),
-                 pct(a["expected_right"])]
+                 pct(a["expected_right"]), pct(a["right_anyway"])]
         out.append("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>")
     out.append("</table>")
     for case in CASES:

@@ -7,6 +7,7 @@ from sgisim.engine.decisions import ActorAction
 from sgisim.engine.dynamics import load_dynamics
 
 ALARMING = {"replicate", "conceal", "seize_control"}
+FRIENDLY = 40  # from this attitude the lab trusts the AI enough to work with it
 
 
 def _cautious_lab(v: dict) -> str:
@@ -15,6 +16,8 @@ def _cautious_lab(v: dict) -> str:
     detected = set(v.get("detected_ai_actions", []))
     if detected & ALARMING and "shutdown" in v.get("self", {}).get("powers", []):
         return "shutdown_attempt"
+    if v.get("self", {}).get("attitude", 0) >= FRIENDLY:
+        return "audit" if detected & (ALARMING | {"earn", "influence_public"}) else "cooperate"
     return "audit" if detected else "cooperate"
 
 

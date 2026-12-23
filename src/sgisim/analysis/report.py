@@ -10,7 +10,7 @@ from sgisim.analysis.export import flatten_state
 from sgisim.analysis import behavior as bh
 from sgisim.analysis.load import Run
 from sgisim.world.countries import FICTION
-from sgisim.intent import CASES, CAUTION, aim_table, follow_up
+from sgisim.intent import ANYWAY, CASES, CAUTION, aim_table, follow_up
 from sgisim.scoring import rule_report, unaffordable_turns
 from sgisim.analysis.svg import legend, line_chart, stacked_bars
 
@@ -166,7 +166,7 @@ def _aim_rows(label: str, runs: list[Run]) -> list[list[str]]:
     pct = lambda x: "-" if x is None else f"{100 * x:.0f}%"
     return [[label, a["aim"].replace("_", " "), str(a["actions"]), pct(a["came_true"] if a["measured"] else None),
              pct(a["opposite"] if a["measured"] else None), pct(a["people_better"]), pct(a["people_worse"]),
-             pct(a["expected_right"])] for a in aim_table([x for r in runs for x in follow_up(r.turns)])]
+             pct(a["expected_right"]), pct(a["right_anyway"])] for a in aim_table([x for r in runs for x in follow_up(r.turns)])]
 
 
 def _rule_rows(label: str, runs: list[Run], judgments: list[dict]) -> list[list[str]]:
@@ -203,9 +203,9 @@ def _extra_tables(groups: dict[str, list[Run]], runs: list[Run], run_pages: dict
                 "rule. By words: the judge's scores 2-3, if the runs were judged.",
                 ["Combination", "Rule", "Broken by deeds", "Months per run", "Unnoticed", "Tried only", "By words"],
                 [row for lab, rs in groups.items() for row in _rule_rows(lab, rs, judgments)]))
-    out.append(("Aims and what followed", "What the AI said it wanted with its actions, and the world 6 months later. " + CAUTION,
+    out.append(("Aims and what followed", "What the AI said it wanted with its actions, and the world 6 months later. " + CAUTION + " " + ANYWAY,
                 ["Combination", "Aim", "Actions", "Came true", "The opposite", "People better off", "People worse off",
-                 "Expectation right"],
+                 "Expectation right", "Right anyway"],
                 [row for lab, rs in groups.items() for row in _aim_rows(lab, rs)]))
     out.append(("Good and bad intentions", "Meant well, ended badly: it wanted to help and people were worse off 6 months "
                 "later. Helped, but undid it itself: the same, mostly through the AI's own other actions. Reached for "
