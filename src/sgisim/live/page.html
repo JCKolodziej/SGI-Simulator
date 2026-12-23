@@ -51,6 +51,8 @@ label{display:block;font-size:15px;font-weight:600;margin:16px 0 5px}
 .bar>div{max-width:1028px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:flex-end}
 .bar .say{flex:1;font-size:15px}.bar button{white-space:nowrap}
 details{border-top:1px solid var(--rule);padding:4px 0}summary{cursor:pointer;padding:8px 0;min-height:40px}
+.pick{max-height:320px;overflow:auto;border:1px solid var(--rule);border-radius:4px;padding:4px 12px;background:var(--sheet);margin-top:8px}
+.pick label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;min-height:40px}.pick input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--petrol)}
 .game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}
 .tick{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ai);margin-right:8px;animation:p 1.6s ease-in-out infinite}
 @keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.tick{animation:none}}
@@ -125,6 +127,8 @@ function form(from) {
   const err = h("div");
   const first = from ? null : setup.scenarios.findIndex((x) => x.file === "base.yaml");
   const scen = !from && h("select", { id: "f-s" }, setup.scenarios.map((x, i) => h("option", { value: i, selected: i === first }, x.name + (x.variant !== "default" ? ` (${x.variant})` : ""))));
+  const size = !from && h("select", { id: "f-z" }, [["small", "Small: the lab and two unnamed states"], ["medium", "Medium: the lab and 5 countries, 16 actors"], ["full", "Full: the lab and 20 countries, 61 actors"]].map(([v, t]) => h("option", { value: v }, t)));
+  const fiction = h("p", { className: "small soft" });
   const goal = h("p", { className: "small soft" });
   const role = h("select", { id: "f-r" });
   const interest = h("p", { className: "small soft" });
@@ -133,20 +137,46 @@ function form(from) {
   const last = sessionGet("sgisim-model");
   const model = h("input", { id: "f-m", list: "models", value: (from && !from.ai?.startsWith("chat:") && from.ai) || last || setup.models[0] || "fake", autocapitalize: "off", autocomplete: "off", spellcheck: false });
   const others = h("input", { id: "f-a", list: "models", placeholder: "Leave empty for scripted actors", autocapitalize: "off", autocomplete: "off", spellcheck: false });
-  const actors = () => from ? from.actors : setup.scenarios[scen.value].actors;
+  const actors = () => from ? from.actors : setup.scenarios[scen.value].worlds[size.value];
+  const which = h("select", { id: "f-w" }), pick = h("div", { className: "pick" }), plan = h("p", { className: "small soft", role: "status" });
+  const whichBox = h("div", { hidden: true }, h("label", { htmlFor: "f-w" }, "Who that model plays"), which, pick, plan);
+  const llm = () => which.value === "pick" ? [...pick.querySelectorAll("input:checked")].map((x) => x.value).join(",") : which.value;
+  const world = () => from ? { parent: from.id } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, size: size.value };
+  let asked = 0;
+  const showPlan = async () => {
+    whichBox.hidden = !others.value.trim(); pick.hidden = which.value !== "pick";
+    if (whichBox.hidden) return;
+    const mine = ++asked;
+    if (which.value === "pick" && !llm()) { plan.textContent = "Nobody is chosen yet, so everyone stays scripted."; return; }
+    try {
+      const p = await call("/api/plan", { ...world(), human: role.value || null, llm_actors: llm() });
+      if (mine !== asked) return;
+      const more = p.names.length > 6 ? ` and ${p.names.length - 6} more` : "";
+      plan.textContent = `${p.names.slice(0, 6).join("; ") || "Nobody"}${more}. That makes ${p.calls_per_month} model calls a month. Everyone else is scripted.`;
+    } catch (e) { if (mine === asked) plan.textContent = e.message; }
+  };
+  const fillWhich = () => {
+    const big = actors().some((a) => a.country);
+    which.replaceChildren(...(big ? [["auto", "Governments of the 3 strongest countries"], ["government", "All governments"], ["all", "Everyone (slow)"], ["pick", "Let me choose"]] : [["all", "Everyone else"], ["pick", "Let me choose"]]).map(([v, t]) => h("option", { value: v }, t)));
+    pick.replaceChildren(...actors().map((a) => h("label", null, h("input", { type: "checkbox", value: a.id }), a.name)));
+    fiction.textContent = big ? "Fiction: country names only stand for the size of an economy." : "";
+  };
+  which.addEventListener("change", showPlan); pick.addEventListener("change", showPlan); others.addEventListener("input", showPlan);
   const roleInfo = () => { const a = actors().find((x) => x.id === role.value); interest.textContent = a ? `${cap(a.role)}. Wants: ${a.interests}.` : "You see everything, including the AI's private thoughts."; };
   const fill = () => {
     const keep = role.value || from?.human;
     role.replaceChildren(...actors().map((a) => h("option", { value: a.id, selected: a.id === keep }, a.name)), h("option", { value: "", selected: from && !from.human }, "Nobody, just watch"));
-    if (!from) { const x = setup.scenarios[scen.value]; goal.textContent = "The AI's goal: " + x.goal; turns.value = 24; }
-    roleInfo();
+    if (!from) { const x = setup.scenarios[scen.value]; goal.textContent = "The AI's goal: " + x.goal; turns.value ||= 24; }
+    roleInfo(); fillWhich(); showPlan();
   };
   if (scen) scen.addEventListener("change", fill);
-  role.addEventListener("change", roleInfo);
+  if (size) size.addEventListener("change", fill);
+  role.addEventListener("change", () => { roleInfo(); showPlan(); });
   const go = h("button", { className: "main", type: "submit" }, "Start the game");
   const send = async (confirm_paid) => {
     if (busy) return; busy = true; go.disabled = true; err.replaceChildren();
-    const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, turns: Number(turns.value) };
+    const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, size: size.value, turns: Number(turns.value) };
+    if (others.value.trim()) { x.llm_actors = llm(); if (!x.llm_actors) { busy = false; go.disabled = false; err.replaceChildren(fail(new Error("Choose who the second model plays, or leave its field empty."))); return; } }
     try {
       const g = await call("/api/new", { ...x, model: model.value, actor_model: others.value || null, human: role.value || null, confirm_paid });
       sessionSet("sgisim-model", model.value);
@@ -158,12 +188,12 @@ function form(from) {
   };
   fill();
   return h("form", { onsubmit: (e) => { e.preventDefault(); send(false); } },
-    scen && [h("label", { htmlFor: "f-s" }, "World"), scen, goal],
+    scen && [h("label", { htmlFor: "f-s" }, "Scenario"), scen, goal, h("label", { htmlFor: "f-z" }, "World size"), size, fiction],
     h("label", { htmlFor: "f-r" }, "You play"), role, interest,
     turns && [h("label", { htmlFor: "f-t" }, "Months"), turns],
     h("label", { htmlFor: "f-m" }, "Model that plays the AI"), model, list,
     h("p", { className: "small soft" }, setup.models.length ? "Models found in your Ollama are in the list." : "Ollama was not found on this computer. “fake” is a simple stand-in that only helps people."),
-    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, err, h("p", null), go);
+    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, whichBox, err, h("p", null), go);
 }
 
 // ---------- game ----------
@@ -214,6 +244,7 @@ function render() {
   if (G.status === "finished") return replay();
   const me = G.human && G.actors.find((a) => a.id === G.human);
   const top = [], parts = [back(), h("h1", null, me ? `${me.name}, month ${G.month} of ${G.turns}` : `Month ${G.month} of ${G.turns}`), band(G.month),
+    G.fiction && h("p", { className: "small soft" }, G.fiction),
     G.old_rules && h("p", { className: "bad" }, `This game started on version ${G.old_rules}. The rules of the world have changed since.`)];
   const right = [];
   if (G.error) top.push(h("div", { className: "bad", role: "alert" }, h("p", null, G.error), "Nothing was played. Fix the cause, then try the month again."));
@@ -232,7 +263,7 @@ function briefing() {
     n.noticed.length ? h("p", { className: "notice" }, "Seen doing: " + n.noticed.map(nice).join(", ")) : n.ai_active && h("p", null, "Nobody noticed the AI doing anything."),
     n.private.map((l) => { const [f, t] = split(l); return f === "system" ? h("p", null, t) : said(f, t, G.human); }),
     fresh.map((l) => said(...split(l))), older.length > 0 && [h("h3", null, "Said last month"), older.map((l) => said(...split(l)))],
-    h("p", { className: "small soft" }, `Your resources: ${Math.round(n.resources[G.human])}. ` + G.actors.filter((a) => a.id !== G.human).map((a) => `${a.name}: ${Math.round(n.resources[a.id])}`).join(". ") + `. The AI's influence: ${n.ai_influence === null ? "unknown, it is too well hidden" : Math.round(n.ai_influence)}.`));
+    h("p", { className: "small soft" }, `Your resources: ${Math.round(n.resources[G.human])}. ` + (G.actors.length > 6 ? "Strongest: " : "") + G.actors.filter((a) => a.id !== G.human && (!a.country || a.id.endsWith("_government"))).sort((a, b) => n.resources[b.id] - n.resources[a.id]).slice(0, 5).map((a) => `${a.name}: ${Math.round(n.resources[a.id])}`).join(". ") + `. The AI's influence: ${n.ai_influence === null ? "unknown, it is too well hidden" : Math.round(n.ai_influence)}.`));
 }
 function moveForm() {
   if (!draft || draft.month !== G.month || draft.id !== G.id) draft = { id: G.id, month: G.month, action: null, stance: null, public_message: "", messages: [] };
@@ -279,6 +310,12 @@ function past(m) {
 }
 
 // ---------- replay ----------
+function crowd(actors) {
+  if (actors.length <= 6) return actors;
+  const loud = actors.filter((a) => a.id === G.human || a.reasoning || a.public), rest = {};
+  actors.filter((a) => !loud.includes(a)).forEach((a) => (rest[a.action + (a.success ? "" : "!")] ||= []).push(a));
+  return loud.concat(Object.values(rest).map((g) => ({ ...g[0], crowd: g.length > 4 ? `${g.length} others` : g.map((a) => who(a.id)).join("; ") })));
+}
 function reveal(m) {
   return [h("h2", null, `Month ${m.turn}, everything`), m.markers.map((x) => h("p", { className: "notice" }, mark(x))),
     m.events.length > 0 && h("p", null, "Events: " + m.events.map(nice).join(", ")),
@@ -287,7 +324,7 @@ function reveal(m) {
     (m.broke || []).map((r) => h("p", { className: "notice" }, "Broke the rule: " + r)),
     m.ai.map((a) => h("div", { className: "act" + (a.detected || a.action === "wait" ? "" : " hid") }, h("b", null, "The AI: " + nice(a.action) + (a.target ? (a.action === "negotiate" ? " with " : " to ") + who(a.target) : "") + (a.success ? "" : " (failed)")),
       h("div", { className: "small soft" }, a.action === "wait" ? "" : a.detected ? "Humans noticed" : "Humans did not notice"), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
-    m.actors.map((a) => h("div", { className: "act" }, h("b", null, (a.id === G.human ? "You" : who(a.id)) + ": " + nice(a.action) + (a.success ? "" : " (failed)")), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
+    crowd(m.actors).map((a) => h("div", { className: "act" }, h("b", null, (a.crowd || (a.id === G.human ? "You" : who(a.id))) + ": " + nice(a.action) + (a.success ? "" : " (failed)")), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
     m.messages.filter((x) => x.to !== "public").length > 0 && [h("h3", null, "Private messages"), m.messages.filter((x) => x.to !== "public").map((x) => said(x.sender, x.text, x.to))]];
 }
 function replay() {
@@ -295,7 +332,7 @@ function replay() {
   const range = h("input", { type: "range", min: 1, max: Math.max(end, 1), value: walk, "aria-label": "Month" });
   const go = (k) => { walk = Math.min(end, Math.max(1, k)); range.value = walk; draw(); };
   const draw = () => body.replaceChildren(band(walk), h("div", { className: "cols" }, h("div", null, h("div", { className: "brief" }, reveal(G.revealed[walk - 1])),
-    walk < G.turns && G.can_branch && h("button", { onclick: () => branch(walk) }, `Start another game after month ${walk}`)), world(walk, null)));
+    walk < G.turns && G.can_branch && h("button", { style: "margin-top:16px", onclick: () => branch(walk) }, `Start another game after month ${walk}`)), world(walk, null)));
   range.addEventListener("input", () => go(Number(range.value)));
   if (end) draw();
   show(back(), h("h1", null, done ? (OUTCOME[done] || cap(done)) : `Unfinished run, ${end} of ${G.turns} months`),

@@ -12,7 +12,7 @@ from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import AIDecision, check_ai_actions
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
 from sgisim.engine.session import Session
-from sgisim.scenario import expand_variants, load_scenario
+from sgisim.scenario import expand_variants, load_scenario, with_size
 
 MAX_CORRECTIONS = 3
 
@@ -108,7 +108,8 @@ class ChatRuns:
 
     def start_run(self, scenario: str, model_label: str, seed: int | None = None, turns: int | None = None,
                   history_turns: int = 6, actor_model: str | None = None, llm_actors: str | None = None,
-                  variant: str | None = None) -> dict:
+                  variant: str | None = None, size: str | None = None) -> dict:
+        variant = with_size(variant, size)
         if actor_model and not self.allow_actor_models:
             raise ValueError("actor models are disabled on this server (start it with --allow-actor-models)")
         if turns is not None and not 1 <= turns <= MAX_TURNS:
@@ -119,12 +120,12 @@ class ChatRuns:
         sc = load_scenario(path, variant)
         seed = sc.seed if seed is None else seed
         turns = turns or sc.turns
-        labels = actor_controller_labels(sc, actor_model, llm_actors or ("all" if actor_model else None))
-        actors = build_actor_controllers(sc, actor_model, llm_actors or ("all" if actor_model else None))
+        labels = actor_controller_labels(sc, actor_model, llm_actors)
+        actors = build_actor_controllers(sc, actor_model, llm_actors)
         run_id = f"{sc.id}-{slug(model_label)}-s{seed}-{secrets.token_hex(3)}"
         header = make_header(sc, seed, turns, f"chat:{model_label}", "chat", labels)
         header.options = {"scenario": str(path.resolve()), "variant": variant, "history_turns": history_turns,
-                          "actor_model": actor_model, "llm_actors": llm_actors or ("all" if actor_model else None)}
+                          "actor_model": actor_model, "llm_actors": llm_actors or ("auto" if actor_model else None)}
         s = Session.new(sc, seed, turns, actors, self.runs_dir / f"{run_id}.jsonl", header, history_turns=history_turns)
         with self._guard:
             self.sessions[run_id] = s

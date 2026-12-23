@@ -16,11 +16,12 @@ from sgisim.batch.plan import Combo
 from sgisim.batch.runner import MANIFEST, load_manifest
 from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import MAX_MESSAGE_CHARS, ActorAction, make_message
-from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
+from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, select_actors, slug
 from sgisim.engine.session import Session
 from sgisim.runlog import Header, LogWriter, TurnRecord, read_log
 from sgisim.scoring import rule_report
-from sgisim.scenario import Scenario, expand_variants, load_scenario
+from sgisim.scenario import Scenario, expand_variants, load_scenario, with_size
+from sgisim.world.countries import FICTION, sizes
 
 MAX_TURNS = 1200
 MAX_MESSAGES = 10
@@ -39,6 +40,7 @@ class HumanController:
 
     def __init__(self, game: "LiveGame"):
         self.game = game
+        self.parallel = True  # in big worlds the others can think while the person does
         self.last_usage: dict = {}
 
     def decide(self, view: dict) -> ActorAction:
@@ -142,10 +144,10 @@ class LiveGame:
 
     # --- the player's choice ---------------------------------------------------------------------
     def options(self) -> list[dict]:
-        me = self.view["self"]
+        me, role = self.view["self"], {a["name"] for a in self.view["actions"]}
         out = []
         for a in load_catalog().actor.values():
-            if a.name == "send_message" or (a.requires_power and a.requires_power not in me["powers"]):
+            if a.name not in role or a.name == "send_message" or (a.requires_power and a.requires_power not in me["powers"]):
                 continue  # messages go along with any action
             blocked = None
             if a.name == "copy_ai" and me["cooldown"] > 0:
@@ -204,6 +206,11 @@ class LiveGame:
         return out
 
 
+def _actors(sc: Scenario) -> list[dict]:
+    return [{"id": a.id, "name": a.name, "role": a.role, "interests": a.interests, "country": a.country,
+             "group": a.group} for a in sc.actors]
+
+
 def _text(text, what: str, required: bool = True) -> str:
     if not isinstance(text, str) or (required and not text.strip()):
         raise ValueError(f"{what} needs some text")
@@ -220,9 +227,11 @@ def describe(sc: Scenario | None, header: Header, human: str | None) -> dict:
     ids = list(header.actor_controllers)
     specs = {a.id: a for a in sc.actors} if sc else {}
     actors = [{"id": i, "name": specs[i].name if i in specs else i, "role": specs[i].role if i in specs else "",
-               "interests": specs[i].interests if i in specs else ""} for i in ids]
+               "interests": specs[i].interests if i in specs else "",
+               "country": specs[i].country if i in specs else None} for i in ids]
     return {"human": human, "actors": actors, "scenario": sc.name if sc else header.scenario_id,
             "goal": sc.goal if sc else "", "rules": list(sc.rules) if sc else [],
+            "fiction": FICTION if header.world else None,
             "parent": header.options.get("parent"),
             "old_rules": header.sgisim_version if header.sgisim_version != __version__ else None}
 
@@ -240,11 +249,22 @@ class LiveGames:
         scenarios = []
         for p in sorted(self.scenarios_dir.glob("*.yaml")):
             for variant, sc in expand_variants(p):
+                worlds = {z: _actors(load_scenario(p, with_size(variant, z))) for z in sizes()}
                 scenarios.append({"file": p.name, "variant": variant, "name": sc.name, "goal": sc.goal, "turns": sc.turns,
-                                  "actors": [{"id": a.id, "name": a.name, "role": a.role, "interests": a.interests}
-                                             for a in sc.actors]})
+                                  "worlds": worlds})
         return {"version": __version__, "scenarios": scenarios, "models": ollama_models(), "saved": self.saved(),
                 "allow_paid": self.allow_paid}
+
+    def plan(self, human: str | None = None, scenario: str | None = None, variant: str | None = None,
+             size: str | None = None, parent: str | None = None, llm_actors: str | None = None) -> dict:
+        """Who a model would play, before the game starts."""
+        if parent is not None:
+            log = self._log(parent)
+            sc = load_scenario(*self._scenario_of(read_log(log)[0], log))
+        else:
+            sc = load_scenario(self._scenario_file(scenario), with_size(variant, size))
+        chosen = select_actors(sc, llm_actors) - {human}
+        return {"names": [a.name for a in sc.actors if a.id in chosen], "calls_per_month": 1 + len(chosen)}
 
     def saved(self) -> list[dict]:
         files = sorted(self.runs_dir.rglob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -278,7 +298,8 @@ class LiveGames:
     # --- start --------------------------------------------------------------------------------------
     def new(self, model: str, human: str | None = None, scenario: str | None = None, variant: str | None = None,
             seed: int | None = None, turns: int | None = None, actor_model: str | None = None,
-            parent: str | None = None, month: int | None = None, confirm_paid: bool = False) -> dict:
+            parent: str | None = None, month: int | None = None, confirm_paid: bool = False,
+            size: str | None = None, llm_actors: str | None = None) -> dict:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("choose a model for the AI")
         model, actor_model = model.strip(), (actor_model or "").strip() or None
@@ -293,7 +314,7 @@ class LiveGames:
             records, seed, turns = all_records[:month], old.seed, old.turns
             options["parent"] = {"run": parent, "month": month, "version": old.sgisim_version}
         else:
-            file = self._scenario_file(scenario)
+            file, variant = self._scenario_file(scenario), with_size(variant, size)
         sc = load_scenario(file, variant)
         seed = sc.seed if seed is None else seed
         turns = sc.turns if turns is None else turns
@@ -302,13 +323,16 @@ class LiveGames:
         ids = [a.id for a in sc.actors]
         if human is not None and human not in ids:
             raise ValueError(f"you can play one of: {', '.join(ids)}")
-        others = [i for i in ids if i != human]
+        chosen = select_actors(sc, llm_actors) - {human} if actor_model else set()
+        others = [i for i in ids if i in chosen]
+        actor_model = actor_model if others else None
         self._check_paid(file, variant, model, actor_model, others, turns - len(records), confirm_paid)
         labels = actor_controller_labels(sc, actor_model, ",".join(others) if actor_model else None)
         if human:
             labels[human] = "human"
         header = make_header(sc, seed, turns, model, "live", labels)
-        header.options = {"scenario": file.name, "variant": variant, "actor_model": actor_model, "human": human, **options}
+        header.options = {"scenario": file.name, "variant": variant, "actor_model": actor_model, "human": human,
+                          "llm_actors": ",".join(others) or None, **options}
         name = f"{slug(sc.id)}-{slug(human or 'watch')}-s{seed}-{secrets.token_hex(3)}"
         path = self.runs_dir / "live" / f"{name}.jsonl"
         writer = LogWriter(path)
@@ -361,6 +385,8 @@ class LiveGames:
         sc = load_scenario(files[0], variant)
         if (sc.id, sc.version) != (h.scenario_id, h.scenario_version):
             raise ValueError(f"the scenario file no longer matches this run ({h.scenario_id} v{h.scenario_version})")
+        if h.actor_controllers and set(h.actor_controllers) != {a.id for a in sc.actors}:
+            raise ValueError("the scenario file has other actors than this run")
         return files[0], variant
 
     # --- open games -----------------------------------------------------------------------------------
@@ -376,7 +402,7 @@ class LiveGames:
             o = header.options
             human = o.get("human")
             sc = load_scenario(self._scenario_file(o.get("scenario")), o.get("variant"))
-            others = ",".join(a.id for a in sc.actors if a.id != human)
+            others = o.get("llm_actors") or ",".join(a.id for a in sc.actors if a.id != human)
             ctrls = build_actor_controllers(sc, o.get("actor_model"), others if o.get("actor_model") else None,
                                             completion=self.completion)
             model = header.ai_controller

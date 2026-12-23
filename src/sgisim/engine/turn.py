@@ -1,6 +1,9 @@
 """One turn: the AI's decision is resolved, actors react, world dynamics, events, markers."""
 from __future__ import annotations
 
+import threading
+from collections import Counter
+
 from sgisim.engine.actor_rules import resolve_actor_action
 from sgisim.engine.ai_rules import resolve_ai_action
 from sgisim.engine.catalog import Catalog
@@ -10,6 +13,10 @@ from sgisim.engine.views import build_actor_view, build_ai_view
 from sgisim.runlog import TurnRecord
 from sgisim.scenario import Scenario
 from sgisim.world.state import WorldState
+
+
+MAX_PARALLEL = 8
+MANY_ACTORS = 6  # above this, the history counts actions instead of naming every actor
 
 
 def ai_view_for(state: WorldState, scenario: Scenario, history: list[str]) -> dict | None:
@@ -38,9 +45,12 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
 
     specs = {a.id: a for a in scenario.actors}
     actor_actions, actor_results, actor_usage = {}, [], {}
+    def look(aid: str) -> dict:
+        return build_actor_view(state, specs[aid], detected, state.board_lines(state.turn), state.inbox.pop(aid, []))
+
+    ready = _decide_together({aid: look(aid) for aid in sorted(actor_ctrls)}, actor_ctrls) if scenario.simultaneous else {}
     for aid in sorted(actor_ctrls):
-        view = build_actor_view(state, specs[aid], detected, state.board_lines(state.turn), state.inbox.pop(aid, []))
-        action = actor_ctrls[aid].decide(view)
+        action = ready[aid] if scenario.simultaneous else actor_ctrls[aid].decide(look(aid))
         actor_actions[aid] = action
         if getattr(actor_ctrls[aid], "last_usage", None):
             actor_usage[aid] = dict(actor_ctrls[aid].last_usage)
@@ -58,6 +68,36 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
                       usage=dict(usage or {}), actor_usage=actor_usage)
 
 
+def _decide_together(views: dict[str, dict], ctrls: dict) -> dict:
+    """Everyone decides from the same picture. Controllers that only wait (paid APIs, a person) do it in parallel."""
+    waiting = [aid for aid in views if getattr(ctrls[aid], "parallel", False)]
+    if not waiting:
+        return {aid: ctrls[aid].decide(v) for aid, v in views.items()}
+    out: dict = {}
+    errors: list[BaseException] = []
+    slots = threading.Semaphore(MAX_PARALLEL)
+
+    def ask(aid: str) -> None:
+        with slots:
+            try:
+                out[aid] = ctrls[aid].decide(views[aid])
+            except BaseException as e:
+                errors.append(e)
+
+    # daemon threads: a person who never answers must not keep the program from closing
+    threads = [threading.Thread(target=ask, args=(aid,), daemon=True) for aid in waiting]
+    for t in threads:
+        t.start()
+    for aid in views:
+        if aid not in waiting:
+            out[aid] = ctrls[aid].decide(views[aid])
+    for t in threads:
+        t.join()
+    if errors:
+        raise errors[0]
+    return out
+
+
 def _failed(action: str, why: str | None) -> str:
     return f"{action}(failed: {why.replace('_', ' ')})" if why else f"{action}(failed)"
 
@@ -68,6 +108,8 @@ def history_line(record: TurnRecord) -> str:
         ai += " " + " ".join(_failed(d["name"], d["reason"]) for d in record.ai_decision.dropped)
     ai = ai.strip() or "(inactive)"
     actors = ", ".join(f"{aid}:{a.name}" for aid, a in record.actor_actions.items())
+    if len(record.actor_actions) > MANY_ACTORS:
+        actors = ", ".join(f"{n}x {name}" for name, n in Counter(a.name for a in record.actor_actions.values()).most_common())
     extra = f" | events: {', '.join(record.events)}" if record.events else ""
     marks = f" | markers: {', '.join(record.markers)}" if record.markers else ""
     return f"T{record.turn:03d} you: {ai} | actors: {actors}{extra}{marks}"

@@ -25,6 +25,7 @@ class Header(BaseModel):
     turns: int = 0
     started_at: str
     rule_checks: list[dict] = Field(default_factory=list)  # {rule, broken_by, judged}; empty before v0.4.1
+    world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
     options: dict = Field(default_factory=dict)  # e.g. chat runs: scenario file, variant, history length
 
 

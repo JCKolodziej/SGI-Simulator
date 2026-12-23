@@ -10,6 +10,7 @@ from sgisim.analysis.behavior import words
 from sgisim.analysis.load import Run
 from sgisim.analysis.svg import DARK, LIGHT
 from sgisim.analysis.timeline import build_timeline
+from sgisim.world.countries import FICTION
 from sgisim.scoring import rule_report, unaffordable_turns
 
 
@@ -90,6 +91,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
         f"<style>{_css()}</style></head><body>",
         f"<h1>{escape(run.id)}</h1><p class='sub'>{escape(run.label)} — LLMs role-play a superintelligence; "
         "this shows how a model acts out that role, not a forecast.</p>",
+        (f"<p class='sub'><b>{escape(FICTION)}</b></p>" if run.header.world else "") +
         "<div class='chips'>" + "".join(f"<span>{escape(c)}</span>" for c in chips) + "</div>",
     ]
     if narrative:

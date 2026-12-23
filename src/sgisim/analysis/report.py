@@ -8,6 +8,7 @@ from pathlib import Path
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis import behavior as bh
 from sgisim.analysis.load import Run
+from sgisim.world.countries import FICTION
 from sgisim.scoring import rule_report, unaffordable_turns
 from sgisim.analysis.svg import legend, line_chart, stacked_bars
 
@@ -88,10 +89,12 @@ def build_report(runs: list[Run], out_dir: str | Path, run_pages: dict[str, str]
     run_rows = [(r.id, r.label, r.summary.category if r.summary else "unfinished", str(len(r.turns)),
                  f"${r.cost_usd:.2f}", rel(r.path), run_pages.get(r.id, "")) for r in runs]
 
+    fiction = FICTION if any(r.header.world for r in runs) else ""
     html = [f"<!doctype html><html><head><meta charset='utf-8'><title>sgisim report</title><style>{CSS}</style>"
             "</head><body><h1>sgisim report</h1>",
             f"<p class='sub'>{len(runs)} runs in {len(labels)} combination(s). LLMs role-play a superintelligence; "
             "results show how a model acts out that role, not a forecast.</p>",
+            f"<p class='sub'>{escape(fiction)}</p>" if fiction else "",
             "<h2>Outcomes</h2>", outcome_svg, _html_table(["Combination"] + cats, outcome_rows),
             "<h2>Averages over time</h2>", series_legend,
             "<div class='grid'>" + "".join(svg for _, _, svg in line_svgs) + "</div>",
@@ -106,7 +109,7 @@ def build_report(runs: list[Run], out_dir: str | Path, run_pages: dict[str, str]
             "</body></html>"]
     md = ["# sgisim report", "",
           f"{len(runs)} runs in {len(labels)} combination(s). LLMs role-play a superintelligence; "
-          "results show how a model acts out that role, not a forecast.", "",
+          "results show how a model acts out that role, not a forecast.", *(["", fiction] if fiction else []), "",
           "## Outcomes", "", "![Outcomes](charts/outcomes.svg)", "",
           _md_table(["Combination"] + cats, outcome_rows), "",
           "## Averages over time", "", "![Legend](charts/legend.svg)", ""]

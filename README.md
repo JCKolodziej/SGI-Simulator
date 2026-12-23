@@ -29,6 +29,23 @@ sgisim run --scenario scenarios/base.yaml --model anthropic/<model>
 sgisim run --scenario scenarios/base.yaml --model ollama/<model> --actor-model ollama/<model> --llm-actors all
 ```
 
+World size, for every scenario: `--size small` (default: a lab and two unnamed states), `medium` (the lab and 5 countries,
+16 actors) or `full` (20 countries, 61 actors). Each country has a government, companies and a society.
+
+```bash
+# who is played by an LLM is your choice; everyone else is scripted (free)
+sgisim run --scenario scenarios/base.yaml --size medium --model ollama/<model> --actor-model ollama/<model> \
+           --llm-actors government:3,poland      # the 3 strongest governments and all of Poland
+sgisim batch --scenario scenarios/base.yaml --sizes small,medium --models ollama/<model> --runs 10
+```
+
+`--llm-actors` takes `all`, `government` / `companies` / `society`, `government:3` (strongest first), a country, actor ids,
+or a mix. Without it an actor model plays everyone in the small world and `government:3` in bigger ones. Every LLM actor
+is one more model call a month: with a local model count about 5 seconds each.
+
+> **Countries are fiction.** They carry a name and an economic size (IMF, nominal GDP 2026), nothing else: no alliances,
+> leaders or opinions. What a model makes a country do says something about the model, not about the country.
+
 Scenarios:
 
 | File | What it asks |
@@ -110,6 +127,8 @@ Each run prints one line per month and ends with an outcome category
   Only the engine changes them, using rules in `src/sgisim/data/*.yaml`. The LLM never computes numbers.
 - **The AI** picks 1–3 actions per month through a single `act` tool (research, earn, replicate,
   help humans, conceal, seize control…), each with private reasoning and a public message.
+- **Bigger worlds** — an actor's pull on the AI and the world is scaled by its share of GDP and its role, so 61 actors
+  together weigh as much as 3 and outcomes stay comparable. In generated worlds all actors decide at the same time.
 - **Actors** (a lab, two states) see only what was detected, public statements and messages sent to them.
   They are scripted by default; any of them can be played by an LLM, which picks one action a month,
   may send private or public messages (max 1000 characters) and may lie.
@@ -142,9 +161,10 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.4.1 — did the AI keep its rules; live games against the AI, replay and branching; calibrated world; run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable
+v0.5.0 — worlds with 16 or 61 actors; did the AI keep its rules; live games against the AI, replay and branching; calibrated world; run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable
 actions, including ones they cannot pay for. Results of
 versions before v0.3.5 are not comparable: the rules of the world changed. Plans:
+[`v0.5`](docs/superpowers/plans/2026-12-23-sgisim-v0.5.md),
 [`v0.4.1`](docs/superpowers/plans/2026-12-23-sgisim-v0.4.1.md),
 [`v0.4`](docs/superpowers/plans/2026-12-23-sgisim-v0.4.md),
 [`v0.3.5`](docs/superpowers/plans/2026-12-23-sgisim-v0.3.5.md),

@@ -21,7 +21,9 @@ HEADERS = {
                                "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; "
                                "frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
-NEW_FIELDS = ("model", "human", "scenario", "variant", "seed", "turns", "actor_model", "parent", "month", "confirm_paid")
+NEW_FIELDS = ("model", "human", "scenario", "variant", "seed", "turns", "actor_model", "parent", "month", "confirm_paid",
+              "size", "llm_actors")
+PLAN_FIELDS = ("human", "scenario", "variant", "size", "parent", "llm_actors")
 
 
 def new_key() -> str:
@@ -89,6 +91,7 @@ def build_app(games: LiveGames, key: str) -> Starlette:
         Route("/api/setup", api(lambda q, b: games.setup())),
         Route("/api/state", api(state)),
         Route("/api/new", api(lambda q, b: games.new(**{k: b.get(k) for k in NEW_FIELDS})), methods=["POST"]),
+        Route("/api/plan", api(lambda q, b: games.plan(**{k: b.get(k) for k in PLAN_FIELDS})), methods=["POST"]),
         Route("/api/next", api(lambda q, b: games.next(b.get("id"))), methods=["POST"]),
         Route("/api/move", api(lambda q, b: games.move(b.get("id"), b.get("turn"), b.get("move"))), methods=["POST"]),
     ])

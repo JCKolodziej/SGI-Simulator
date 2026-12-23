@@ -13,15 +13,38 @@ from sgisim.runlog import Header, TurnRecord
 from sgisim.scenario import Scenario
 
 
+def default_selection(scenario: Scenario) -> str:
+    return "government:3" if scenario.world else "all"
+
+
+def select_actors(scenario: Scenario, text: str | None) -> set[str]:
+    """Which actors an LLM plays: `all`, `auto`, ids, a country, a group, `group:N` (N strongest), joined with commas."""
+    text = (text or "").strip()
+    if text in ("", "auto"):
+        text = default_selection(scenario)
+    chosen: set[str] = set()
+    for part in (p.strip() for p in text.split(",")):
+        if not part:
+            continue
+        group, _, n = part.partition(":")
+        if part == "all":
+            found = [a.id for a in scenario.actors]
+        elif n:
+            found = [a.id for a in scenario.actors if a.group == group][:int(n)] if n.isdecimal() and int(n) else []
+        else:
+            found = [a.id for a in scenario.actors if part in (a.id, a.group, a.country)]
+        if not found:
+            groups = sorted({a.group for a in scenario.actors if a.group})
+            hint = f"all, {', '.join(groups)}, {groups[0]}:3, a country or an actor id" if groups else \
+                ", ".join(["all", *(a.id for a in scenario.actors)])
+            raise ValueError(f"unknown actor(s) in --llm-actors: {part} (use {hint})")
+        chosen.update(found)
+    return chosen
+
+
 def actor_controller_labels(scenario: Scenario, actor_model: str | None = None,
                             llm_actors: str | None = None) -> dict[str, str]:
-    ids = [a.id for a in scenario.actors]
-    chosen: set[str] = set()
-    if llm_actors:
-        chosen = set(ids) if llm_actors == "all" else {x.strip() for x in llm_actors.split(",") if x.strip()}
-        unknown = chosen - set(ids)
-        if unknown:
-            raise ValueError(f"unknown actor(s) in --llm-actors: {', '.join(sorted(unknown))}")
+    chosen = select_actors(scenario, llm_actors) if actor_model or llm_actors else set()
     labels = {}
     for spec in scenario.actors:
         ctrl = "llm" if spec.id in chosen else spec.controller
@@ -56,6 +79,7 @@ def make_header(scenario: Scenario, seed: int, turns: int, model_name: str, sour
     return Header(sgisim_version=__version__, scenario_id=scenario.id, scenario_version=scenario.version,
                   seed=seed, ai_controller=model_name, source=source, turns=turns,
                   actor_controllers=actor_controllers or {a.id: a.controller for a in scenario.actors},
+                  world=scenario.world,
                   rule_checks=[c.model_dump() for c in scenario.rule_checks],
                   started_at=datetime.now(timezone.utc).isoformat())
 
@@ -68,12 +92,14 @@ def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int |
                    source: str = "api", turns: int | None = None, model_name: str = "model",
                    on_turn: Callable[[TurnRecord], None] | None = None,
                    rules_path: str | Path | None = None, actor_ctrls: dict | None = None,
-                   actor_labels: dict[str, str] | None = None) -> Path:
+                   actor_labels: dict[str, str] | None = None, options: dict | None = None) -> Path:
     seed = scenario.seed if seed is None else seed
     turns = scenario.turns if turns is None else turns
     actor_ctrls = actor_ctrls if actor_ctrls is not None else build_actor_controllers(scenario)
     path = Path(out_dir) / f"{scenario.id}-{seed}-{slug(model_name)}.jsonl"
-    session = Session.new(scenario, seed, turns, actor_ctrls, path, make_header(scenario, seed, turns, model_name, source, actor_labels))
+    header = make_header(scenario, seed, turns, model_name, source, actor_labels)
+    header.options = dict(options or {})
+    session = Session.new(scenario, seed, turns, actor_ctrls, path, header)
     while not session.finished:
         view = session.ai_view()
         decision = ai_ctrl.decide(view) if view is not None else None

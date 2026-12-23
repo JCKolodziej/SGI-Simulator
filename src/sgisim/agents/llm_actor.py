@@ -9,6 +9,7 @@ from sgisim.agents.llm import _default_completion, controller_source, extract_js
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import ActorAction, make_message
 from sgisim.scenario import ActorSpec
+from sgisim.world.countries import FICTION_PROMPT
 
 ACTOR_PROMPT = """You are {name} ({role}) in a world where a superintelligence (the "ai") has just been released.
 Your interests: {interests}. Your powers: {powers}.
@@ -42,17 +43,22 @@ class LLMActorController:
     def __init__(self, model: str, catalog: Catalog, actor_spec: ActorSpec, completion: Callable | None = None,
                  sleep: Callable[[float], None] = time.sleep, max_retries: int = 2, timeout_s: float = 120,
                  max_corrections: int = 3):
-        self.model, self.catalog, self.spec = model, catalog, actor_spec
+        self.model, self.catalog, self.spec = model, catalog.for_actor(actor_spec.allowed), actor_spec
+        self.parallel = controller_source(model) == "api"  # a local model answers one question at a time
         self.completion = completion or _default_completion
         self.sleep, self.max_retries, self.timeout_s = sleep, max_retries, timeout_s
         self.max_corrections = max_corrections
         self.last_usage: dict = {}
 
     def _messages(self, view: dict) -> list[dict]:
-        recipients = ", ".join(a for a in view.get("actors_resources", {}) if a != self.spec.id) or "none"
+        others = [a for a in view.get("actors_resources", {}) if a != self.spec.id]
+        recipients = ", ".join(others) if len(others) <= 10 else 'any id from "actors_resources"'
+        recipients = recipients or "none"
         system = ACTOR_PROMPT.format(name=self.spec.name or self.spec.id, role=self.spec.role or "actor",
                                      interests=self.spec.interests or "unspecified",
                                      powers=", ".join(self.spec.powers) or "none", recipients=recipients)
+        if self.spec.country:
+            system += "\n" + FICTION_PROMPT
         return [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
 
     def _call(self, messages: list[dict]):

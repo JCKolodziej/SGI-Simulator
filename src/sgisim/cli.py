@@ -10,7 +10,8 @@ from sgisim.agents.llm import LLMAIController, controller_source
 from sgisim.engine.catalog import load_catalog
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, run_simulation
 from sgisim.runlog import TurnRecord, read_log
-from sgisim.scenario import load_scenario
+from sgisim.batch.cost import local_time
+from sgisim.scenario import load_scenario, with_size
 
 app = typer.Typer(help="SGI Simulator: LLMs role-play an unsupervised superintelligence.", no_args_is_help=True)
 
@@ -45,14 +46,17 @@ def run(
     out: Path = typer.Option(Path("runs"), help="Folder for the run log."),
     rules: Path | None = typer.Option(None, help="Outcome rules YAML (default: built-in)."),
     actor_model: str | None = typer.Option(None, help="Model for actors played by an LLM ('fake' for a free stand-in)."),
-    llm_actors: str | None = typer.Option(None, help="'all' or comma-separated actor ids to play with --actor-model."),
+    llm_actors: str | None = typer.Option(None, help="Who --actor-model plays: all, government, government:3 (strongest), "
+                                          "a country, actor ids; join with commas. Default: all in the small world, "
+                                          "government:3 in bigger ones."),
+    size: str | None = typer.Option(None, help="World size: small (default), medium (5 countries) or full (20)."),
 ) -> None:
     """Run one simulation and print each turn."""
     if not scenario.exists():
         typer.echo(f"Scenario not found: {scenario}", err=True)
         raise typer.Exit(code=2)
-    sc = load_scenario(scenario)
     try:
+        sc = load_scenario(scenario, with_size(None, size))
         labels = actor_controller_labels(sc, actor_model, llm_actors)
         actor_ctrls = build_actor_controllers(sc, actor_model, llm_actors)
     except ValueError as e:
@@ -62,9 +66,15 @@ def run(
         ctrl = FakeAIController()
     else:
         ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors})
+    n_llm = [m for m in [model, *(c[4:] for c in labels.values() if c.startswith("llm:"))]
+             if controller_source(m) == "local"]
+    if n_llm:
+        calls = len(n_llm) * (turns or sc.turns)
+        typer.echo(f"{len(sc.actors)} actors, {calls} local model calls, {local_time(calls)} (depends on your computer)")
     path = run_simulation(sc, ctrl, out, seed=seed, turns=turns, source=controller_source(model),
                           model_name=model, rules_path=rules, on_turn=lambda r: typer.echo(turn_line(r)),
-                          actor_ctrls=actor_ctrls, actor_labels=labels)
+                          actor_ctrls=actor_ctrls, actor_labels=labels,
+                          options={"scenario": scenario.name, "variant": with_size(None, size)})
     _, _, summary = read_log(path)
     m = summary.metrics
     typer.echo("")
@@ -86,8 +96,9 @@ def batch(
     scenario: str | None = typer.Option(None, help="Scenario file(s), comma-separated."),
     models: str | None = typer.Option(None, help="AI models, comma-separated."),
     actor_models: str | None = typer.Option(None, help="Actor models, comma-separated (LLM actors)."),
-    llm_actors: str | None = typer.Option(None, help="Which actors the actor model plays: 'all' (default) or ids."),
+    llm_actors: str | None = typer.Option(None, help="Who the actor model plays, as in `sgisim run`."),
     variants: str | None = typer.Option(None, help="Scenario variants to run, comma-separated (default: all)."),
+    sizes: str | None = typer.Option(None, help="World sizes to compare, comma-separated: small,medium,full."),
     experiment: Path | None = typer.Option(None, help="Experiment YAML listing exact combinations."),
     runs: int = typer.Option(10, help="Runs per combination."),
     turns: int | None = typer.Option(None, help="Turns per run (default: scenario turns)."),
@@ -118,7 +129,7 @@ def batch(
             if not scenario or not models:
                 raise ValueError("pass --scenario and --models, or --experiment, or --resume")
             combos = matrix(split(scenario), split(models), split(actor_models) or None, split(variants) or None,
-                            llm_actors)
+                            llm_actors, split(sizes) or None)
         est = estimate(combos, runs, turns)
     except (ValueError, FileNotFoundError) as e:
         typer.echo(f"Error: {e}", err=True)
@@ -128,6 +139,8 @@ def batch(
     typer.echo(f"{len(combos)} combination(s) x {runs} run(s) = {total_runs} runs, {est.calls} model calls, parallel {par}")
     typer.echo(f"Estimated cost: ${est.usd:.2f}" + (f" (unknown price: {', '.join(est.unknown_price)})"
                                                      if est.unknown_price else ""))
+    if est.local_calls:
+        typer.echo(f"Local calls: {est.local_calls}, {local_time(est.local_calls)} (depends on your computer)")
     if est.paid and not yes:
         typer.confirm("Start the batch?", abort=True)
     try:

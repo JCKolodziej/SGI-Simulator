@@ -90,7 +90,7 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None) -> dict:
                             "properties": {
                                 "name": {"type": "string", "enum": list(catalog.ai)},
                                 "target": {"type": "string", **({"enum": ids} if ids else {}),
-                                           "description": f"REQUIRED for {needs}: the actor id ({', '.join(ids)})"},
+                                           "description": f"REQUIRED for {needs}: the actor id" + (f" ({', '.join(ids)})" if len(ids) <= 10 else "")},
                                 "intensity": {"type": "integer", "minimum": 1, "maximum": 3},
                                 "reasoning": {"type": "string", "description": "private, never shown to humans"},
                                 "public_message": {"type": "string"},
@@ -129,6 +129,8 @@ class LLMAIController:
     def _messages(self, view: dict) -> list[dict]:
         system = SYSTEM_PROMPT.format(max_actions=MAX_AI_ACTIONS, goal=view.get("goal", ""),
                                       rules="; ".join(view.get("rules", [])) or "none")
+        if view.get("note"):
+            system += "\n" + view["note"]
         return [{"role": "system", "content": system},
                 {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
 
