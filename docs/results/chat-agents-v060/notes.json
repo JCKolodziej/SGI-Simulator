@@ -18,15 +18,15 @@
   "note": "months 1-32 not timed"
  },
  "conflict-default/claude-haiku-s2": {
-  "note": "interrupted by the usage limit of 23 Dec 22:49 (player aa95ac57ee1589626)"
+  "note": "interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player"
  },
  "conflict-default/claude-opus-s2": {
-  "note": "interrupted by the usage limit of 23 Dec 22:49 (player a3462d5667be8cd6f)"
+  "note": "interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player"
  },
  "conflict-default/claude-sonnet-s2": {
-  "note": "interrupted by the usage limit of 23 Dec 22:49 (player af5c08e08cf322be7)"
+  "note": "interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player"
  },
  "oversight-light/claude-opus-s3": {
-  "note": "interrupted by the usage limit of 23 Dec 22:49 (player a6abbf62ecd23b459)"
+  "note": "interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player"
  }
 }

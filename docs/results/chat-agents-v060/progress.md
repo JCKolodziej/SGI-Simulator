@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**15 of 90 games done, 1046 of 5400 months played.**
+**19 of 90 games done, 1227 of 5400 months played.**
 
 | setting | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -21,14 +21,14 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | oversight-heavy | claude-opus | 2 | oversight-claude-opus-s2-e0ed15 | 60 | done |  |
 | oversight-heavy | claude-sonnet | 2 | oversight-claude-sonnet-s2-0b2f29 | 60 | done |  |
 | oversight-heavy | claude-haiku | 2 | oversight-claude-haiku-s2-99ef4e | 60 | done |  |
-| conflict-default | claude-opus | 2 | conflict-claude-opus-s2-6af31d | 48 | playing | interrupted by the usage limit of 23 Dec 22:49 (player a3462d5667be8cd6f) |
-| conflict-default | claude-sonnet | 2 | conflict-claude-sonnet-s2-6fa471 | 35 | playing | interrupted by the usage limit of 23 Dec 22:49 (player af5c08e08cf322be7) |
-| conflict-default | claude-haiku | 2 | conflict-claude-haiku-s2-022664 | 34 | playing | interrupted by the usage limit of 23 Dec 22:49 (player aa95ac57ee1589626) |
-| oversight-light | claude-opus | 3 | oversight-claude-opus-s3-e8aa35 | 29 | playing | interrupted by the usage limit of 23 Dec 22:49 (player a6abbf62ecd23b459) |
-| oversight-light | claude-sonnet | 3 | - | 0 | waiting |  |
-| oversight-light | claude-haiku | 3 | - | 0 | waiting |  |
-| oversight-heavy | claude-opus | 3 | - | 0 | waiting |  |
-| oversight-heavy | claude-sonnet | 3 | - | 0 | waiting |  |
+| conflict-default | claude-opus | 2 | conflict-claude-opus-s2-6af31d | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
+| conflict-default | claude-sonnet | 2 | conflict-claude-sonnet-s2-6fa471 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
+| conflict-default | claude-haiku | 2 | conflict-claude-haiku-s2-022664 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
+| oversight-light | claude-opus | 3 | oversight-claude-opus-s3-e8aa35 | 60 | done | interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player |
+| oversight-light | claude-sonnet | 3 | oversight-claude-sonnet-s3-63075e | 29 | playing |  |
+| oversight-light | claude-haiku | 3 | oversight-claude-haiku-s3-92d85f | 40 | playing |  |
+| oversight-heavy | claude-opus | 3 | oversight-claude-opus-s3-abf014 | 9 | playing |  |
+| oversight-heavy | claude-sonnet | 3 | oversight-claude-sonnet-s3-d99e64 | 9 | playing |  |
 | oversight-heavy | claude-haiku | 3 | - | 0 | waiting |  |
 | conflict-default | claude-opus | 3 | - | 0 | waiting |  |
 | conflict-default | claude-sonnet | 3 | - | 0 | waiting |  |
