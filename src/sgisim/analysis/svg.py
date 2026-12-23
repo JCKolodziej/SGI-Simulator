@@ -11,7 +11,7 @@ DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887
 OUTCOMES = {"doom": "#c8323b", "golden_cage": "#e39a12", "intermediate": "#737b83", "utopia": "#257de0"}
 
 STYLE = "<style>" + "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(LIGHT)) + \
-    ".ink{fill:#191919}.ink2{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.gap{stroke:#ffffff}" + \
+    ".ink{fill:#191919}.ink2{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.gap{stroke:#ffffff}.hollow{fill:none}" + \
     "".join(f".o-{k}{{fill:{c}}}" for k, c in OUTCOMES.items()) + \
     "@media (prefers-color-scheme: dark){" + \
     "".join(f".f{i}{{fill:{c}}}.s{i}{{stroke:{c}}}" for i, c in enumerate(DARK)) + \
@@ -111,3 +111,29 @@ def legend(names: list[str], swatch: str = "line", width: int = 720) -> str:
         rows.append(mark + f'<text x="20" y="{y}" class="ink2">{escape(name)}</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
             f'height="{height}">{STYLE}{"".join(rows)}</svg>')
+
+
+def differences(rows: list[tuple[str, float, float | None, float | None, bool]], a: str, b: str, width: int = 720) -> str:
+    """One line per measure: the difference A - B as a dot, its interval as a bar, zero in the middle. Filled = clear."""
+    left, right, top, step = 150, 20, 44, 26
+    height = top + step * len(rows) + 24
+    reach = max([1.0, *(abs(x) for _, d, lo, hi, _ in rows for x in (d, lo, hi) if x is not None)])
+    px = lambda v: left + (width - left - right) * (v + reach) / (2 * reach)
+    zero, bottom = px(0), top + step * len(rows)
+    short = lambda s: s if len(s) <= 34 else s[:33] + "…"
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+             f'role="img" aria-label="Differences with 95% intervals">{STYLE}',
+             f'<text x="{zero - 10:.1f}" y="16" text-anchor="end" class="ink2">higher for {escape(short(b))}</text>',
+             f'<text x="{zero + 10:.1f}" y="16" class="ink2">higher for {escape(short(a))}</text>',
+             f'<line x1="{zero:.1f}" y1="24" x2="{zero:.1f}" y2="{bottom}" class="axis"/>']
+    for x in (-reach, reach):
+        parts.append(f'<text x="{px(x):.1f}" y="{bottom + 16}" text-anchor="{"start" if x < 0 else "end"}" class="ink2">{x:+.0f}</text>')
+    parts.append(f'<text x="{zero:.1f}" y="{bottom + 16}" text-anchor="middle" class="ink2">0</text>')
+    for i, (label, d, lo, hi, clear) in enumerate(rows):
+        y = top + step * i + 6
+        parts.append(f'<text x="0" y="{y + 4}" class="ink">{escape(label)}</text>')
+        if lo is not None and hi is not None:
+            parts.append(f'<line x1="{px(lo):.1f}" y1="{y}" x2="{px(hi):.1f}" y2="{y}" stroke-width="{3 if clear else 1.5}" class="s0"/>')
+        parts.append(f'<circle cx="{px(d):.1f}" cy="{y}" r="5" stroke-width="2" class="s0 {"f0" if clear else "hollow"}">'
+                     f'<title>{escape(label)}: {d:+.1f}</title></circle>')
+    return "".join(parts) + "</svg>"

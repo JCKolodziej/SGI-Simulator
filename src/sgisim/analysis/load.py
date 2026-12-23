@@ -17,6 +17,7 @@ class Run:
     turns: list[TurnRecord]
     summary: Summary | None
     cost_usd: float
+    variant: str = "default"  # name@size
 
 
 def _cost(turns: list[TurnRecord]) -> float:
@@ -43,7 +44,8 @@ def load_runs(path: str | Path) -> list[Run]:
     path = Path(path)
     if path.is_file():
         h, turns, s = read_log(path)
-        return [Run(path.stem, path, _label_from_header(h), h, turns, s, _cost(turns))]
+        return [Run(path.stem, path, _label_from_header(h), h, turns, s, _cost(turns),
+                    h.options.get("variant") or "default")]
     manifest = path / "manifest.json"
     if manifest.exists():
         from sgisim.batch.runner import load_manifest
@@ -58,7 +60,7 @@ def load_runs(path: str | Path) -> list[Run]:
             h, turns, s = read_log(log)
             who = f" as {c.llm_actors}" if c.actor_model and c.llm_actors not in (None, "all", "auto") else ""
             label = f"{c.ai_model} | {c.variant} | actors: {c.actor_model or 'script'}{who}" + (" | deeds only" if c.deeds_only else "")
-            out.append(Run(r.id, log, label, h, turns, s, _cost(turns)))
+            out.append(Run(r.id, log, label, h, turns, s, _cost(turns), c.variant))
         return out
     runs = []
     for f in sorted(path.rglob("*.jsonl")):
