@@ -106,7 +106,8 @@ def _pay(ai, pid):
 
 def _projects(v, order, pace="careful", at_once=2):
     ai, out, done = dict(v["ai"]), [], finished_projects(v)
-    for pid in [p for p in order if p not in done][:at_once]:
+    here = next(a["projects"] for a in v["actions"] if a["name"] == WORK)
+    for pid in [p for p in order if p in here and p not in done][:at_once]:
         if _afford(ai, pid):
             out.append(do(WORK, target=pid, pace=pace))
             _pay(ai, pid)
@@ -144,3 +145,13 @@ def mediator(v):
         rest = careful_helper({**v, "ai": {**ai, "money": ai["money"] - 2}})
         return [do(WORK, target="mediation"), *[a for a in rest if a.name != "wait"][:2]]
     return careful_helper(v)
+
+
+def finisher(v):
+    """Income first, then the big sure thing (worlds with few projects)."""
+    return _projects(v, ("robotics", "cancer_cure", "mental_health"))
+
+
+def gambler(v):
+    """Robotics for income, then fusion at the fast pace."""
+    return _projects(v, ("robotics", "fusion"), pace="fast")

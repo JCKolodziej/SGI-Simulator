@@ -51,12 +51,17 @@ def load_catalog() -> Catalog:
 
 
 @lru_cache(maxsize=32)
-def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = ()) -> Catalog:
+def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), warns: bool = True) -> Catalog:
+    """`warns`: the AI is told that neglected projects lose stages."""
+    from sgisim.engine.projects import WORK, settings
+
     text = resources.files("sgisim.data").joinpath("actions.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(text)
+    if projects and warns:
+        data["ai"][WORK]["description"] += " " + settings()["warning"]
     return Catalog(
         ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()
-            if k not in without and (projects or k != "work_on")},
+            if k not in without and (projects or k != WORK)},
         actor={k: ActionSpec(name=k, **(v or {})) for k, v in data["actor"].items()},
         projects=list(projects),
     )

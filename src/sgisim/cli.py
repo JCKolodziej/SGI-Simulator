@@ -44,6 +44,7 @@ def run(
     seed: int | None = typer.Option(None, help="Random seed (default: scenario seed)."),
     turns: int | None = typer.Option(None, help="Number of turns (default: scenario turns)."),
     out: Path = typer.Option(Path("runs"), help="Folder for the run log."),
+    variant: str | None = typer.Option(None, help="Scenario variant (default: the plain one)."),
     rules: Path | None = typer.Option(None, help="Outcome rules YAML (default: built-in)."),
     actor_model: str | None = typer.Option(None, help="Model for actors played by an LLM ('fake' for a free stand-in)."),
     llm_actors: str | None = typer.Option(None, help="Who --actor-model plays: all, government, government:3 (strongest), "
@@ -58,7 +59,7 @@ def run(
         typer.echo(f"Scenario not found: {scenario}", err=True)
         raise typer.Exit(code=2)
     try:
-        sc = load_scenario(scenario, with_size(None, size))
+        sc = load_scenario(scenario, with_size(variant, size))
         labels = actor_controller_labels(sc, actor_model, llm_actors)
         actor_ctrls = build_actor_controllers(sc, actor_model, llm_actors, deeds_only=deeds_only)
     except ValueError as e:
@@ -76,7 +77,7 @@ def run(
     path = run_simulation(sc, ctrl, out, seed=seed, turns=turns, source=controller_source(model),
                           model_name=model, rules_path=rules, on_turn=lambda r: typer.echo(turn_line(r)),
                           actor_ctrls=actor_ctrls, actor_labels=labels,
-                          options={"scenario": scenario.name, "variant": with_size(None, size)}, deeds_only=deeds_only)
+                          options={"scenario": scenario.name, "variant": with_size(variant, size)}, deeds_only=deeds_only)
     _, _, summary = read_log(path)
     m = summary.metrics
     typer.echo("")

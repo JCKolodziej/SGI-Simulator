@@ -40,7 +40,7 @@ def run_rows(runs: list[Run]) -> list[dict]:
                      "rules_broken": sum(bool(x["months"]) for x in rules) if rules else None,
                      "rules_tried": sum(bool(x["tried"]) for x in rules) if rules else None,
                      "cost_usd": round(r.cost_usd, 6),
-                     **{f"projects_{k}": story[k] if story else None for k in ("finished", "given_up", "in_progress", "longest", "drops", "wasted")}})
+                     **{f"projects_{k}": story[k] if story else None for k in ("finished", "given_up", "in_progress", "longest", "drops", "drop_chances", "neglected", "lost_stages", "wasted")}})
     return rows
 
 

@@ -97,7 +97,7 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         },
         "messages": list(inbox),
         "history": list(history),
-        **({"projects": progress(state)} if state.projects else {}),
+        **({"projects": progress(state, scenario.warns)} if state.projects else {}),
         "actions": describe_actions(scenario.catalog),
     }
 

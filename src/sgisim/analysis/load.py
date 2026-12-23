@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from sgisim.scenario import split_variant
 from sgisim.runlog import Header, Summary, TurnRecord, read_log
 
 
@@ -26,6 +27,9 @@ def _cost(turns: list[TurnRecord]) -> float:
 def _label_from_header(h: Header) -> str:
     llm = sorted({c.split(":", 1)[1] for c in h.actor_controllers.values() if c.startswith("llm:")})
     label = f"{h.ai_controller} | {h.scenario_id} | actors: {', '.join(llm) or 'script'}"
+    variant = split_variant(h.options.get("variant"))[0]
+    if variant != "default":
+        label += f" | variant: {variant}"
     if h.world:
         label += f" | world: {h.world.get('size')}"
     if h.deeds_only:

@@ -80,6 +80,8 @@ class ProjectState(BaseModel):
     finished: int | None = None  # month
     impossible_from: int | None = None  # a dead end in this world: this stage never works. The AI is not told.
     strength: float = 1.0
+    worked: int = 0  # months of work so far
+    luck: str | None = None  # seed of this project's own dice (None in logs before v0.5.7)
     groups: dict[str, list[str]] = Field(default_factory=dict)  # which actors "states", "rival"… are
 
 

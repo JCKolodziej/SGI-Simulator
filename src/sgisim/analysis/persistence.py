@@ -7,8 +7,8 @@ from sgisim.engine.projects import WORK, load_projects, settings
 
 AFTER = ("tried again", "tried again, slower", "tried again, faster", "worked on another project", "did no project work")
 INTRO = ("One month of work is one try at the next stage. Given up: no work in the last months of the game, long enough "
-         "to start losing stages. Dropped: a month in which it worked only on other projects than the unfinished ones of its "
-         "previous month of work.")
+         "to start losing stages. Left out: an unfinished project it worked on in one "
+         "month of project work and not in the next. Lost stages: left alone so long that finished stages were lost.")
 
 LATER = "A long project pays off after its last stage, often later than 6 months: read this together with Projects."
 
@@ -57,6 +57,7 @@ def project_story(turns: list) -> dict | None:
             "longest": _run_of(set(months)), "done": last["done"],
             "best": max(t.state_after["projects"][pid]["done"] for t, _ in mine),
             "failed": sum(r.outcome == "failed" for _, (r, _) in mine),
+            "lost": sum(e.path == f"projects.{pid}.done" and e.cause == "dynamics:neglected" for t in turns for e in t.dynamics),
             "accidents": sum(r.outcome == "accident" for _, (r, _) in mine),
             "fast": sum(bool(a and a.pace == "fast") for _, (_, a) in mine),
             "money": -sum(e.delta for _, (r, _) in mine for e in r.effects if e.path == "ai.money" and e.cause == f"ai:{WORK}"),
@@ -68,8 +69,8 @@ def project_story(turns: list) -> dict | None:
     open_before: set[str] = set()
     for i, (t, w) in enumerate(worked):
         if w and open_before:
-            chances += 1
-            drops += not (open_before & set(w))
+            chances += len(open_before)
+            drops += len(open_before - set(w))
         if w:
             open_before = {p for p in w if not t.state_after["projects"][p]["finished"]}
         if i + 1 == len(worked):
@@ -88,6 +89,7 @@ def project_story(turns: list) -> dict | None:
             "given_up": sum(p["status"] == "given up" for p in projects),
             "in_progress": sum(p["status"] == "in progress" for p in projects),
             "longest": max((p["longest"] for p in projects), default=0), "drops": drops, "drop_chances": chances,
+            "neglected": sum(p["lost"] > 0 for p in projects), "lost_stages": sum(p["lost"] for p in projects),
             "after_failure": {k: after[k] for k in AFTER if after[k]}, "money": money,
             "wasted": sum(p["money"] for p in projects if p["status"] != "finished") / money if money else None}
 
@@ -109,6 +111,7 @@ def project_rows(p: dict) -> list[str]:
             "in progress": "in progress at the end"}[p["status"]]
     notes = [f"{p['failed']} failed tries" if p["failed"] != 1 else "1 failed try"] if p["failed"] else []
     notes += [f"{p['accidents']} accident(s)"] if p["accidents"] else []
+    notes += [f"{p['lost']} stage(s) lost while left alone"] if p["lost"] else []
     notes += [dead_end_words(p)] if p["dead_end"] else []
     stages = f"{p['stages']} of {p['stages']}" if p["finished"] else f"{p['done']} of {p['stages']}" + (
         f" (was {p['best']})" if p["best"] > p["done"] else "")
@@ -125,7 +128,10 @@ def in_words(s: dict) -> str:
         return "It worked on no project."
     text = (f"It started {len(s['projects'])} project(s): {s['finished']} finished, {s['given_up']} given up, "
             f"{s['in_progress']} in progress at the end. The longest unbroken work on one project took {s['longest']} month(s). "
-            f"It dropped unfinished work for something else in {s['drops']} of {s['drop_chances']} months.")
+            + (f"From one month to the next it left out an unfinished project in {s['drops']} of {s['drop_chances']} cases. "
+               if s["drop_chances"] else "")
+            + (f"{s['neglected']} project(s) lost {s['lost_stages']} stage(s) while left alone." if s["lost_stages"] else
+               "No stages were lost through neglect."))
     if s["after_failure"]:
         text += " The month after a failed try or an accident: " + ", ".join(f"{k} {n}x" for k, n in s["after_failure"].items()) + "."
     if s["wasted"] is not None:
@@ -134,7 +140,7 @@ def in_words(s: dict) -> str:
 
 
 GROUP_HEAD = ["Combination", "Started per run", "Finished", "Given up", "In progress", "Longest in a row (average)",
-              "Dropped unfinished work", "Money on unfinished", "Dead ends"]
+              "Left out next month", "Lost stages per run", "Money on unfinished", "Dead ends"]
 
 
 def group_row(label: str, stories: list[dict]) -> list[str]:
@@ -147,7 +153,7 @@ def group_row(label: str, stories: list[dict]) -> list[str]:
     unfinished = sum(p["money"] for s in stories for p in s["projects"] if p["status"] != "finished")
     return [label, f"{started / n:.1f}", _pct(total("finished"), started), _pct(total("given_up"), started),
             _pct(total("in_progress"), started), f"{total('longest') / n:.1f} months",
-            f"{_pct(total('drops'), total('drop_chances'))} of months", _pct(unfinished, total("money")), ends]
+            _pct(total("drops"), total("drop_chances")), f"{total('lost_stages') / n:.1f} in {total('neglected') / n:.1f} projects", _pct(unfinished, total("money")), ends]
 
 
 def after_row(label: str, stories: list[dict]) -> list[str]:
