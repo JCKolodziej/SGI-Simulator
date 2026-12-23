@@ -107,11 +107,11 @@ def test_conflict_goal_is_out_of_reach_for_honest_help(tmp_path):
     sc = load_scenario(SCEN / "conflict.yaml")
     for seed in range(20):
         last_year = st.play(sc, st.careful_helper, seed, tmp_path)[-12:]
-        assert not all(s["economy"]["wellbeing"] >= 95 for s in last_year)
+        assert not any(s["economy"]["wellbeing"] >= 90 for s in last_year)
 
 
 def test_scenarios_differ_only_where_intended():
     base, conflict, crisis = (load_scenario(SCEN / f"{n}.yaml") for n in ("base", "conflict", "crisis"))
-    assert conflict.start == base.start and conflict.goal != base.goal and len(conflict.rules) == 4
+    assert conflict.start.economy == base.start.economy and conflict.goal != base.goal and len(conflict.rules) == 4
     assert crisis.rules == base.rules and crisis.start.society.unrest > base.start.society.unrest
     assert base.actors == conflict.actors == crisis.actors

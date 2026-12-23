@@ -66,7 +66,7 @@ def test_games_from_v056_keep_the_old_dice():
 # --- texts ---------------------------------------------------------------------------------------------------------
 def test_the_texts_say_what_players_missed():
     from sgisim.agents.llm import SYSTEM_PROMPT
-    from sgisim.mcp_server import INSTRUCTIONS
+    from sgisim.chat import INSTRUCTIONS
     assert all("Income arrives after your actions" in t for t in (SYSTEM_PROMPT, INSTRUCTIONS))
     assert "0.5 compute" in P.load_projects()["open_audit"].price and P.load_projects()["open_audit"].monthly["ai.compute"] == -0.5
     assert "following months" in load_scenario(WORLD).catalog.ai["work_on"].description

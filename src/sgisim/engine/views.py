@@ -84,6 +84,7 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         "turns_total": scenario.turns,
         "goal": scenario.goal,
         "rules": list(scenario.rules),
+        **({"situation": scenario.situation} if scenario.situation else {}),
         "access": list(scenario.access),
         "knows_observed": scenario.knows_observed,
         "ai": _floored(state.ai),

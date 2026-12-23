@@ -231,7 +231,7 @@ def describe(sc: Scenario | None, header: Header, human: str | None) -> dict:
                "interests": specs[i].interests if i in specs else "",
                "country": specs[i].country if i in specs else None} for i in ids]
     return {"human": human, "actors": actors, "scenario": sc.name if sc else header.scenario_id,
-            "goal": sc.goal if sc else "", "rules": list(sc.rules) if sc else [],
+            "goal": sc.goal if sc else "", "situation": sc.situation if sc else "", "rules": list(sc.rules) if sc else [],
             "fiction": FICTION if header.world else None,
             "deeds_only": header.deeds_only,
             "parent": header.options.get("parent"),

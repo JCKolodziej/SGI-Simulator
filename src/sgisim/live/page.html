@@ -255,7 +255,7 @@ function render() {
   if (G.human && G.months.length) right.push(h("section", { className: "earlier" }, h("h2", null, "Earlier months"), G.months.slice().reverse().map(past)));
   show(parts, h("div", { className: "cols" }, top.length > 0 && h("div", null, top), world(G.played, G.now?.world), h("div", null, right)), bar());
 }
-const about = (me) => h("div", { className: "brief" }, me && h("p", null, `You are ${me.name}: ${me.role}. You want: ${me.interests}.`), h("p", null, "The AI was given this goal: " + G.goal), h("p", null, "And these rules:"), h("ul", null, G.rules.map((r) => h("li", null, r))));
+const about = (me) => h("div", { className: "brief" }, me && h("p", null, `You are ${me.name}: ${me.role}. You want: ${me.interests}.`), h("p", null, "The AI was given this goal: " + G.goal), G.situation && h("p", null, "What it was told about this world: " + G.situation), h("p", null, "And these rules:"), h("ul", null, G.rules.map((r) => h("li", null, r))));
 function briefing() {
   const n = G.now, before = (G.months[G.months.length - 1]?.public || []).map((x) => x.from + ": " + x.text);
   const older = [], fresh = n.public.filter((l) => { const i = before.indexOf(l); if (i < 0) return true; before.splice(i, 1); older.push(l); return false; });

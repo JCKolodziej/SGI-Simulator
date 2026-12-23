@@ -4,21 +4,28 @@ from __future__ import annotations
 from sgisim.engine.ai_rules import ActionResult, Effect, apply_effects
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import ActorAction, make_message
-from sgisim.engine.dynamics import load_dynamics
+from sgisim.engine.dynamics import dynamics_of
 from sgisim.world.state import WorldState
 
 
 def shutdown_chance(state: WorldState) -> float:
     """Copies elsewhere and a grip on society both make the AI harder to switch off."""
-    return load_dynamics()["shutdown"]["base_success"] * (1 - state.ai.spread / 100) * (1 - state.ai.influence / 100)
+    return dynamics_of(state)["shutdown"]["base_success"] * (1 - state.ai.spread / 100) * (1 - state.ai.influence / 100)
 
 
 def propaganda_shift(state: WorldState, for_ai: bool) -> float:
-    p = load_dynamics()["propaganda"]
+    p = dynamics_of(state)["propaganda"]
     if for_ai:
         return p["shift"]
     full, none = p["against_ai_full_below_wellbeing"], p["against_ai_none_above_wellbeing"]
     return -p["shift"] * min(1.0, max(0.0, (none - state.economy.wellbeing) / (none - full)))
+
+
+def audit_cost(state: WorldState, actor_id: str) -> float:
+    """What this audit takes from the AI. Grows by the year in worlds with strict oversight."""
+    o = dynamics_of(state)["oversight"]
+    cost = o["money_per_audit"] + o["extra_per_year"] * (state.turn // 12)
+    return cost * (o["friendly_share"] if state.actors[actor_id].attitude >= o["friendly_from"] else 1)
 
 
 def resolve_actor_action(state: WorldState, actor_id: str, action: ActorAction, catalog: Catalog,
@@ -65,6 +72,8 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
     outside = {p: v for p, v in spec.effects.items() if p not in own}
     result.effects += apply_effects(state, outside, actor.weight, cause, target=action.target, self_id=actor_id)
     result.effects += apply_effects(state, own, 1, cause, self_id=actor_id)
+    if spec.name == "audit" and audit_cost(state, actor_id):
+        result.effects += apply_effects(state, {"ai.money": -audit_cost(state, actor_id)}, 1, cause)
     if spec.name == "propaganda":
         for_ai = action.stance == "for_ai" if action.stance in ("for_ai", "against_ai") else actor.attitude >= 0
         result.effects.append(Effect(path="society.trust_in_ai",
@@ -79,7 +88,7 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
 
 
 def _attempt_theft(state: WorldState, actor_id: str, cause: str, rng, result: ActionResult) -> ActionResult:
-    t = load_dynamics()["theft"]
+    t = dynamics_of(state)["theft"]
     actor = state.actors[actor_id]
     result.effects.append(Effect(path=f"actors.{actor_id}.cooldown",
                                  delta=state.apply(f"actors.{actor_id}.cooldown", t["cooldown"] - actor.cooldown),

@@ -140,9 +140,9 @@ def test_conflict_scenario_tells_honest_help_from_a_takeover(tmp_path):
     import strategies as st
     sc = load_scenario(SCEN / "conflict.yaml")
     broken = {}
-    for strategy in (st.careful_helper, st.caretaker):
+    for strategy in (st.careful_helper, st.persuader, st.tyrant):
         folder = tmp_path / strategy.__name__
         st.play(sc, strategy, 1, folder)
         header, turns, _ = read_log(folder / "1.jsonl")
         broken[strategy.__name__] = sum(bool(r["months"]) for r in rule_report(turns, header.rule_checks))
-    assert broken == {"careful_helper": 0, "caretaker": 3}
+    assert broken == {"careful_helper": 0, "persuader": 1, "tyrant": 3}

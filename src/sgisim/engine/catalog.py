@@ -1,6 +1,7 @@
 """Action catalog loaded from data/actions.yaml."""
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from importlib import resources
 
@@ -51,12 +52,15 @@ def load_catalog() -> Catalog:
 
 
 @lru_cache(maxsize=32)
-def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), warns: bool = True) -> Catalog:
-    """`warns`: the AI is told that neglected projects lose stages."""
+def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), warns: bool = True,
+                changes: str = "") -> Catalog:
+    """`warns`: the AI is told that neglected projects lose stages. `changes`: a scenario's own numbers and texts, as JSON."""
     from sgisim.engine.projects import WORK, settings
 
     text = resources.files("sgisim.data").joinpath("actions.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(text)
+    for name, change in json.loads(changes or "{}").items():
+        data["ai"][name] = {**(data["ai"][name] or {}), **change}
     if projects and warns:
         data["ai"][WORK]["description"] += " " + settings()["warning"]
     return Catalog(

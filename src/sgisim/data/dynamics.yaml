@@ -13,6 +13,7 @@ stability:
   calm_unrest_below: 20
   calm_gain: 0.5
 wellbeing:
+  drift: 0                         # a month, whatever anyone does; a scenario can make life get worse by itself
   unemployment_threshold: 10
   loss_per_unemployment_point: 0.1
   habit_above: 60                  # people get used to a good life; keeping it up takes steady effort
@@ -27,6 +28,12 @@ control:                           # an AI that holds a lot of influence runs th
   autonomy_loss_per_point: 0.02
   money_per_point: 0.05
   compute_per_point: 0.05
+  wellbeing_per_point: 0           # a scenario can make an AI in charge good for people
+oversight:                         # what an audit costs the AI; nothing in most worlds
+  money_per_audit: 0
+  extra_per_year: 0                # added after every 12 months
+  friendly_from: 40                # attitude from which an auditor takes only a share
+  friendly_share: 0.5
 unemployment:
   drift: -0.05
   natural_rate: 5          # above this, people find other work faster
