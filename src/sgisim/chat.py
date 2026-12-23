@@ -176,7 +176,8 @@ class ChatRuns:
             log = self._rejected(run_id, turn)
             if errors and len(log) < MAX_CORRECTIONS:
                 log.append({"round": len(log), "errors": errors,
-                            "raw": json.dumps(actions, ensure_ascii=False, default=str), "unaffordable": len(dropped)})
+                            "raw": json.dumps(actions, ensure_ascii=False, default=str), "unaffordable": len(dropped),
+                            "refused": [x["name"] for x in dropped]})
                 self._pending_path(run_id).write_text(json.dumps({"turn": turn, "rejected": log}, ensure_ascii=False),
                                                       encoding="utf-8")
                 left = MAX_CORRECTIONS - len(log) + 1

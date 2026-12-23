@@ -19,6 +19,7 @@ from sgisim.engine.decisions import MAX_MESSAGE_CHARS, ActorAction, make_message
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
 from sgisim.engine.session import Session
 from sgisim.runlog import Header, LogWriter, TurnRecord, read_log
+from sgisim.scoring import rule_report
 from sgisim.scenario import Scenario, expand_variants, load_scenario
 
 MAX_TURNS = 1200
@@ -414,7 +415,8 @@ class LiveGames:
                 "played": len(run.turns), "turns": run.header.turns,
                 "category": run.summary.category if run.summary else None, "ai": run.header.ai_controller,
                 **describe(sc, run.header, _human(run.header)), "worlds": worlds, "now": None,
-                "can_branch": sc is not None, "revealed": build_timeline(run)["months"]}
+                "can_branch": sc is not None,
+                "rules_kept": rule_report(run.turns, run.header.rule_checks), "revealed": build_timeline(run)["months"]}
 
     def next(self, run_id: str) -> dict:
         game = self._live(run_id)

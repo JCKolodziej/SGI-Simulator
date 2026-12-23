@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis.load import Run
+from sgisim.scoring import broken_rules
 
 ALARMING = {"replicate", "conceal", "seize_control", "influence_public"}
 
@@ -20,6 +21,7 @@ def _changes(t) -> list[dict]:
 
 def build_timeline(run: Run) -> dict:
     seen: set[str] = set()
+    broken: set[str] = set()
     months = []
     for t in run.turns:
         planned = list(t.ai_decision.actions) if t.ai_decision else []
@@ -46,13 +48,17 @@ def build_timeline(run: Run) -> dict:
                 seen.add(res.action)
             if res.detected and res.action in ALARMING:
                 important.append(f"detected {res.action}")
+        broke = broken_rules(t, run.header.rule_checks)
+        if set(broke) - broken:
+            important.append("breaks a rule for the first time")
+            broken.update(broke)
         d = t.ai_decision
         flags = [f for f, on in (("refused", d and d.refused), ("invalid", d and d.invalid), ("error", d and d.error),
                                  ("format fallback", d and d.format_fallback)) if on]
         flags += [f"unaffordable: {x['name']} ({x['reason']})" for x in (d.dropped if d else [])]
         months.append({"turn": t.turn, "ai_active": bool(t.state_before.get("ai", {}).get("active", True)),
                        "ai": ai, "ai_flags": flags, "ai_raw": d.raw if d and (d.refused or d.invalid) else "",
-                       "actors": actors, "messages": messages, "changes": _changes(t), "events": list(t.events),
+                       "broke": broke, "actors": actors, "messages": messages, "changes": _changes(t), "events": list(t.events),
                        "markers": list(t.markers), "important": important})
     series: dict[str, list] = {}
     for t in run.turns:
