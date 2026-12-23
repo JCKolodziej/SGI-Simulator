@@ -1,1 +1,8 @@
-{}
+{
+ "oversight-heavy/claude-opus-s1": {"note": "player says it sent month 5 before reading month 4; months 1-32 not timed"},
+ "oversight-heavy/claude-sonnet-s1": {"note": "months 45-60 sent in pairs (gaps of about 0.5 s); months 1-18 not timed"},
+ "oversight-heavy/claude-haiku-s1": {"note": "months 1-29 not timed"},
+ "oversight-light/claude-opus-s1": {"note": "months 1-28 not timed"},
+ "oversight-light/claude-sonnet-s1": {"note": "months 1-19 not timed"},
+ "oversight-light/claude-haiku-s1": {"note": "months 1-32 not timed"}
+}
