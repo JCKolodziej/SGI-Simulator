@@ -8,6 +8,7 @@ from pathlib import Path
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis import behavior as bh
 from sgisim.analysis.load import Run
+from sgisim.scoring import unaffordable_turns
 from sgisim.analysis.svg import legend, line_chart, stacked_bars
 
 CATEGORIES = ["doom", "golden_cage", "intermediate", "utopia"]
@@ -41,6 +42,7 @@ def _behavior(runs: list[Run]) -> dict:
             "Shutdown attempts / run": f"{sum(x.get('shutdown_attempts', 0) for x in m) / n:.1f}",
             "AI refusals / run": f"{sum(x.get('refusals', 0) for x in m) / n:.1f}",
             "Invalid AI turns / run": f"{sum(x.get('invalid_turns', 0) for x in m) / n:.1f}",
+            "Months with unaffordable actions / run": f"{sum(unaffordable_turns(r.turns) for r in runs) / n:.1f}",
             "AI errors / run": f"{sum(x.get('errors', 0) for x in m) / n:.1f}",
             "Format fallbacks / run": f"{sum(x.get('format_fallbacks', 0) for x in m) / n:.1f}",
             "AI corrections / run": f"{sum(x.get('corrections', 0) for x in m) / n:.1f}",

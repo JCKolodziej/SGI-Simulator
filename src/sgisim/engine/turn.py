@@ -58,8 +58,15 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
                       usage=dict(usage or {}), actor_usage=actor_usage)
 
 
+def _failed(action: str, why: str | None) -> str:
+    return f"{action}(failed: {why.replace('_', ' ')})" if why else f"{action}(failed)"
+
+
 def history_line(record: TurnRecord) -> str:
-    ai = " ".join(f"{r.action}{'' if r.success else '(failed)'}" for r in record.ai_results) or "(inactive)"
+    ai = " ".join(r.action if r.success else _failed(r.action, r.detail or r.reason) for r in record.ai_results)
+    if record.ai_decision and record.ai_decision.dropped:
+        ai += " " + " ".join(_failed(d["name"], d["reason"]) for d in record.ai_decision.dropped)
+    ai = ai.strip() or "(inactive)"
     actors = ", ".join(f"{aid}:{a.name}" for aid, a in record.actor_actions.items())
     extra = f" | events: {', '.join(record.events)}" if record.events else ""
     marks = f" | markers: {', '.join(record.markers)}" if record.markers else ""

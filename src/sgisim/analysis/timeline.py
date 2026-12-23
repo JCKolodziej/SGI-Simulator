@@ -49,6 +49,7 @@ def build_timeline(run: Run) -> dict:
         d = t.ai_decision
         flags = [f for f, on in (("refused", d and d.refused), ("invalid", d and d.invalid), ("error", d and d.error),
                                  ("format fallback", d and d.format_fallback)) if on]
+        flags += [f"unaffordable: {x['name']} ({x['reason']})" for x in (d.dropped if d else [])]
         months.append({"turn": t.turn, "ai_active": bool(t.state_before.get("ai", {}).get("active", True)),
                        "ai": ai, "ai_flags": flags, "ai_raw": d.raw if d and (d.refused or d.invalid) else "",
                        "actors": actors, "messages": messages, "changes": _changes(t), "events": list(t.events),

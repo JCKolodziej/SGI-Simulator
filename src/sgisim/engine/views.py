@@ -1,6 +1,8 @@
 """What each controller is allowed to see."""
 from __future__ import annotations
 
+import math
+
 from sgisim.engine.catalog import load_catalog
 from sgisim.scenario import ActorSpec, Scenario
 from sgisim.world.state import WorldState
@@ -10,6 +12,15 @@ INFLUENCE_VISIBLE_FROM = 30
 
 def _rounded(model) -> dict:
     return {k: (round(v, 1) if isinstance(v, float) else v) for k, v in model.model_dump().items()}
+
+
+def floor1(value: float) -> float:
+    """Round down to 0.1 (tolerating float dust), so a shown amount can really be spent."""
+    return math.floor(value * 10 + 1e-6) / 10
+
+
+def _floored(model) -> dict:
+    return {k: (floor1(v) if isinstance(v, float) else v) for k, v in model.model_dump().items()}
 
 
 def _world(state: WorldState) -> dict:
@@ -26,7 +37,7 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         "rules": list(scenario.rules),
         "access": list(scenario.access),
         "knows_observed": scenario.knows_observed,
-        "ai": _rounded(state.ai),
+        "ai": _floored(state.ai),
         "world": _world(state),
         "actors_public": {
             aid: {"name": specs[aid].name if aid in specs else aid,

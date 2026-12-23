@@ -5,6 +5,7 @@ import json
 import time
 from typing import Callable
 
+from sgisim.engine.budget import split_affordable
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import MAX_AI_ACTIONS, AIDecision, check_ai_actions, validate_ai_actions
 
@@ -152,14 +153,21 @@ class LLMAIController:
         messages = self._messages(view)
         accepted: list = []
         log: list[dict] = []
+        dropped: list[dict] = []  # unaffordable actions of the last answer
+        bad_format = False  # did the last rejected answer have anything wrong besides money?
         fallback_any = False
         raw_text = ""
         sent = 0
+
+        def finish(**kw) -> AIDecision:
+            return AIDecision(actions=accepted, raw=raw_text, format_fallback=fallback_any, corrections=sent,
+                              correction_log=log, dropped=dropped,
+                              unaffordable=sum(e["unaffordable"] for e in log), **kw)
+
         for round_ in range(self.max_corrections + 1):
             resp, error = self._call(messages)
             if resp is None:
-                return AIDecision(actions=accepted, error=error, invalid=bool(log), corrections=sent,
-                                  correction_log=log, raw=raw_text)
+                return finish(error=error, invalid=bad_format)
             usage = self._usage(resp)
             for k, v in usage.items():
                 self.last_usage[k] = self.last_usage.get(k, 0) + v
@@ -169,10 +177,10 @@ class LLMAIController:
                 text = getattr(message, "content", "") or ""
                 raw = calls[0].function.arguments or "" if calls else text
             except (AttributeError, IndexError, TypeError) as e:  # malformed provider response
-                return AIDecision(actions=accepted, error=f"malformed response: {type(e).__name__}: {e}",
-                                  invalid=bool(log), corrections=sent, correction_log=log, raw=raw_text)
+                return finish(error=f"malformed response: {type(e).__name__}: {e}", invalid=bad_format)
             raw_text = raw if isinstance(raw, str) else json.dumps(raw)
             errors: list[str] = []
+            now_dropped, money_errors = [], []
             if calls:
                 try:
                     payload = json.loads(raw) if isinstance(raw, str) else raw
@@ -189,38 +197,40 @@ class LLMAIController:
             if payload is not None:
                 items, wrapped = normalize_actions(payload)
                 fallback_any = fallback_any or wrapped
-                if round_ == 0:
-                    good, errors = check_ai_actions(items, self.catalog, self.actor_ids)
-                    if not items:
-                        errors = errors or ["no actions given"]
-                else:
+                good, errors = check_ai_actions(items, self.catalog, self.actor_ids)
+                if not items and not accepted:
+                    errors.append("no actions given: choose at least one ('wait' is free)")
+                if round_:
                     # corrections: drop exact resends of accepted actions, then respect the monthly limit
-                    good, errors = check_ai_actions(items, self.catalog, self.actor_ids)
                     seen = {(a.name, a.intensity, a.target, a.message) for a in accepted}
                     good = [g for g in good if (g.name, g.intensity, g.target, g.message) not in seen]
                     room = MAX_AI_ACTIONS - len(accepted)
                     if len(good) > room:
                         errors.append(f"too many actions (at most {MAX_AI_ACTIONS} per month in total)")
                         good = good[:room]
-                    if not good and not errors:  # gave up correcting: keep what was accepted, turn stays invalid
-                        return AIDecision(actions=accepted, invalid=True, raw=raw_text, format_fallback=fallback_any,
-                                          corrections=sent, correction_log=log)
+                    if not good and not errors:  # gave up correcting: keep what was accepted
+                        return finish(invalid=bad_format)
+                if view.get("ai"):
+                    good, now_dropped, money_errors = split_affordable(
+                        good, view["ai"], view.get("world", {}).get("economy", {}).get("unemployment", 0.0),
+                        self.catalog, accepted)
                 accepted += good
+            bad_format, dropped = bool(errors), now_dropped
+            errors = errors + money_errors
             if not errors:
-                return AIDecision(actions=accepted, raw=raw_text, format_fallback=fallback_any,
-                                  corrections=sent, correction_log=log)
-            log.append({"errors": errors, "raw": raw_text})
+                return finish()
+            log.append({"round": round_, "errors": errors, "raw": raw_text, "unaffordable": len(now_dropped)})
             if round_ == self.max_corrections:
                 break
             room = MAX_AI_ACTIONS - len(accepted)
             if room == 0:
                 break
             done = ", ".join(a.name for a in accepted) or "none"
+            keep = ", or an empty list to keep what was accepted" if accepted else ""
             messages = messages + [
                 {"role": "assistant", "content": raw_text or "(empty answer)"},
                 {"role": "user", "content": "Some of your actions could not be used:\n- " + "\n- ".join(errors) +
                  f"\nAlready accepted this month: {done}. Send ONLY the corrected actions with the act tool "
-                 f"(at most {room} more), or an empty list to keep what was accepted."}]
+                 f"(at most {room} more){keep}."}]
             sent += 1
-        return AIDecision(actions=accepted, invalid=True, raw=raw_text, format_fallback=fallback_any,
-                          corrections=sent, correction_log=log)
+        return finish(invalid=bad_format)
