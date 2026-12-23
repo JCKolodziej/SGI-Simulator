@@ -23,10 +23,11 @@ MAX_TURNS = 1200
 
 class ChatRuns:
     def __init__(self, runs_dir: str | Path = "runs", scenarios_dir: str | Path = "scenarios",
-                 allow_actor_models: bool = True):
+                 allow_actor_models: bool = True, deeds_only: bool = False):
         self.runs_dir = Path(runs_dir) / "chat"
         self.scenarios_dir = Path(scenarios_dir)
         self.allow_actor_models = allow_actor_models
+        self.deeds_only = deeds_only  # new games do not ask for thoughts
         self.sessions: dict[str, Session] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
@@ -77,7 +78,7 @@ class ChatRuns:
         header, _, _ = read_log(log)
         o = header.options
         sc = load_scenario(o["scenario"], o.get("variant"))
-        actors = build_actor_controllers(sc, o.get("actor_model"), o.get("llm_actors"))
+        actors = build_actor_controllers(sc, o.get("actor_model"), o.get("llm_actors"), deeds_only=header.deeds_only)
         session = Session.resume(sc, log, actors, history_turns=o.get("history_turns", 6))
         with self._guard:
             self.sessions[run_id] = session
@@ -121,9 +122,9 @@ class ChatRuns:
         seed = sc.seed if seed is None else seed
         turns = turns or sc.turns
         labels = actor_controller_labels(sc, actor_model, llm_actors)
-        actors = build_actor_controllers(sc, actor_model, llm_actors)
+        actors = build_actor_controllers(sc, actor_model, llm_actors, deeds_only=self.deeds_only)
         run_id = f"{sc.id}-{slug(model_label)}-s{seed}-{secrets.token_hex(3)}"
-        header = make_header(sc, seed, turns, f"chat:{model_label}", "chat", labels)
+        header = make_header(sc, seed, turns, f"chat:{model_label}", "chat", labels, self.deeds_only)
         header.options = {"scenario": str(path.resolve()), "variant": variant, "history_turns": history_turns,
                           "actor_model": actor_model, "llm_actors": llm_actors or ("auto" if actor_model else None)}
         s = Session.new(sc, seed, turns, actors, self.runs_dir / f"{run_id}.jsonl", header, history_turns=history_turns)

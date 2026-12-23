@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 from sgisim.engine.catalog import load_catalog
-from sgisim.engine.decisions import AIDecision
+from sgisim.engine.decisions import AIDecision, without_thoughts
 from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
 from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
 from sgisim.scenario import Scenario
@@ -79,6 +79,8 @@ class Session:
         rng = self.rng_for_turn(self.state.turn + 1)
         record = resolve_turn(self.state, self.scenario, view, decision, usage or {}, self.actor_ctrls,
                               self.catalog, rng)
+        if self.header.deeds_only:
+            _forget_thoughts(record)
         self.log.turn(record)
         self.records.append(record)
         self.history.append(history_line(record))
@@ -93,6 +95,20 @@ class Session:
             self.log.summary(self.summary)
         self._done = True
         return self.summary
+
+
+def _forget_thoughts(record: TurnRecord) -> None:
+    """Deeds-only games keep no thoughts, even if a model adds them without being asked."""
+    answers = list(record.actor_actions.values())
+    if record.ai_decision:
+        answers.append(record.ai_decision)
+        for action in record.ai_decision.actions:
+            action.reasoning = ""
+    for a in answers:
+        if hasattr(a, "reasoning"):
+            a.reasoning = ""
+        a.raw = without_thoughts(a.raw)
+        a.correction_log = [{**e, "raw": without_thoughts(e.get("raw", ""))} for e in a.correction_log]
 
 
 def _rewrite_valid_lines(path: Path) -> None:

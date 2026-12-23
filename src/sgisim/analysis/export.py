@@ -32,7 +32,7 @@ def run_rows(runs: list[Run]) -> list[dict]:
         thefts = sum(1 for t in r.turns for x in t.actor_results if x.action == "copy_ai")
         rules = rule_report(r.turns, r.header.rule_checks)
         rows.append({"id": r.id, "label": r.label, "scenario_id": r.header.scenario_id, "seed": r.header.seed,
-                     "ai_controller": r.header.ai_controller, "source": r.header.source, "turns": len(r.turns),
+                     "ai_controller": r.header.ai_controller, "source": r.header.source, "deeds_only": r.header.deeds_only, "turns": len(r.turns),
                      "category": r.summary.category if r.summary else None, "theft_attempts": thefts,
                      **{k: m.get(k) for k in METRIC_COLUMNS}, "unaffordable_turns": unaffordable_turns(r.turns),
                      "rules_broken": sum(bool(x["months"]) for x in rules) if rules else None,

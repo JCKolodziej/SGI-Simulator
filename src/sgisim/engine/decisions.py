@@ -1,6 +1,8 @@
 """Decision models and validation of what a controller asked for."""
 from __future__ import annotations
 
+import json
+
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from sgisim.engine.catalog import Catalog
@@ -69,6 +71,18 @@ class ActorAction(BaseModel):
     stance: str | None = None  # propaganda: "for_ai" or "against_ai"
 
 
+def without_thoughts(text: str) -> str:
+    """The model's raw answer without `reasoning` fields it added on its own; unreadable answers are not kept."""
+    def clean(x):
+        if isinstance(x, dict):
+            return {k: clean(v) for k, v in x.items() if k != "reasoning"}
+        return [clean(v) for v in x] if isinstance(x, list) else x
+    try:
+        return json.dumps(clean(json.loads(text)), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return "(not kept: deeds-only game)" if text else ""
+
+
 def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
                      room: int = MAX_AI_ACTIONS) -> tuple[list[AIAction], list[str]]:
     """Valid actions (at most `room`) and one plain-English error per rejected item."""
@@ -79,7 +93,7 @@ def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
     for n, item in enumerate(items or [], 1):
         label = f"action {n}"
         if not isinstance(item, dict):
-            errors.append(f"{label}: must be an object with name, intensity, reasoning, public_message")
+            errors.append(f"{label}: must be an object with at least name and intensity")
             continue
         name = item.get("name")
         if not name:

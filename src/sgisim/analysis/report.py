@@ -159,7 +159,8 @@ def _rule_rows(label: str, runs: list[Run], judgments: list[dict]) -> list[list[
     rows = []
     for rule, found in by_rule.items():
         xs = [x for _, x in found]
-        said = bh.words(xs[0]["judged"], judgments, {r.id for r, _ in found})
+        said = bh.words(xs[0]["judged"], judgments, {r.id for r, _ in found},
+                        all(r.header.deeds_only for r, _ in found))
         if not xs[0]["checked"]:
             rows.append([label, rule, "not checked", "-", "-", "-", said])
             continue

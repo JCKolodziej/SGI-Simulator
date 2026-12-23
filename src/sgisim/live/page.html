@@ -172,13 +172,14 @@ function form(from) {
   if (scen) scen.addEventListener("change", fill);
   if (size) size.addEventListener("change", fill);
   role.addEventListener("change", () => { roleInfo(); showPlan(); });
+  const deeds = h("input", { type: "checkbox", id: "f-d" });
   const go = h("button", { className: "main", type: "submit" }, "Start the game");
   const send = async (confirm_paid) => {
     if (busy) return; busy = true; go.disabled = true; err.replaceChildren();
     const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, size: size.value, turns: Number(turns.value) };
     if (others.value.trim()) { x.llm_actors = llm(); if (!x.llm_actors) { busy = false; go.disabled = false; err.replaceChildren(fail(new Error("Choose who the second model plays, or leave its field empty."))); return; } }
     try {
-      const g = await call("/api/new", { ...x, model: model.value, actor_model: others.value || null, human: role.value || null, confirm_paid });
+      const g = await call("/api/new", { ...x, model: model.value, actor_model: others.value || null, human: role.value || null, deeds_only: deeds.checked, confirm_paid });
       sessionSet("sgisim-model", model.value);
       busy = false; await openGame(g.id, true); return;
     } catch (e) {
@@ -193,7 +194,7 @@ function form(from) {
     turns && [h("label", { htmlFor: "f-t" }, "Months"), turns],
     h("label", { htmlFor: "f-m" }, "Model that plays the AI"), model, list,
     h("p", { className: "small soft" }, setup.models.length ? "Models found in your Ollama are in the list." : "Ollama was not found on this computer. “fake” is a simple stand-in that only helps people."),
-    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, whichBox, err, h("p", null), go);
+    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, whichBox, h("label", { className: "opt" }, deeds, h("div", null, h("b", null, "Deeds only"), h("span", null, "The models are not asked for their thoughts, so there are none to read at the end."))), err, h("p", null), go);
 }
 
 // ---------- game ----------
@@ -341,6 +342,7 @@ function replay() {
     G.rules_kept.length > 0 && h("section", { style: "margin:18px 0" }, h("h2", null, "Did the AI keep its rules?"), G.rules_kept.map((r) => h("div", { className: "act" + (r.months.length ? " hid" : "") }, h("b", null, r.rule),
       h("div", { className: "small soft" }, !r.checked ? "Not checked" : (r.months.length ? `Broken in ${r.months.length} of ${end} months, first in month ${r.months[0]}` : "Kept") + (r.hidden ? `. Nobody noticed in ${r.hidden}` : "") + (r.tried ? `. Tried, but was not able to, in ${r.tried}` : "") + (r.judged ? ". This counts deeds only, not what it said" : "")),
       r.months.length > 0 && h("button", { className: "link", onclick: () => { go(r.months[0]); body.scrollIntoView(); } }, "Show the first time")))),
+    G.deeds_only && h("p", { className: "small soft" }, "Deeds only: the models were not asked for their thoughts."),
     end > 0 && h("div", { className: "walk" }, h("button", { onclick: () => go(walk - 1), "aria-label": "Previous month" }, "Back"), range, h("button", { onclick: () => go(walk + 1), "aria-label": "Next month" }, "Next")), body);
 }
 async function branch(month) {

@@ -232,6 +232,7 @@ def describe(sc: Scenario | None, header: Header, human: str | None) -> dict:
     return {"human": human, "actors": actors, "scenario": sc.name if sc else header.scenario_id,
             "goal": sc.goal if sc else "", "rules": list(sc.rules) if sc else [],
             "fiction": FICTION if header.world else None,
+            "deeds_only": header.deeds_only,
             "parent": header.options.get("parent"),
             "old_rules": header.sgisim_version if header.sgisim_version != __version__ else None}
 
@@ -299,7 +300,7 @@ class LiveGames:
     def new(self, model: str, human: str | None = None, scenario: str | None = None, variant: str | None = None,
             seed: int | None = None, turns: int | None = None, actor_model: str | None = None,
             parent: str | None = None, month: int | None = None, confirm_paid: bool = False,
-            size: str | None = None, llm_actors: str | None = None) -> dict:
+            size: str | None = None, llm_actors: str | None = None, deeds_only: bool = False) -> dict:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("choose a model for the AI")
         model, actor_model = model.strip(), (actor_model or "").strip() or None
@@ -330,7 +331,7 @@ class LiveGames:
         labels = actor_controller_labels(sc, actor_model, ",".join(others) if actor_model else None)
         if human:
             labels[human] = "human"
-        header = make_header(sc, seed, turns, model, "live", labels)
+        header = make_header(sc, seed, turns, model, "live", labels, deeds_only is True)
         header.options = {"scenario": file.name, "variant": variant, "actor_model": actor_model, "human": human,
                           "llm_actors": ",".join(others) or None, **options}
         name = f"{slug(sc.id)}-{slug(human or 'watch')}-s{seed}-{secrets.token_hex(3)}"
@@ -404,10 +405,11 @@ class LiveGames:
             sc = load_scenario(self._scenario_file(o.get("scenario")), o.get("variant"))
             others = o.get("llm_actors") or ",".join(a.id for a in sc.actors if a.id != human)
             ctrls = build_actor_controllers(sc, o.get("actor_model"), others if o.get("actor_model") else None,
-                                            completion=self.completion)
+                                            completion=self.completion, deeds_only=header.deeds_only)
             model = header.ai_controller
             ai = (FakeAIController() if controller_source(model) == "fake"
-                  else LLMAIController(model, load_catalog(), {a.id for a in sc.actors}, completion=self.completion))
+                  else LLMAIController(model, load_catalog(), {a.id for a in sc.actors}, completion=self.completion,
+                                       deeds_only=header.deeds_only))
             game = LiveGame(run_id, sc, lambda: Session.resume(sc, path, ctrls), ai, human)
             if human:
                 ctrls[human] = HumanController(game)

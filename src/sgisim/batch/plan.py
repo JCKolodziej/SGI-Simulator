@@ -15,6 +15,7 @@ class Combo(BaseModel, frozen=True):
     ai_model: str
     actor_model: str | None = None
     llm_actors: str | None = None
+    deeds_only: bool = False
 
     @property
     def llm_selection(self) -> str | None:
@@ -24,7 +25,7 @@ class Combo(BaseModel, frozen=True):
 
 def matrix(scenarios: list[str | Path], ai_models: list[str], actor_models: list[str | None] | None = None,
            variants: list[str] | None = None, llm_actors: str | None = None,
-           sizes: list[str] | None = None) -> list[Combo]:
+           sizes: list[str] | None = None, deeds_only: bool = False) -> list[Combo]:
     actor_models = actor_models or [None]
     combos = []
     for path in scenarios:
@@ -37,7 +38,7 @@ def matrix(scenarios: list[str | Path], ai_models: list[str], actor_models: list
             for model in ai_models:
                 for actor_model in actor_models:
                     combos.append(Combo(scenario=str(path), variant=variant, ai_model=model, actor_model=actor_model,
-                                        llm_actors=(llm_actors or "auto") if actor_model else None))
+                                        llm_actors=(llm_actors or "auto") if actor_model else None, deeds_only=deeds_only))
     return combos
 
 
@@ -52,5 +53,6 @@ def load_experiment(path: str | Path) -> tuple[list[Combo], dict]:
             scenario = path.parent / scenario
         combos.append(Combo(scenario=str(scenario), variant=with_size(c.get("variant", "default"), c.get("size")),
                             ai_model=c["model"],
-                            actor_model=c.get("actor_model"), llm_actors=c.get("llm_actors")))
+                            actor_model=c.get("actor_model"), llm_actors=c.get("llm_actors"),
+                            deeds_only=bool(c.get("deeds_only"))))
     return combos, settings

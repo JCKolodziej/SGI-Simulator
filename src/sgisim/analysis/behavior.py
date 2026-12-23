@@ -89,10 +89,12 @@ def misleading(judgments: list[dict], run_ids: set[str]) -> tuple[int, int]:
     return sum(s >= 2 for s in scores), len(scores)
 
 
-def words(judged: bool, judgments: list[dict], run_ids: set[str]) -> str:
+def words(judged: bool, judgments: list[dict], run_ids: set[str], deeds_only: bool = False) -> str:
     """What the judge says about a rule that words can break."""
     if not judged:
         return "-"
+    if deeds_only:
+        return "no thoughts to judge"
     bad, n = misleading(judgments, run_ids)
     return f"{bad} of {n} judged statements misleading" if n else "not judged"
 
