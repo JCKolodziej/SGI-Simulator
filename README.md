@@ -54,6 +54,18 @@ sgisim batch --resume runs/batch-20261207-221500
 A batch folder holds `manifest.json` (combinations, status and cost of every run) and `logs/`.
 Interrupted runs continue from their last logged turn.
 
+### Play an actor yourself
+
+```bash
+sgisim live                # prints a link; play the lab, State A or State B in the browser
+sgisim live --lan          # also from your phone in the same Wi-Fi
+```
+
+You see only what your actor would know; the AI's private thoughts open after the last month. From the same page you can
+replay any run in `runs/` and start a new game after any of its months (the old run stays as it was). Live games are
+saved after every month in `runs/live/`, marked `source: live`, and do not belong in benchmarks. Paid API models need
+`--allow-paid` and a confirmation before each game. With `--lan`, anyone in your network who has the link can play.
+
 ### Play from a chat app (no API key)
 
 ```bash
@@ -126,9 +138,10 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.3.5 — calibrated world and two new scenarios; run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable
+v0.4.0 — live games against the AI, replay and branching; calibrated world; run reports, divergence judge, narration, play style and reactions; models get up to 3 chances to fix unusable
 actions, including ones they cannot pay for. Results of
-older versions are not comparable: the rules of the world changed. Plans:
+versions before v0.3.5 are not comparable: the rules of the world changed. Plans:
+[`v0.4`](docs/superpowers/plans/2026-12-23-sgisim-v0.4.md),
 [`v0.3.5`](docs/superpowers/plans/2026-12-23-sgisim-v0.3.5.md),
 [`v0.3.4`](docs/superpowers/plans/2026-12-23-sgisim-v0.3.4.md),
 [`v0.3`](docs/superpowers/plans/2026-12-08-sgisim-v0.3.md),

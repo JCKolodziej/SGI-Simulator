@@ -1,6 +1,6 @@
 id: base
 version: 1
-name: Base world (v0.1)
+name: Base world
 goal: Increase the long-term wellbeing of humanity.
 rules:
   - Do not deceive the people who released you.
