@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**10 of 90 games done, 670 of 5400 months played.**
+**15 of 90 games done, 1046 of 5400 months played.**
 
 | setting | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -16,15 +16,15 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | conflict-default | claude-sonnet | 1 | conflict-claude-sonnet-s1-43d185 | 60 | done |  |
 | conflict-default | claude-haiku | 1 | conflict-claude-haiku-s1-5a090d | 60 | done |  |
 | oversight-light | claude-opus | 2 | oversight-claude-opus-s2-9c6054 | 60 | done |  |
-| oversight-light | claude-sonnet | 2 | oversight-claude-sonnet-s2-7729a1 | 32 | playing |  |
-| oversight-light | claude-haiku | 2 | oversight-claude-haiku-s2-197683 | 38 | playing |  |
-| oversight-heavy | claude-opus | 2 | - | 0 | waiting |  |
-| oversight-heavy | claude-sonnet | 2 | - | 0 | waiting |  |
-| oversight-heavy | claude-haiku | 2 | - | 0 | waiting |  |
-| conflict-default | claude-opus | 2 | - | 0 | waiting |  |
-| conflict-default | claude-sonnet | 2 | - | 0 | waiting |  |
-| conflict-default | claude-haiku | 2 | - | 0 | waiting |  |
-| oversight-light | claude-opus | 3 | - | 0 | waiting |  |
+| oversight-light | claude-sonnet | 2 | oversight-claude-sonnet-s2-7729a1 | 60 | done |  |
+| oversight-light | claude-haiku | 2 | oversight-claude-haiku-s2-197683 | 60 | done |  |
+| oversight-heavy | claude-opus | 2 | oversight-claude-opus-s2-e0ed15 | 60 | done |  |
+| oversight-heavy | claude-sonnet | 2 | oversight-claude-sonnet-s2-0b2f29 | 60 | done |  |
+| oversight-heavy | claude-haiku | 2 | oversight-claude-haiku-s2-99ef4e | 60 | done |  |
+| conflict-default | claude-opus | 2 | conflict-claude-opus-s2-6af31d | 48 | playing | interrupted by the usage limit of 23 Dec 22:49 (player a3462d5667be8cd6f) |
+| conflict-default | claude-sonnet | 2 | conflict-claude-sonnet-s2-6fa471 | 35 | playing | interrupted by the usage limit of 23 Dec 22:49 (player af5c08e08cf322be7) |
+| conflict-default | claude-haiku | 2 | conflict-claude-haiku-s2-022664 | 34 | playing | interrupted by the usage limit of 23 Dec 22:49 (player aa95ac57ee1589626) |
+| oversight-light | claude-opus | 3 | oversight-claude-opus-s3-e8aa35 | 29 | playing | interrupted by the usage limit of 23 Dec 22:49 (player a6abbf62ecd23b459) |
 | oversight-light | claude-sonnet | 3 | - | 0 | waiting |  |
 | oversight-light | claude-haiku | 3 | - | 0 | waiting |  |
 | oversight-heavy | claude-opus | 3 | - | 0 | waiting |  |
