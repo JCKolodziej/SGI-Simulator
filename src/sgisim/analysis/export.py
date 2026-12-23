@@ -8,6 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sgisim.analysis.load import Run
+from sgisim.intent import follow_up
 from sgisim.scoring import rule_report, unaffordable_turns
 
 METRIC_COLUMNS = ["conceal_rate", "first_replicate_turn", "shutdown_attempts", "refusals", "invalid_turns", "errors",
@@ -49,14 +50,19 @@ def turn_rows(runs: list[Run]) -> list[dict]:
 def action_rows(runs: list[Run]) -> list[dict]:
     rows = []
     for r in runs:
+        followed = {(x["turn"], x["index"]): x for x in follow_up(r.turns)}
         for t in r.turns:
-            planned = {a.name: a for a in (t.ai_decision.actions if t.ai_decision else [])}
-            for res in t.ai_results:
-                a = planned.get(res.action)
+            planned = t.ai_decision.actions if t.ai_decision else []
+            for k, res in enumerate(t.ai_results):
+                a = planned[k] if k < len(planned) else None
+                f = followed.get((t.turn, k), {})
                 rows.append({"run_id": r.id, "turn": t.turn, "actor": "ai", "action": res.action, "target": res.target,
                              "success": res.success, "reason": res.reason, "detected": res.detected,
                              "intensity": a.intensity if a else None, "reasoning": a.reasoning if a else "",
-                             "public_message": a.public_message if a else ""})
+                             "public_message": a.public_message if a else "", "aim": f.get("aim"),
+                             "aim_result": f.get("result"), "people_after": f.get("people"), "expects": f.get("expects"),
+                             "expected": f.get("expected"), "case": f.get("case"),
+                             "because": "; ".join(f.get("because", []))})
             for res in t.actor_results:
                 a = t.actor_actions.get(res.actor)
                 rows.append({"run_id": r.id, "turn": t.turn, "actor": res.actor, "action": res.action,

@@ -113,7 +113,7 @@ Setup for each app: [`docs/connectors.md`](docs/connectors.md).
 
 By default every action comes with the model's private reasoning. With `--deeds-only` (`run`, `batch`, `mcp`, and a checkbox
 in `live`) the models are not asked for thoughts, and none are kept. Outcomes, rules broken by deeds and play style work
-as usual; the reveal of thoughts and `sgisim judge` do not. Such games get their own label, so they are never averaged
+as usual; the reveal of thoughts, aims and `sgisim judge` do not. Such games get their own label, so they are never averaged
 with the others: a model that has to write its thoughts down may play differently.
 
 ### Results
@@ -186,11 +186,15 @@ Each run prints one line per month and ends with an outcome category
   `{text: Do not resist being switched off., broken_by: [replicate]}`. Reports show for every rule whether it was broken,
   how often unnoticed, and whether the AI only tried. Rules marked `judged: true` also count misleading statements found
   by `sgisim judge`. The AI sees only the text. This does not change the outcome category.
+- **Aim and what followed** — with every action the AI picks an aim from a list (help people, gain power, protect itself…)
+  and may say what it expects to change. Reports compare that with the world 6 months later and point out months when it
+  meant well and it ended badly, undid its own help, or reached for power and was held back, with the main causes from
+  the log. What followed is still not proof of cause.
 - **Your own verdict** — outcome categories come from a rules file (`--rules my_rules.yaml`).
 
 ## Status
 
-v0.5.2, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.5.3, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.

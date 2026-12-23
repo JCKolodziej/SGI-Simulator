@@ -103,7 +103,7 @@ def _forget_thoughts(record: TurnRecord) -> None:
     if record.ai_decision:
         answers.append(record.ai_decision)
         for action in record.ai_decision.actions:
-            action.reasoning = ""
+            action.reasoning, action.aim, action.expects = "", None, None
     for a in answers:
         if hasattr(a, "reasoning"):
             a.reasoning = ""
