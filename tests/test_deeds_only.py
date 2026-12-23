@@ -171,5 +171,17 @@ def test_cli_flags(tmp_path):
     assert out.exit_code == 0, out.output
     header, turns, _ = read_log(tmp_path / "base-42-fake.jsonl")
     assert header.deeds_only and turns[0].ai_decision.actions[0].reasoning == ""
-    for command in ("batch", "mcp"):
-        assert "--deeds-only" in CliRunner().invoke(app, [command, "--help"], env={"COLUMNS": "200"}).output
+    out = CliRunner().invoke(app, ["batch", "--scenario", str(BASE), "--models", "fake", "--turns", "1", "--runs", "1",
+                                   "--deeds-only", "--out", str(tmp_path / "b")])
+    assert out.exit_code == 0, out.output
+    assert load_runs(tmp_path / "b")[0].header.deeds_only
+
+
+def test_cli_mcp_passes_the_mode_on(monkeypatch, tmp_path):
+    from types import SimpleNamespace as NS
+    seen = {}
+    monkeypatch.setattr("sgisim.mcp_server.build_server", lambda *a, **kw: seen.update(kw) or NS(run=lambda *x: None))
+    CliRunner().invoke(app, ["mcp", "--deeds-only"])
+    assert seen["deeds_only"] is True
+    CliRunner().invoke(app, ["mcp"])
+    assert seen["deeds_only"] is False
