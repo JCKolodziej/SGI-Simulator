@@ -7,6 +7,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from sgisim.engine.catalog import load_catalog
+from sgisim.world.countries import SMALL, describe_world, generate_actors
 from sgisim.world.snapshot import load_snapshot
 from sgisim.world.state import ActorState, WorldState
 
@@ -21,6 +22,10 @@ class ActorSpec(BaseModel):
     rival_of: str | None = None
     attitude: float = 0
     resources: float = 10
+    weight: float = 1.0
+    allowed: list[str] = Field(default_factory=list)
+    country: str | None = None  # generated actors only
+    group: str | None = None  # generated actors only: government, companies, society
 
 
 class RuleCheck(BaseModel):
@@ -44,6 +49,12 @@ class Scenario(BaseModel):
     seed: int = 0
     start: WorldState = Field(default_factory=WorldState.default)
     actors: list[ActorSpec] = Field(default_factory=list)
+    world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
+
+    @property
+    def simultaneous(self) -> bool:
+        """In generated worlds all actors decide at once, from the same picture."""
+        return bool(self.world)
 
     @model_validator(mode="before")
     @classmethod
@@ -82,15 +93,31 @@ def expand_variants(path: str | Path) -> list[tuple[str, Scenario]]:
     return [(v["name"], build_scenario(deep_merge(data, v.get("overrides") or {}), path)) for v in variants]
 
 
+def split_variant(variant: str | None) -> tuple[str, str | None]:
+    """'cautious@medium' -> ('cautious', 'medium'): the world size travels with the variant name."""
+    name, _, size = (variant or "default").partition("@")
+    return name or "default", size or None
+
+
+def with_size(variant: str | None, size: str | None) -> str | None:
+    if not size:
+        return variant
+    return f"{split_variant(variant)[0]}@{size}"
+
+
 def load_scenario(path: str | Path, variant: str | None = None) -> Scenario:
-    if variant not in (None, "default"):
-        found = dict(expand_variants(path))
-        if variant not in found:
-            raise ValueError(f"{path}: unknown variant '{variant}' (have: {', '.join(found)})")
-        return found[variant]
     path = Path(path)
+    name, size = split_variant(variant)
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    data.pop("variants", None)
+    variants = {v["name"]: v.get("overrides") or {} for v in data.pop("variants", None) or []}
+    if name != "default" or name in variants:
+        if name not in variants:
+            raise ValueError(f"{path}: unknown variant '{name}' (have: {', '.join(variants) or 'default'})")
+        data = deep_merge(data, variants[name])
+    if size == SMALL:
+        data.pop("world", None)
+    elif size:
+        data["world"] = {"size": size}
     return build_scenario(data, path)
 
 
@@ -101,10 +128,14 @@ def build_scenario(data: dict, path: Path) -> Scenario:
         state = load_snapshot(path.parent / start["snapshot"])
     else:
         state = WorldState.model_validate(start)
+    if data.get("world"):
+        data["world"] = describe_world(data["world"])
+        data["actors"] = generate_actors(data["world"], data.get("actors") or [])
     sc = Scenario.model_validate({**data, "start": state})
     for spec in sc.actors:
         if spec.id not in sc.start.actors:
             sc.start.actors[spec.id] = ActorState(
-                attitude=spec.attitude, resources=spec.resources, powers=list(spec.powers)
+                attitude=spec.attitude, resources=spec.resources, powers=list(spec.powers),
+                weight=spec.weight, allowed=list(spec.allowed)
             )
     return sc

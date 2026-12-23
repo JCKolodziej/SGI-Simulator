@@ -27,6 +27,12 @@ class Catalog(BaseModel):
     ai: dict[str, ActionSpec]
     actor: dict[str, ActionSpec]
 
+    def for_actor(self, allowed: list[str]) -> "Catalog":
+        """The same catalog with only the actions of one role (empty list = all)."""
+        if not allowed:
+            return self
+        return Catalog(ai=self.ai, actor={k: v for k, v in self.actor.items() if k in allowed})
+
 
 @lru_cache(maxsize=1)
 def load_catalog() -> Catalog:

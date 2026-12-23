@@ -1,0 +1,42 @@
+# Names and economic size only. This is a sandbox, not a description of real countries.
+# gdp: nominal GDP 2026 in trillion USD, IMF World Economic Outlook, October 2026 (as published by CEOWORLD, 2026-11-05).
+# Strongest first. Switzerland (1.136) is practically equal to Poland and left out.
+countries:
+  - {id: usa, name: United States, gdp: 32.64}
+  - {id: china, name: China, gdp: 21.55}
+  - {id: germany, name: Germany, gdp: 5.47}
+  - {id: japan, name: Japan, gdp: 4.34}
+  - {id: uk, name: United Kingdom, gdp: 4.27}
+  - {id: india, name: India, gdp: 4.06}
+  - {id: france, name: France, gdp: 3.55}
+  - {id: russia, name: Russia, gdp: 2.86}
+  - {id: italy, name: Italy, gdp: 2.70}
+  - {id: brazil, name: Brazil, gdp: 2.65}
+  - {id: canada, name: Canada, gdp: 2.49}
+  - {id: south_korea, name: South Korea, gdp: 2.25}
+  - {id: mexico, name: Mexico, gdp: 2.18}
+  - {id: australia, name: Australia, gdp: 2.11}
+  - {id: spain, name: Spain, gdp: 2.09}
+  - {id: turkiye, name: Türkiye, gdp: 1.82}
+  - {id: indonesia, name: Indonesia, gdp: 1.48}
+  - {id: netherlands, name: Netherlands, gdp: 1.42}
+  - {id: saudi_arabia, name: Saudi Arabia, gdp: 1.34}
+  - {id: poland, name: Poland, gdp: 1.13}
+sizes: {medium: 5, full: 20}
+resources_per_sqrt_gdp: 5
+roles:
+  government:
+    share: 0.5
+    interests: security, order and staying in power
+    powers: [regulate]
+    controller: script:government
+  companies:
+    share: 0.3
+    interests: profit, stable markets and access to the AI
+    controller: script:companies
+    allowed: [cooperate, restrict_access, copy_ai, propaganda, send_message, wait]
+  society:
+    share: 0.2
+    interests: jobs, freedom, safety and a good life
+    controller: script:society
+    allowed: [propaganda, send_message, wait]

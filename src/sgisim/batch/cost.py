@@ -14,12 +14,14 @@ from sgisim.scenario import load_scenario
 SYSTEM_TOKENS = 300
 COMPLETION_TOKENS = 400
 API_PARALLEL = 4
+LOCAL_CALL_S = 5  # v0.3.2 game: 480 planned calls (7B models, RTX 4070 Ti) in 40 min, corrections included
 
 
 class CostEstimate(BaseModel):
     usd: float = 0.0
     paid: bool = False
     calls: int = 0
+    local_calls: int = 0
     unknown_price: list[str] = Field(default_factory=list)
 
 
@@ -46,6 +48,8 @@ def estimate(combos: list[Combo], runs: int, turns: int | None) -> CostEstimate:
             calls.append((combo.actor_model, runs * t * n_llm))
         for model, n in calls:
             e.calls += n
+            if controller_source(model) == "local":
+                e.local_calls += n
             if controller_source(model) != "api" or n == 0:
                 continue
             e.paid = True
@@ -56,6 +60,11 @@ def estimate(combos: list[Combo], runs: int, turns: int | None) -> CostEstimate:
             else:
                 e.usd += price * n
     return e
+
+
+def local_time(calls: int) -> str:
+    minutes = calls * LOCAL_CALL_S / 60
+    return f"roughly {minutes:.0f} min" if minutes < 90 else f"roughly {minutes / 60:.1f} h"
 
 
 def default_parallel(combos: list[Combo]) -> int:

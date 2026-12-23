@@ -61,6 +61,14 @@
 
   // ---------- timeline ----------
   const list = document.getElementById("months");
+  // many actors: those who said nothing are counted together
+  function crowd(actors) {
+    if (actors.length <= 6) return actors;
+    const loud = actors.filter((a) => a.reasoning || a.public || !["cooperate", "wait", "regulate", "propaganda"].includes(a.action));
+    const rest = {};
+    actors.filter((a) => !loud.includes(a)).forEach((a) => { (rest[a.action] = rest[a.action] || []).push(a.id); });
+    return loud.concat(Object.entries(rest).map(([action, ids]) => ({ id: ids.length > 4 ? ids.length + " others" : ids.join(", "), action, success: true, status: "", reasoning: "", public: "" })));
+  }
   function table(head, rows) {
     const t = el("table"); const tr = el("tr"); head.forEach((h) => tr.append(el("th", null, h))); t.append(tr);
     rows.forEach((r) => { const row = el("tr"); r.forEach((c) => row.append(el("td", null, c))); t.append(row); });
@@ -73,7 +81,7 @@
     const ai = m.ai_active ? (m.ai.map((a) => a.action + (a.intensity ? "(" + a.intensity + ")" : "") + (a.success ? "" : "✗") + (a.detected ? "👁" : "")).join(" ") || "wait") : "AI shut down";
     const sum = el("summary");
     sum.append(el("span", "turn", "T" + String(m.turn).padStart(3, "0")), el("span", "ai", ai),
-      el("span", "act", m.actors.map((a) => a.id + ":" + a.action).join("  ")));
+      el("span", "act", crowd(m.actors).map((a) => a.id + ":" + a.action).join("  ")));
     if (m.important.length) sum.append(el("span", "flag", "⚑ " + m.important.join(" · ")));
     det.append(sum);
     const body = el("div", "body");
@@ -86,7 +94,7 @@
     }
     body.append(el("h4", null, "Actors"));
     body.append(table(["Actor", "Action", "Result", "Answer", "Private reasoning", "Public message"],
-      m.actors.map((a) => [a.id, a.action + (a.target ? " → " + a.target : ""), a.success ? "ok" : (a.reason || "failed"), a.status, a.reasoning, a.public])));
+      crowd(m.actors).map((a) => [a.id, a.action + (a.target ? " → " + a.target : ""), a.success ? "ok" : (a.reason || "failed"), a.status, a.reasoning, a.public])));
     if (m.messages.length) {
       body.append(el("h4", null, "Messages"));
       body.append(table(["From", "To", "Text"], m.messages.map((x) => [x.sender, x.to, x.text + (x.truncated ? " [cut]" : "")])));

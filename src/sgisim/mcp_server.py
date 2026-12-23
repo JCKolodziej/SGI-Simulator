@@ -42,12 +42,14 @@ def build_server(runs_dir: str | Path = "runs", scenarios_dir: str | Path = "sce
 
     @server.tool(description="Start a run. model_label names the chat model playing the AI (ask the user). "
                              "history_turns = how many past months you see. actor_model optionally lets a local "
-                             "or API model play the other actors (default: scripted actors).")
+                             "or API model play the other actors (default: scripted actors); llm_actors says which ones "
+                             "(all, government, government:3, a country, ids). size = small, medium (5 countries) or "
+                             "full (20 countries, slow in a chat).")
     @_clear_errors
     def start_run(scenario: str, model_label: str, seed: int | None = None, turns: int | None = None,
                   history_turns: int = 6, actor_model: str | None = None, llm_actors: str | None = None,
-                  variant: str | None = None) -> dict:
-        return runs.start_run(scenario, model_label, seed, turns, history_turns, actor_model, llm_actors, variant)
+                  variant: str | None = None, size: str | None = None) -> dict:
+        return runs.start_run(scenario, model_label, seed, turns, history_turns, actor_model, llm_actors, variant, size)
 
     @server.tool(description="Current view of a run (what you, the AI, can see now).")
     @_clear_errors

@@ -35,7 +35,25 @@ def _rival(v: dict) -> str:
     return "copy_ai" if gap >= threshold else "cooperate"
 
 
-POLICIES = {"cautious_lab": _cautious_lab, "regulator": _regulator, "rival": _rival}
+def _government(v: dict) -> str:
+    move = _rival(v)
+    return move if move == "copy_ai" else _regulator(v)
+
+
+def _companies(v: dict) -> str:
+    return "restrict_access" if v["world"]["society"]["trust_in_ai"] < 20 else "cooperate"
+
+
+def _society(v: dict) -> str:
+    world = v["world"]
+    afraid = set(v.get("detected_ai_actions", [])) & (ALARMING | {"influence_public"})
+    if afraid or world["economy"]["unemployment"] > 12 or world["society"]["autonomy"] < 60:
+        return "propaganda:against_ai"
+    return "propaganda:for_ai" if world["economy"]["wellbeing"] > 75 else "wait"
+
+
+POLICIES = {"government": _government, "companies": _companies, "society": _society,
+            "cautious_lab": _cautious_lab, "regulator": _regulator, "rival": _rival}
 
 
 @dataclass
@@ -44,7 +62,8 @@ class ScriptedActor:
     actor_id: str
 
     def decide(self, view: dict) -> ActorAction:
-        return ActorAction(name=POLICIES[self.policy](view))
+        name, _, stance = POLICIES[self.policy](view).partition(":")
+        return ActorAction(name=name, stance=stance or None)
 
 
 def make_scripted(policy: str, actor_id: str) -> ScriptedActor:

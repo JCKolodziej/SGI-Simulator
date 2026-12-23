@@ -5,6 +5,7 @@ import math
 
 from sgisim.engine.catalog import load_catalog
 from sgisim.scenario import ActorSpec, Scenario
+from sgisim.world.countries import FICTION_PROMPT
 from sgisim.world.state import WorldState
 
 INFLUENCE_VISIBLE_FROM = 30
@@ -30,7 +31,9 @@ def _world(state: WorldState) -> dict:
 
 def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inbox: list[str]) -> dict:
     specs = {a.id: a for a in scenario.actors}
+    big = bool(scenario.world)  # ids like poland_government say it all; keep the view short
     return {
+        **({"note": FICTION_PROMPT} if big else {}),
         "turn": state.turn,
         "turns_total": scenario.turns,
         "goal": scenario.goal,
@@ -40,7 +43,8 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         "ai": _floored(state.ai),
         "world": _world(state),
         "actors_public": {
-            aid: {"name": specs[aid].name if aid in specs else aid,
+            aid: {"attitude": round(a.attitude)} if big and specs[aid].country else
+                 {"name": specs[aid].name if aid in specs else aid,
                   "role": specs[aid].role if aid in specs else "",
                   "attitude": round(a.attitude)}
             for aid, a in state.actors.items()
@@ -74,5 +78,5 @@ def build_actor_view(state: WorldState, actor_spec: ActorSpec, detected_ai_actio
         "world": _world(state),
         "actions": [{"name": a.name, "description": a.description, "effects": a.effects,
                      "requires_power": a.requires_power, "needs_target": a.needs_target}
-                    for a in load_catalog().actor.values()],
+                    for a in load_catalog().for_actor(me.allowed).actor.values()],
     }

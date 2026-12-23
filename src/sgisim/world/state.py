@@ -56,6 +56,8 @@ class ActorState(BaseModel):
     attitude: float = 0.0
     resources: float = 10.0
     cooldown: int = 0
+    weight: float = 1.0  # how much its actions move the AI and the world
+    allowed: list[str] = Field(default_factory=list)  # actions of its role; empty = all
     powers: list[str] = Field(default_factory=list)
 
 

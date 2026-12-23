@@ -41,6 +41,9 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
     cause = f"actor:{actor_id}:{spec.name}"
     result = ActionResult(action=spec.name, actor=actor_id, target=action.target, success=False)
     actor = state.actors[actor_id]
+    if actor.allowed and spec.name not in actor.allowed:
+        result.reason = "not_allowed_for_role"
+        return result
     if spec.requires_power and spec.requires_power not in actor.powers:
         result.reason = "no_power"
         return result
@@ -58,11 +61,15 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
         return result
     if spec.name == "copy_ai":
         return _attempt_theft(state, actor_id, cause, rng, result)
-    result.effects += apply_effects(state, spec.effects, 1, cause, target=action.target, self_id=actor_id)
+    own = {p: v for p, v in spec.effects.items() if p.startswith("self.")}
+    outside = {p: v for p, v in spec.effects.items() if p not in own}
+    result.effects += apply_effects(state, outside, actor.weight, cause, target=action.target, self_id=actor_id)
+    result.effects += apply_effects(state, own, 1, cause, self_id=actor_id)
     if spec.name == "propaganda":
         for_ai = action.stance == "for_ai" if action.stance in ("for_ai", "against_ai") else actor.attitude >= 0
         result.effects.append(Effect(path="society.trust_in_ai",
-                                     delta=state.apply("society.trust_in_ai", propaganda_shift(state, for_ai)), cause=cause))
+                                     delta=state.apply("society.trust_in_ai",
+                                                       propaganda_shift(state, for_ai) * actor.weight), cause=cause))
     elif spec.name == "send_message" and action.target and action.message:
         msg = make_message(actor_id, action.target, action.message)
         state.deliver(actor_id, msg.to, msg.text)
