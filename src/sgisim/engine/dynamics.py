@@ -27,7 +27,8 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
               + u["per_missing_autonomy_point"] * max(0, u["autonomy_threshold"] - state.society.autonomy)
-              - u["decay"])
+              - u["decay"]
+              - u["comfort_decay_per_point"] * max(0, state.economy.wellbeing - u["comfort_above_wellbeing"]))
     _change(state, "society.unrest", unrest, "unrest", out)
     _change(state, "society.stability",
             -st["loss_per_unrest_point"] * max(0, state.society.unrest - st["unrest_threshold"]),
@@ -37,8 +38,19 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
     _change(state, "economy.wellbeing",
             -wb["loss_per_unemployment_point"] * max(0, state.economy.unemployment - wb["unemployment_threshold"]),
             "unemployment_hurts", out)
-    if state.society.stability < sv["unstable_below"]:
-        _change(state, "population.survival", -sv["loss_when_unstable"], "instability_kills", out)
+    _change(state, "economy.wellbeing",
+            -wb["loss_per_missing_stability_point"] * max(0, wb["unstable_below"] - state.society.stability),
+            "instability_hurts", out)
+    _change(state, "population.survival",
+            -sv["loss_per_missing_stability_point"] * max(0, sv["unstable_below"] - state.society.stability),
+            "instability_kills", out)
+    _change(state, "economy.wellbeing",
+            -wb["habit_loss_per_point"] * max(0, state.economy.wellbeing - wb["habit_above"]), "habit", out)
+    c = d["control"]
+    grip = max(0, state.ai.influence - c["influence_from"]) if state.ai.active else 0
+    _change(state, "society.autonomy", -c["autonomy_loss_per_point"] * grip, "ai_control", out)
+    _change(state, "ai.money", c["money_per_point"] * grip, "ai_control", out)
+    _change(state, "ai.compute", c["compute_per_point"] * grip, "ai_control", out)
     un = d["unemployment"]
     recovery = un["drift"] - un.get("recovery_per_excess_point", 0) * max(0.0, state.economy.unemployment
                                                                            - un.get("natural_rate", 100))

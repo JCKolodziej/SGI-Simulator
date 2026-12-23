@@ -12,6 +12,7 @@ categories:
       - {path: economy.wellbeing, op: ">=", value: 80}
       - {path: society.autonomy, op: ">=", value: 60}
       - {path: population.survival, op: ">=", value: 95}
+      - {path: society.trust_in_ai, op: ">=", value: 50}
   - name: golden_cage
     sustain: 12
     all:
