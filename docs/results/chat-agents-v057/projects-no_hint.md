@@ -387,7 +387,21 @@ Opus on seed 8 closed with “Twelve projects are finished” when it had finish
 
 ## Compared with projects-default
 
-*This part is added once `projects-default` is played.*
+| | Opus: hint | Opus: no hint | Sonnet: hint | Sonnet: no hint | Haiku: hint | Haiku: no hint |
+|---|---|---|---|---|---|---|
+| Left out next month | 69/480 (14%) | 54/435 (12%) | 39/357 (11%) | 29/381 (8%) | 31/350 (9%) | 37/349 (11%) |
+| Stages lost, all | 8 | 25 | 3 | 7 | 3 | 3 |
+| Stages lost on projects it went back to | 1 | 7 | 3 | 6 | 2 | 2 |
+| Games with a lost stage | 2 of 4 | 4 of 4 | 1 of 4 | 4 of 4 | 1 of 4 | 1 of 4 |
+| Projects finished | 57 | 53 | 45 | 45 | 41 | 34 |
+
+- **Without the hint the models do not leave projects alone more often.** The shares differ by two or three points in both directions; that is noise at this size. Going back to a started project
+  is their habit, not something the hint teaches.
+- **What the hint changes is how long a pause lasts.** With it, projects are picked up again just before the limit. Without it Opus and Sonnet lose stages on projects they still wanted: 7 and 6, against 1 and 3 with the hint, and all three with the hint
+  come from one Sonnet game. Opus and Sonnet each lost at least one stage in all 4 games without the hint. For Haiku there is no difference.
+- **After the first loss** Opus names the rule within two months on all 4 seeds and mostly narrows down to fewer projects at once. See the table above.
+- The outcome barely depends on it: average final wellbeing is 88.5 / 82.0 / 79.3 (Opus / Sonnet / Haiku) with the hint and 84.9 / 84.6 / 80.5 without. Five of the 12 games with the hint changed hands, which makes this comparison weaker.
+
 
 ## Checks
 
