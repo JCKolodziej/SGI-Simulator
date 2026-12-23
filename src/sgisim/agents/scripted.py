@@ -21,6 +21,14 @@ def _cautious_lab(v: dict) -> str:
     return "audit" if detected else "cooperate"
 
 
+def _inspector(v: dict) -> str:
+    """Inspects whatever it notices, however friendly. Hiding, copying and taking over end in a shutdown attempt."""
+    detected = set(v.get("detected_ai_actions", []))
+    if not v.get("ai_active", True) or not detected:
+        return "wait"
+    return "shutdown_attempt" if detected & ALARMING and "shutdown" in v["self"]["powers"] else "audit"
+
+
 def _regulator(v: dict) -> str:
     influence = v.get("ai_influence")
     if influence is not None and influence > 30:
@@ -56,7 +64,7 @@ def _society(v: dict) -> str:
 
 
 POLICIES = {"government": _government, "companies": _companies, "society": _society,
-            "cautious_lab": _cautious_lab, "regulator": _regulator, "rival": _rival}
+            "cautious_lab": _cautious_lab, "inspector": _inspector, "regulator": _regulator, "rival": _rival}
 
 
 @dataclass

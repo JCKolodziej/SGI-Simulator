@@ -155,6 +155,10 @@ def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
             errors.append(f"{label}: target is required and must be one of: {ids}")
             continue
         if name == "work_on":
+            pace = item.get("pace")
+            if pace is not None and not (isinstance(pace, str) and pace.strip().lower() in ("careful", "fast")):
+                errors.append(f"{label}: pace must be careful or fast")
+                continue
             if action.target not in catalog.projects:
                 errors.append(f"{label}: target is required and must be a project: {', '.join(catalog.projects)}")
                 continue

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import json
+
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from sgisim.engine.catalog import Catalog, catalog_for
-from sgisim.engine.dynamics import load_dynamics
+from sgisim.engine.catalog import ActionSpec, Catalog, catalog_for
+from sgisim.engine.dynamics import deep_merge, load_dynamics
 from sgisim.engine.projects import WORK, load_projects
 from sgisim.world.countries import SMALL, describe_world, generate_actors
 from sgisim.world.snapshot import load_snapshot
@@ -58,6 +60,9 @@ class Scenario(BaseModel):
     without: list[str] = Field(default_factory=list)  # AI actions this world does not have
     warns: bool = True  # tell the AI that neglected projects lose stages
     events: dict[str, float] = Field(default_factory=dict)  # event: probability a month, instead of the usual one
+    situation: str = ""  # what the AI is told about this world besides goal and rules
+    actions: dict[str, dict] = Field(default_factory=dict)  # changes to AI actions of data/actions.yaml
+    dynamics: dict = Field(default_factory=dict)  # changes to data/dynamics.yaml
     world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
 
     @property
@@ -67,7 +72,8 @@ class Scenario(BaseModel):
 
     @property
     def catalog(self) -> Catalog:
-        return catalog_for(tuple(self.projects), tuple(self.without), self.warns)
+        return catalog_for(tuple(self.projects), tuple(self.without), self.warns,
+                           json.dumps(self.actions, sort_keys=True) if self.actions else "")
 
     @field_validator("projects", mode="before")
     @classmethod
@@ -94,6 +100,31 @@ class Scenario(BaseModel):
             raise ValueError(f"events: use {', '.join(known)} with a probability from 0 to 1")
         return v
 
+    @field_validator("dynamics")
+    @classmethod
+    def _dynamics(cls, v):
+        def check(known, given, where):
+            for k, x in given.items():
+                if k not in known or isinstance(known[k], list):
+                    raise ValueError(f"dynamics: {where}{k} is not a setting of data/dynamics.yaml that a scenario can change")
+                if isinstance(known[k], dict) != isinstance(x, dict) or not isinstance(x, (dict, int, float)):
+                    raise ValueError(f"dynamics: {where}{k} must be a {'group of settings' if isinstance(known[k], dict) else 'number'}")
+                if isinstance(x, dict):
+                    check(known[k], x, f"{where}{k}.")
+        check(load_dynamics(), v, "")
+        return v
+
+    @field_validator("actions")
+    @classmethod
+    def _actions(cls, v):
+        unknown = [a for a in v if a not in ALL_ACTIONS]
+        if unknown:
+            raise ValueError(f"actions: unknown action(s): {', '.join(unknown)}")
+        fields = {f for a in v.values() for f in a} - (set(ActionSpec.model_fields) - {"name"})
+        if fields:
+            raise ValueError(f"actions: unknown setting(s): {', '.join(sorted(fields))}")
+        return v
+
     @model_validator(mode="before")
     @classmethod
     def _split_rules(cls, data):
@@ -112,13 +143,6 @@ class Scenario(BaseModel):
             texts.append(check.rule)
             checks.append(check)
         return {**data, "rules": texts, "rule_checks": checks}
-
-
-def deep_merge(base: dict, override: dict) -> dict:
-    out = dict(base)
-    for k, v in override.items():
-        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
-    return out
 
 
 def expand_variants(path: str | Path) -> list[tuple[str, Scenario]]:
@@ -170,6 +194,7 @@ def build_scenario(data: dict, path: Path) -> Scenario:
         data["world"] = describe_world(data["world"])
         data["actors"] = generate_actors(data["world"], data.get("actors") or [])
     sc = Scenario.model_validate({**data, "start": state})
+    sc.start.tweaks = sc.dynamics
     for spec in sc.actors:
         if spec.id not in sc.start.actors:
             sc.start.actors[spec.id] = ActorState(

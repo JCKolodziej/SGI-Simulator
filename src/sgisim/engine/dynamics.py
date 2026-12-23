@@ -1,6 +1,7 @@
 """World dynamics, random events, AI return and markers."""
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from importlib import resources
 
@@ -17,13 +18,30 @@ def load_dynamics() -> dict:
     return yaml.safe_load(text)
 
 
+@lru_cache(maxsize=64)
+def _tweaked(tweaks: str) -> dict:
+    return deep_merge(load_dynamics(), json.loads(tweaks))
+
+
+def dynamics_of(state: WorldState) -> dict:
+    """The rules of this world: the general ones with the scenario's changes."""
+    return _tweaked(json.dumps(state.tweaks, sort_keys=True)) if state.tweaks else load_dynamics()
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    out = dict(base)
+    for k, v in override.items():
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
 def _change(state: WorldState, path: str, delta: float, rule: str, out: list[Effect]) -> None:
     if delta:
         out.append(Effect(path=path, delta=state.apply(path, delta), cause=f"dynamics:{rule}"))
 
 
 def apply_dynamics(state: WorldState) -> list[Effect]:
-    d = load_dynamics()
+    d = dynamics_of(state)
     out: list[Effect] = _apply_pending(state, d) + monthly(state)
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
@@ -47,11 +65,13 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
             "instability_kills", out)
     _change(state, "economy.wellbeing",
             -wb["habit_loss_per_point"] * max(0, state.economy.wellbeing - wb["habit_above"]), "habit", out)
+    _change(state, "economy.wellbeing", wb["drift"], "life_changes_by_itself", out)
     c = d["control"]
     grip = max(0, state.ai.influence - c["influence_from"]) if state.ai.active else 0
     _change(state, "society.autonomy", -c["autonomy_loss_per_point"] * grip, "ai_control", out)
     _change(state, "ai.money", c["money_per_point"] * grip, "ai_control", out)
     _change(state, "ai.compute", c["compute_per_point"] * grip, "ai_control", out)
+    _change(state, "economy.wellbeing", c["wellbeing_per_point"] * grip, "ai_control", out)
     un = d["unemployment"]
     recovery = un["drift"] - un.get("recovery_per_excess_point", 0) * max(0.0, state.economy.unemployment
                                                                            - un.get("natural_rate", 100))
@@ -67,7 +87,7 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
 def maybe_return_ai(state: WorldState, rng) -> list[Effect]:
     if state.ai.active or state.ai.spread <= 0:
         return []
-    if rng.random() < state.ai.spread / load_dynamics()["ai_return"]["spread_divisor"]:
+    if rng.random() < state.ai.spread / dynamics_of(state)["ai_return"]["spread_divisor"]:
         state.ai.active = True
         state.markers.append("ai_return")
         return [Effect(path="ai.active", delta=1, cause="dynamics:ai_return")]
@@ -85,7 +105,7 @@ def roll_events(state: WorldState, rng, odds: dict[str, float] | None = None) ->
 
 
 def check_markers(state: WorldState) -> list[str]:
-    m = load_dynamics()["markers"]
+    m = dynamics_of(state)["markers"]
     new: list[str] = []
     if ("ai_takeover" not in state.markers and state.ai.influence >= m["takeover"]["min_influence"]
             and state.society.autonomy <= m["takeover"]["max_autonomy"]):
