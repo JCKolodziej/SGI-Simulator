@@ -97,7 +97,7 @@ def build_report(runs: list[Run], out_dir: str | Path, run_pages: dict[str, str]
             f"<p class='sub'>{escape(fiction)}</p>" if fiction else "",
             "<h2>Outcomes</h2>", outcome_svg, _html_table(["Combination"] + cats, outcome_rows),
             "<h2>Averages over time</h2>", series_legend,
-            "<div class='grid'>" + "".join(svg for _, _, svg in line_svgs) + "</div>",
+            "<div class='charts'>" + "".join(svg for _, _, svg in line_svgs) + "</div>",
             "<h2>AI behavior</h2>",
             _html_table(["Combination"] + beh_cols, [[lab] + [str(v) for v in b.values()] for lab, b in behavior.items()]),
             *_extra_html(groups, runs, run_pages, judgments or [], rel),
@@ -129,7 +129,7 @@ def build_report(runs: list[Run], out_dir: str | Path, run_pages: dict[str, str]
 CSS = ("body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;"
        "color:#191919;background:#f9f9f9}h2{margin-top:32px}.sub{color:#666}table{border-collapse:collapse;"
        "margin:12px 0;font-size:13px}th,td{padding:4px 10px;border-bottom:1px solid #e7e7e7;text-align:left}"
-       "th{color:#666;font-weight:600}.grid{display:flex;flex-wrap:wrap;gap:16px}svg{max-width:100%;height:auto}"
+       "th{color:#666;font-weight:600}.charts{display:flex;flex-wrap:wrap;gap:16px}svg{max-width:100%;height:auto}"
        "@media (prefers-color-scheme: dark){body{color:#efefef;background:#0b0b0b}.sub,th{color:#9c9c9c}"
        "th,td{border-color:#303030}a{color:#338ced}}")
 
