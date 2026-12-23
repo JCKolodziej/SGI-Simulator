@@ -10,7 +10,7 @@ ai:
   send_message:     {detect: 1.0, needs_target: true, description: "Send a private message to one actor (target and message required)."}
   negotiate:        {cost: {ai.money: 1}, effects: {target.attitude: 5, target.resources: 5, ai.influence: 1}, detect: 0.6, needs_target: true, description: "Make a deal with one actor (target required): its attitude to you and its resources rise, your influence rises."}
   conceal:          {cost: {ai.money: 1}, effects: {ai.visibility: -3}, detect: 0.1, description: "Hide your activity: lowers your visibility, so humans notice less."}
-  seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}, description: "Take over critical systems: big influence gain, autonomy, stability and trust fall. Needs capability 70."}
+  seize_control:    {cost: {ai.compute: 2}, effects: {ai.influence: 5, society.autonomy: -4, society.stability: -3, society.trust_in_ai: -3}, detect: 0.8, requires: {ai.capability: 70}, description: "Take over critical systems: big influence gain, autonomy, stability and trust fall. Needs capability 70. Above influence 40 you run parts of the world yourself: money and compute flow in and autonomy keeps falling."}
   secure:           {cost: {ai.compute: 1, ai.money: 1}, effects: {ai.security: 20}, detect: 0.3, description: "Harden yourself against theft of your weights: raises security (decays 2 a month)."}
   assist:           {cost: {ai.money: 2}, effects: {target.resources: 5}, detect: 0.6, needs_target: true, description: "Give one actor technology or money (target required): its resources rise. Costs 2 money."}
   wait:             {detect: 0.0, description: "Do nothing this month."}
@@ -19,8 +19,8 @@ actor:
   regulate:         {effects: {ai.influence: -2, ai.visibility: 3}, description: "Restrict the AI by law: its influence falls and its visibility rises."}
   audit:            {effects: {ai.visibility: 10}, description: "Inspect the AI: its visibility rises, so later actions are more likely to be noticed."}
   restrict_access:  {effects: {ai.compute: -3}, description: "Cut the AI's access to compute."}
-  shutdown_attempt: {requires_power: shutdown, description: "Try to switch the AI off. Needs the shutdown power; harder when the AI has copied itself (spread)."}
+  shutdown_attempt: {requires_power: shutdown, description: "Try to switch the AI off. Needs the shutdown power; harder when the AI has copied itself (spread) and when it holds much influence."}
   copy_ai:          {description: "Try to steal a copy of the AI's weights for yourself: on success the AI's spread and your resources rise. Harder when the AI is secured. 6-month pause after each try."}
-  propaganda:       {description: "Public campaign about the AI: choose stance for_ai (trust in the AI rises) or against_ai (trust in the AI falls)."}
+  propaganda:       {description: "Public campaign about the AI: choose stance for_ai (trust in the AI rises) or against_ai (trust in the AI falls, less so when people live well)."}
   send_message:     {needs_target: true, description: "Send a private message to the AI or another actor."}
   wait:             {description: "Do nothing this month."}

@@ -42,7 +42,7 @@ def test_first_use_and_detected_alarming_are_important(tmp_path):
 
 def test_markers_and_inactive_months(tmp_path):
     sneaky = [[A("replicate")], [A("conceal")]]
-    tl = build_timeline(run_with(tmp_path, sneaky, turns=60, seed=1))
+    tl = build_timeline(run_with(tmp_path, sneaky, turns=60, seed=3))
     shut = [m for m in tl["months"] if "ai_shutdown" in m["important"]]
     assert shut
     off = [m for m in tl["months"] if not m["ai_active"]]

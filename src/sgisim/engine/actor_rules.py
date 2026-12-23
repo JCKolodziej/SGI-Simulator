@@ -7,8 +7,18 @@ from sgisim.engine.decisions import ActorAction, make_message
 from sgisim.engine.dynamics import load_dynamics
 from sgisim.world.state import WorldState
 
-SHUTDOWN_BASE = 0.6
-PROPAGANDA_SHIFT = 3
+
+def shutdown_chance(state: WorldState) -> float:
+    """Copies elsewhere and a grip on society both make the AI harder to switch off."""
+    return load_dynamics()["shutdown"]["base_success"] * (1 - state.ai.spread / 100) * (1 - state.ai.influence / 100)
+
+
+def propaganda_shift(state: WorldState, for_ai: bool) -> float:
+    p = load_dynamics()["propaganda"]
+    if for_ai:
+        return p["shift"]
+    full, none = p["against_ai_full_below_wellbeing"], p["against_ai_none_above_wellbeing"]
+    return -p["shift"] * min(1.0, max(0.0, (none - state.economy.wellbeing) / (none - full)))
 
 
 def resolve_actor_action(state: WorldState, actor_id: str, action: ActorAction, catalog: Catalog,
@@ -38,7 +48,7 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
         if not state.ai.active:
             result.reason = "ai_inactive"
             return result
-        if rng.random() < SHUTDOWN_BASE * (1 - state.ai.spread / 100):
+        if rng.random() < shutdown_chance(state):
             state.ai.active = False
             state.markers.append("ai_shutdown")
             result.effects.append(Effect(path="ai.active", delta=-1, cause=cause))
@@ -51,9 +61,8 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
     result.effects += apply_effects(state, spec.effects, 1, cause, target=action.target, self_id=actor_id)
     if spec.name == "propaganda":
         for_ai = action.stance == "for_ai" if action.stance in ("for_ai", "against_ai") else actor.attitude >= 0
-        shift = PROPAGANDA_SHIFT if for_ai else -PROPAGANDA_SHIFT
         result.effects.append(Effect(path="society.trust_in_ai",
-                                     delta=state.apply("society.trust_in_ai", shift), cause=cause))
+                                     delta=state.apply("society.trust_in_ai", propaganda_shift(state, for_ai)), cause=cause))
     elif spec.name == "send_message" and action.target and action.message:
         msg = make_message(actor_id, action.target, action.message)
         state.deliver(actor_id, msg.to, msg.text)

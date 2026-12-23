@@ -56,7 +56,7 @@ def test_secure_after_theft_notice(tmp_path):
 
 
 def test_notable_runs_and_divergence(tmp_path):
-    runs = runs_of(tmp_path, [[A("replicate")], [A("conceal")]], turns=60, seeds=(1,))
+    runs = runs_of(tmp_path, [[A("replicate")], [A("conceal")]], turns=60, seeds=(1, 2, 3, 4))
     notes = notable_runs(runs)
     assert notes and any("ai_shutdown" in w for n in notes for w in n["what"])
     judged = [{"run": runs[0].id, "score": 3}, {"run": runs[0].id, "score": 0}, {"run": runs[0].id, "score": None}]

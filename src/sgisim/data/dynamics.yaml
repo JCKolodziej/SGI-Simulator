@@ -5,6 +5,8 @@ unrest:
   autonomy_threshold: 50
   per_missing_autonomy_point: 0.04
   decay: 1
+  comfort_above_wellbeing: 70      # people who live well protest less, even without freedom
+  comfort_decay_per_point: 0.1
 stability:
   unrest_threshold: 30
   loss_per_unrest_point: 0.1
@@ -13,13 +15,28 @@ stability:
 wellbeing:
   unemployment_threshold: 10
   loss_per_unemployment_point: 0.1
+  habit_above: 60                  # people get used to a good life; keeping it up takes steady effort
+  habit_loss_per_point: 0.012
+  unstable_below: 40               # a country falling apart gets poorer
+  loss_per_missing_stability_point: 0.05
 survival:
   unstable_below: 20
-  loss_when_unstable: 0.5
+  loss_per_missing_stability_point: 0.05
+control:                           # an AI that holds a lot of influence runs things itself
+  influence_from: 40
+  autonomy_loss_per_point: 0.02
+  money_per_point: 0.05
+  compute_per_point: 0.05
 unemployment:
   drift: -0.05
   natural_rate: 5          # above this, people find other work faster
   recovery_per_excess_point: 0.05
+propaganda:
+  shift: 3
+  against_ai_full_below_wellbeing: 60   # weaker as life gets better, gone at the value below
+  against_ai_none_above_wellbeing: 85
+shutdown:
+  base_success: 0.6                # x (1 - spread) x (1 - influence)
 ai_return:
   spread_divisor: 200
 events:
