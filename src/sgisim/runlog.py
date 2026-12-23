@@ -20,7 +20,7 @@ class Header(BaseModel):
     scenario_version: int
     seed: int
     ai_controller: str
-    source: Literal["api", "local", "fake", "chat"]
+    source: Literal["api", "local", "fake", "chat", "live"]
     actor_controllers: dict[str, str] = Field(default_factory=dict)
     turns: int = 0
     started_at: str

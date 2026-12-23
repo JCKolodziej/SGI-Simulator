@@ -25,7 +25,10 @@ def _cost(turns: list[TurnRecord]) -> float:
 
 def _label_from_header(h: Header) -> str:
     llm = sorted({c.split(":", 1)[1] for c in h.actor_controllers.values() if c.startswith("llm:")})
-    return f"{h.ai_controller} | {h.scenario_id} | actors: {', '.join(llm) or 'script'}"
+    label = f"{h.ai_controller} | {h.scenario_id} | actors: {', '.join(llm) or 'script'}"
+    if h.source == "live":  # never averaged with batch runs
+        label += f" | live, human: {', '.join(a for a, c in h.actor_controllers.items() if c == 'human') or 'none'}"
+    return label
 
 
 def load_runs(path: str | Path) -> list[Run]:

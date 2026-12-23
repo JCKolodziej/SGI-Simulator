@@ -1,4 +1,4 @@
-"""Command line: `sgisim run`."""
+"""Command line."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -302,6 +302,23 @@ def mcp(
                                          allowed_origins=[f"https://{h}" for h in allow_host])
     typer.echo(f"sgisim MCP server on http://{host}:{port}/mcp", err=True)
     server.run("streamable-http", host=host, port=port, transport_security=security)
+
+
+@app.command()
+def live(
+    lan: bool = typer.Option(False, "--lan", help="Also open the page to other devices in your network, e.g. your phone."),
+    port: int = typer.Option(8770, help="Port of the page."),
+    allow_paid: bool = typer.Option(False, "--allow-paid", help="Let games use paid API models (asks before each game)."),
+    runs_dir: Path = typer.Option(Path("runs"), help="Folder with runs; live games go to live/ inside it."),
+    scenarios_dir: Path = typer.Option(Path("scenarios"), help="Folder with scenario files."),
+) -> None:
+    """Play an actor against the AI in the browser, month by month; replay runs and branch from any month."""
+    from sgisim.live.server import serve
+
+    if not list(scenarios_dir.glob("*.yaml")):
+        typer.echo(f"No scenarios in {scenarios_dir}", err=True)
+        raise typer.Exit(code=2)
+    serve(runs_dir, scenarios_dir, port, lan, allow_paid, typer.echo)
 
 
 if __name__ == "__main__":

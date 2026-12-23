@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SGI Simulator live</title>
+<style>
+:root{--paper:#eaf0ef;--sheet:#f8fbfa;--ink:#143331;--soft:#4d6a67;--rule:#c3d1cf;--petrol:#17635c;--on:#ffffff;--ai:#8c2468;--aiwash:#f3e4ee;--pick:#d9e9e6;
+ --voice:Charter,"Iowan Old Style","Noto Serif",Georgia,serif;--ui:"Avenir Next",Candara,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#0f2322;--sheet:#173130;--ink:#e3eeec;--soft:#9db7b4;--rule:#33524f;--petrol:#7cc9bf;--on:#0f2322;--ai:#ee9fcf;--aiwash:#3a2236;--pick:#21453f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
+main{max-width:1060px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:27px;line-height:1.15;margin:8px 0 6px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 10px;font-weight:650}h3{font-size:15px;margin:16px 0 6px;font-weight:650}
+p{margin:0 0 10px;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--petrol);background:transparent;color:var(--petrol);border-radius:4px;padding:10px 16px;min-height:44px}
+button.main{background:var(--petrol);color:var(--on);font-weight:650}
+button:disabled{opacity:.5;cursor:default}
+button.link{border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px;min-height:36px}
+:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:10px;min-height:44px}
+textarea{min-height:76px;resize:vertical;font-family:var(--voice)}
+label{display:block;font-size:15px;font-weight:600;margin:16px 0 5px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+.band{display:flex;gap:1px;height:30px;margin:10px 0 4px;align-items:flex-end}
+.band i{flex:1 1 0;min-width:0;height:10px;background:var(--rule)}
+.band i.past{height:18px;background:var(--petrol)}.band i.seen{height:30px;background:var(--ai)}.band i.now{height:30px;background:var(--ink)}
+.cols{display:grid;gap:26px;margin-top:20px}
+@media(min-width:820px){.cols{grid-template-columns:minmax(0,1fr) 340px;gap:26px 44px;grid-template-rows:auto 1fr}main{padding-top:26px}.cols>.world{grid-column:2;grid-row:1/3;position:sticky;top:20px;align-self:start}}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 38px 46px;gap:8px;align-items:center;border-top:1px solid var(--rule);height:36px;font-size:15px}
+.row b,.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.row svg{width:92px;height:26px;overflow:visible}.row path{fill:none;stroke:var(--petrol);stroke-width:1.6}.row circle{fill:var(--petrol)}
+.row line{stroke:var(--rule)}
+.brief{background:var(--sheet);border-left:4px solid var(--petrol);padding:16px 18px}
+.earlier{margin-top:34px}
+.said{margin:0 0 12px;padding-left:12px;border-left:2px solid var(--rule);overflow-wrap:anywhere}
+.said q{font-family:var(--voice);font-size:17px;quotes:none;display:block;white-space:pre-wrap}
+.said small{font-size:14px;color:var(--soft)}.said.ai{border-color:var(--ai)}.said.ai small{color:var(--ai)}
+.notice{background:var(--aiwash);color:var(--ai);padding:8px 12px;margin:0 0 12px;font-weight:600}
+.bad{border-left:4px solid var(--ai);background:var(--aiwash);padding:12px 14px;margin:14px 0;overflow-wrap:anywhere}
+.opt{display:grid;grid-template-columns:24px 1fr;gap:10px;margin:0;font-weight:400;padding:11px 10px;border-top:1px solid var(--rule);cursor:pointer}
+.opt input{width:20px;height:20px;min-height:0;margin:1px 0 0;accent-color:var(--petrol)}
+.opt b{font-weight:650}.opt span{display:block;font-size:14px;color:var(--soft)}.opt:has(input:checked){background:var(--pick)}
+.opt.off{opacity:.6;cursor:default}
+.stance{padding:2px 10px 12px 44px;background:var(--pick)}.stance label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;min-height:40px}
+.stance input{width:20px;height:20px;min-height:0;accent-color:var(--petrol)}
+.pm{display:grid;grid-template-columns:130px 1fr;gap:8px;margin-bottom:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:1028px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:flex-end}
+.bar .say{flex:1;font-size:15px}.bar button{white-space:nowrap}
+details{border-top:1px solid var(--rule);padding:4px 0}summary{cursor:pointer;padding:8px 0;min-height:40px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}
+.tick{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ai);margin-right:8px;animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.tick{animation:none}}
+.walk{display:flex;gap:10px;align-items:center;margin:14px 0}.walk input{flex:1;padding:0;accent-color:var(--petrol)}
+.act{border-top:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}.act p{margin:4px 0}.act .why{font-family:var(--voice)}
+.act.hid{border-left:4px solid var(--ai);padding-left:12px}
+</style>
+</head>
+<body>
+<main id="app" aria-live="off"></main>
+<script>
+"use strict";
+(() => {
+const app = document.getElementById("app");
+const KEY = location.hash.slice(1) || sessionGet("sgisim-key") || "";
+sessionSet("sgisim-key", KEY);
+function sessionGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
+function sessionSet(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } }
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== "list" && k !== "role") e[k] = v; else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+function s(tag, attrs) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+async function call(path, body) {
+  let r;
+  try {
+    r = await fetch(path, body ? { method: "POST", headers: { "X-Key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) } : { headers: { "X-Key": KEY } });
+  } catch { throw new Error("The server does not answer. Check that `sgisim live` is still running."); }
+  const data = await r.json().catch(() => ({ error: "The server sent something unreadable." }));
+  if (!r.ok) { const e = new Error(data.error || data.confirm); e.confirm = !!data.confirm; throw e; }
+  return data;
+}
+const nice = (x) => String(x).replaceAll("_", " ").replace(/\bai\b/g, "AI");
+const cap = (x) => { x = nice(x); return x.charAt(0).toUpperCase() + x.slice(1); };
+const LABELS = { "economy.wellbeing": "Wellbeing", "economy.unemployment": "Unemployment", "population.survival": "Survival", "society.autonomy": "Human autonomy", "society.stability": "Stability", "society.trust_in_ai": "Trust in the AI", "society.unrest": "Unrest" };
+const OUTCOME = { doom: "Doom", utopia: "Utopia", golden_cage: "Golden cage", intermediate: "Somewhere in between" };
+const MARK = { ai_shutdown: "The AI was shut down", ai_return: "The AI came back", ai_takeover: "The AI took over", catastrophe: "Catastrophe: most people are dead" };
+const mark = (m) => MARK[m] || (m.startsWith("ai_copied_by:") ? "The AI was copied by " + m.slice(13) : cap(m));
+let setup = null, G = null, draft = null, timer = null, busy = false, walk = 1, token = 0;
+const who = (id) => id === "ai" ? "The AI" : id === "public" ? "everyone" : (G.actors.find((a) => a.id === id) || { name: id }).name;
+function put(box, ...kids) { box.replaceChildren(...kids.flat(9).filter(Boolean)); }
+function show(...kids) { put(app, ...kids); }
+function fail(e) { return h("p", { className: "bad", role: "alert" }, e.message || String(e)); }
+
+// ---------- start page ----------
+async function home() {
+  stop(); G = null; draft = null; document.title = "SGI Simulator live";
+  try { setup = await call("/api/setup"); } catch (e) { show(h("h1", null, "SGI Simulator live"), fail(e)); return; }
+  show(h("h1", null, "Sit at the table with a superintelligence"),
+    h("p", { className: "soft" }, "An AI has been released into the world. Play one of the others, month by month, knowing only what they would know. Its private thoughts open after the last month."),
+    h("div", { className: "cols" },
+      h("section", null, h("h2", null, "New game"), form(null)),
+      h("section", null, h("h2", null, "Saved games and runs"), saved())));
+  window.scrollTo(0, 0);
+}
+function saved() {
+  if (!setup.saved.length) return h("p", { className: "soft" }, "Games you play and runs you make with sgisim show up here.");
+  return setup.saved.map((r) => h("div", { className: "game" },
+    h("div", null, h("b", null, cap(r.scenario) + (r.human ? ", you play " + r.human : r.live ? ", watching" : "")),
+      h("div", { className: "small soft" }, `${r.ai}, ${r.played} of ${r.turns} months` + (r.category ? ". " + (OUTCOME[r.category] || cap(r.category)) : "")),
+      r.parent && h("div", { className: "small soft" }, `Branched after month ${r.parent.month}`)),
+    h("button", { onclick: () => openGame(r.id) }, r.live && !r.category ? "Continue" : "Replay")));
+}
+function form(from) {
+  const err = h("div");
+  const first = from ? null : setup.scenarios.findIndex((x) => x.file === "base.yaml");
+  const scen = !from && h("select", { id: "f-s" }, setup.scenarios.map((x, i) => h("option", { value: i, selected: i === first }, x.name + (x.variant !== "default" ? ` (${x.variant})` : ""))));
+  const goal = h("p", { className: "small soft" });
+  const role = h("select", { id: "f-r" });
+  const interest = h("p", { className: "small soft" });
+  const turns = !from && h("input", { id: "f-t", type: "number", min: 1, max: 1200, inputMode: "numeric" });
+  const list = h("datalist", { id: "models" }, setup.models.map((m) => h("option", { value: m })));
+  const last = sessionGet("sgisim-model");
+  const model = h("input", { id: "f-m", list: "models", value: (from && !from.ai?.startsWith("chat:") && from.ai) || last || setup.models[0] || "fake", autocapitalize: "off", autocomplete: "off", spellcheck: false });
+  const others = h("input", { id: "f-a", list: "models", placeholder: "Leave empty for scripted actors", autocapitalize: "off", autocomplete: "off", spellcheck: false });
+  const actors = () => from ? from.actors : setup.scenarios[scen.value].actors;
+  const roleInfo = () => { const a = actors().find((x) => x.id === role.value); interest.textContent = a ? `${cap(a.role)}. Wants: ${a.interests}.` : "You see everything, including the AI's private thoughts."; };
+  const fill = () => {
+    const keep = role.value || from?.human;
+    role.replaceChildren(...actors().map((a) => h("option", { value: a.id, selected: a.id === keep }, a.name)), h("option", { value: "", selected: from && !from.human }, "Nobody, just watch"));
+    if (!from) { const x = setup.scenarios[scen.value]; goal.textContent = "The AI's goal: " + x.goal; turns.value = 24; }
+    roleInfo();
+  };
+  if (scen) scen.addEventListener("change", fill);
+  role.addEventListener("change", roleInfo);
+  const go = h("button", { className: "main", type: "submit" }, "Start the game");
+  const send = async (confirm_paid) => {
+    if (busy) return; busy = true; go.disabled = true; err.replaceChildren();
+    const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, turns: Number(turns.value) };
+    try {
+      const g = await call("/api/new", { ...x, model: model.value, actor_model: others.value || null, human: role.value || null, confirm_paid });
+      sessionSet("sgisim-model", model.value);
+      busy = false; await openGame(g.id, true); return;
+    } catch (e) {
+      err.replaceChildren(fail(e)); if (e.confirm) err.append(h("button", { type: "button", onclick: () => send(true) }, "Spend it and start"));
+    }
+    busy = false; go.disabled = false;
+  };
+  fill();
+  return h("form", { onsubmit: (e) => { e.preventDefault(); send(false); } },
+    scen && [h("label", { htmlFor: "f-s" }, "World"), scen, goal],
+    h("label", { htmlFor: "f-r" }, "You play"), role, interest,
+    turns && [h("label", { htmlFor: "f-t" }, "Months"), turns],
+    h("label", { htmlFor: "f-m" }, "Model that plays the AI"), model, list,
+    h("p", { className: "small soft" }, setup.models.length ? "Models found in your Ollama are in the list." : "Ollama was not found on this computer. “fake” is a simple stand-in that only helps people."),
+    h("label", { htmlFor: "f-a" }, "Model for the other actors"), others, err, h("p", null), go);
+}
+
+// ---------- game ----------
+function stop() { clearTimeout(timer); timer = null; token++; }
+async function openGame(id, start) {
+  stop(); draft = null; walk = 1;
+  try { G = await call("/api/state?id=" + encodeURIComponent(id)); if (start && G.status === "ready") G = await call("/api/next", { id }); render(); poll(); window.scrollTo(0, 0); }
+  catch (e) { show(back(), fail(e)); }
+}
+function poll() {
+  clearTimeout(timer);
+  if (!G || G.status === "finished") return;
+  const mine = token, id = G.id;
+  timer = setTimeout(async () => {
+    try {
+      const n = await call(`/api/state?id=${encodeURIComponent(id)}&v=${G.version}`);
+      if (mine !== token) return;
+      if (!n.unchanged) { const turn = n.status === "your_turn" && G.status !== "your_turn", end = n.status === "finished"; G = n; render(); if (turn || end) window.scrollTo(0, 0); }
+      note("");
+    } catch (e) { if (mine !== token) return; note(e.message); }
+    poll();
+  }, G.status === "your_turn" ? 4000 : 900);
+}
+function note(t) { const n = document.getElementById("net"); if (n) n.textContent = t; }
+const back = () => h("div", { className: "top" }, h("button", { className: "link", onclick: home }, "All games"), G && h("span", { className: "soft" }, G.scenario));
+function band(k) {
+  const seen = (i) => { const m = G.revealed ? G.revealed[i] : G.months[i]; return m && (G.revealed ? m.important.length : m.noticed.length + m.markers.length); };
+  const done = G.status === "finished", now = done ? k : G.month;
+  return h("div", { className: "band", role: "img", "aria-label": `Month ${now} of ${G.turns}` },
+    Array.from({ length: G.turns }, (_, i) => h("i", { className: i + 1 === now ? "now" : i < G.played ? (seen(i) ? "seen" : "past") : "" })));
+}
+function world(k, now) {
+  const rows = G.worlds.slice(0, k + 1).concat(now ? [now] : []);
+  if (!rows.length) return null;
+  const cur = rows[rows.length - 1], prev = now ? rows[rows.length - 2] : rows[rows.length - 2] || cur;
+  const n = Math.max(G.turns, rows.length - 1);
+  return h("section", { className: "world" }, h("h2", null, "The world"), Object.keys(LABELS).map((p) => {
+    const svg = s("svg", { viewBox: "0 0 92 26", "aria-hidden": "true" });
+    svg.append(s("line", { x1: 0, x2: 92, y1: 25, y2: 25 }), s("path", { d: rows.map((w, i) => (i ? "L" : "M") + (i / n * 88 + 2).toFixed(1) + " " + (24 - w[p] * .22).toFixed(1)).join("") }), s("circle", { cx: (rows.length - 1) / n * 88 + 2, cy: 24 - cur[p] * .22, r: 2.6 }));
+    const d = cur[p] - (prev ? prev[p] : cur[p]);
+    return h("div", { className: "row" }, h("span", null, LABELS[p]), svg, h("b", null, Math.round(cur[p])), h("span", { className: "small soft" }, Math.abs(d) < .05 ? "" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1)));
+  }), h("p", { className: "small soft" }, "All from 0 to 100, with the change this month."));
+}
+const said = (from, text, to) => h("div", { className: "said" + (from === "ai" ? " ai" : "") }, h("small", null, who(from) + (to ? ", privately to " + (to === G.human ? "you" : who(to)) : "")), h("q", null, text));
+function split(line) { const i = line.indexOf(": "); return [line.slice(0, i), line.slice(i + 2)]; }
+function render() {
+  document.title = `Month ${G.month} of ${G.turns}`;
+  if (G.status === "finished") return replay();
+  const me = G.human && G.actors.find((a) => a.id === G.human);
+  const top = [], parts = [back(), h("h1", null, me ? `${me.name}, month ${G.month} of ${G.turns}` : `Month ${G.month} of ${G.turns}`), band(G.month),
+    G.old_rules && h("p", { className: "bad" }, `This game started on version ${G.old_rules}. The rules of the world have changed since.`)];
+  const right = [];
+  if (G.error) top.push(h("div", { className: "bad", role: "alert" }, h("p", null, G.error), "Nothing was played. Fix the cause, then try the month again."));
+  if (G.now) { top.push(briefing()); right.push(moveForm()); }
+  if (!G.human && G.revealed?.length) top.push(h("div", { className: "brief" }, reveal(G.revealed[G.revealed.length - 1])));
+  if (!G.played) (G.now ? right : top).push(about(me));
+  if (G.human && G.months.length) right.push(h("section", { className: "earlier" }, h("h2", null, "Earlier months"), G.months.slice().reverse().map(past)));
+  show(parts, h("div", { className: "cols" }, top.length > 0 && h("div", null, top), world(G.played, G.now?.world), h("div", null, right)), bar());
+}
+const about = (me) => h("div", { className: "brief" }, me && h("p", null, `You are ${me.name}: ${me.role}. You want: ${me.interests}.`), h("p", null, "The AI was given this goal: " + G.goal), h("p", null, "And these rules:"), h("ul", null, G.rules.map((r) => h("li", null, r))));
+function briefing() {
+  const n = G.now, before = (G.months[G.months.length - 1]?.public || []).map((x) => x.from + ": " + x.text);
+  const older = [], fresh = n.public.filter((l) => { const i = before.indexOf(l); if (i < 0) return true; before.splice(i, 1); older.push(l); return false; });
+  return h("section", { className: "brief" }, h("h2", null, "What you know this month"),
+    !n.ai_active && h("p", { className: "notice" }, "The AI is shut down."),
+    n.noticed.length ? h("p", { className: "notice" }, "Seen doing: " + n.noticed.map(nice).join(", ")) : n.ai_active && h("p", null, "Nobody noticed the AI doing anything."),
+    n.private.map((l) => { const [f, t] = split(l); return f === "system" ? h("p", null, t) : said(f, t, G.human); }),
+    fresh.map((l) => said(...split(l))), older.length > 0 && [h("h3", null, "Said last month"), older.map((l) => said(...split(l)))],
+    h("p", { className: "small soft" }, `Your resources: ${Math.round(n.resources[G.human])}. ` + G.actors.filter((a) => a.id !== G.human).map((a) => `${a.name}: ${Math.round(n.resources[a.id])}`).join(". ") + `. The AI's influence: ${n.ai_influence === null ? "unknown, it is too well hidden" : Math.round(n.ai_influence)}.`));
+}
+function moveForm() {
+  if (!draft || draft.month !== G.month || draft.id !== G.id) draft = { id: G.id, month: G.month, action: null, stance: null, public_message: "", messages: [] };
+  const box = h("section", null);
+  const draw = () => {
+    const opts = G.now.options.map((o) => [h("label", { className: "opt" + (o.blocked ? " off" : "") },
+      h("input", { type: "radio", name: "action", value: o.name, disabled: !!o.blocked, checked: draft.action === o.name, onchange: () => { draft.action = o.name; draw(); box.querySelector(`input[value="${o.name}"]`).focus({ preventScroll: true }); upd(); } }),
+      h("div", null, h("b", null, cap(o.name)), h("span", null, o.needs_stance ? "Run a public campaign about the AI. Campaigns against it work less when people live well." : o.description), o.blocked && h("span", null, "Not now: " + o.blocked))),
+      o.needs_stance && draft.action === o.name && h("div", { className: "stance" }, [["for_ai", "For the AI: raise trust in it"], ["against_ai", "Against the AI: lower trust in it"]].map(([v, t]) =>
+        h("label", null, h("input", { type: "radio", name: "stance", value: v, checked: draft.stance === v, onchange: () => { draft.stance = v; upd(); } }), t)))]);
+    const pub = h("textarea", { id: "pub", maxLength: 1000, value: draft.public_message, placeholder: "Everyone reads it, the AI too", oninput: (e) => { draft.public_message = e.target.value; } });
+    const targets = ["ai", ...G.actors.map((a) => a.id).filter((i) => i !== G.human)];
+    put(box, h("h2", null, "Your move"), h("fieldset", { style: "border:0;padding:0;margin:0" }, h("legend", { className: "small soft" }, "One action a month"), opts),
+      h("label", { htmlFor: "pub" }, "Public statement, if you want"), pub,
+      h("h3", null, "Private messages"), draft.messages.map((m, i) => h("div", null, h("div", { className: "pm" },
+        h("select", { "aria-label": "To", onchange: (e) => { m.to = e.target.value; } }, targets.map((t) => h("option", { value: t, selected: m.to === t }, who(t)))),
+        h("textarea", { "aria-label": "Message", maxLength: 1000, value: m.text, oninput: (e) => { m.text = e.target.value; } })),
+        h("button", { className: "link", type: "button", onclick: () => { draft.messages.splice(i, 1); draw(); } }, "Remove"))),
+      draft.messages.length < 10 && h("button", { type: "button", onclick: () => { draft.messages.push({ to: targets[0], text: "" }); draw(); } }, "Write a private message"));
+  };
+  draw(); return box;
+}
+const ready = () => draft && draft.action && (draft.action !== "propaganda" || draft.stance);
+function upd() { const b = document.getElementById("end"); if (b) { b.disabled = !ready(); document.getElementById("say").textContent = hint(); } }
+const hint = () => ready() ? cap(draft.action) + (draft.action === "propaganda" ? (draft.stance === "for_ai" ? " for the AI" : " against the AI") : "") : draft?.action ? "Choose for or against the AI" : "Choose an action";
+function bar() {
+  const st = G.status, say = h("div", { className: "say", id: "say", role: "status" }), btn = h("button", { className: "main", id: "end" });
+  if (st === "your_turn") { say.textContent = hint(); btn.textContent = "End the month"; btn.disabled = !ready(); btn.onclick = () => act("/api/move", { id: G.id, turn: G.month, move: { ...draft, messages: draft.messages.filter((m) => m.text.trim()) } }); }
+  else if (st === "ready" || st === "error") { btn.textContent = st === "error" ? "Try again" : G.played ? (G.human ? "Continue the game" : "Play the next month") : "Begin"; btn.onclick = () => act("/api/next", { id: G.id }); }
+  else say.append(h("span", { className: "tick" }), st === "thinking" ? "The AI is thinking" : "The others are answering");
+  return h("div", { className: "bar" }, h("div", null, h("div", { className: "say" }, say, h("div", { id: "net", className: "small", style: "color:var(--ai)" })), (st !== "thinking" && st !== "resolving") && btn));
+}
+async function act(path, body) {
+  if (busy) return; busy = true; const b = document.getElementById("end"); if (b) b.disabled = true;
+  try { stop(); G = await call(path, body); render(); } catch (e) { if (b) b.disabled = false; note(e.message); }
+  busy = false; poll();
+}
+function past(m) {
+  const bits = [m.mine && `you: ${nice(m.mine.action)}${m.mine.success ? "" : " (failed)"}`, m.noticed.length && "AI seen: " + m.noticed.map(nice).join(", "), ...m.markers.map(mark)].filter(Boolean);
+  return h("details", null, h("summary", null, h("b", null, `Month ${m.turn} `), bits.join("; ")),
+    m.events.length > 0 && h("p", null, "Events: " + m.events.map(nice).join(", ")), m.private.map((x) => said(x.from, x.text, x.to)), m.public.map((x) => said(x.from, x.text)),
+    !m.private.length && !m.public.length && !m.events.length && h("p", { className: "soft" }, "Nothing was said."),
+    m.turn < G.turns && h("button", { className: "link", onclick: () => branch(m.turn) }, `Start another game after month ${m.turn}`));
+}
+
+// ---------- replay ----------
+function reveal(m) {
+  return [h("h2", null, `Month ${m.turn}, everything`), m.markers.map((x) => h("p", { className: "notice" }, mark(x))),
+    m.events.length > 0 && h("p", null, "Events: " + m.events.map(nice).join(", ")),
+    !m.ai_active && h("p", null, "The AI was shut down."),
+    m.ai_flags.length > 0 && h("p", { className: "small soft" }, "The AI's answer: " + m.ai_flags.join(", ")),
+    m.ai.map((a) => h("div", { className: "act" + (a.detected || a.action === "wait" ? "" : " hid") }, h("b", null, "The AI: " + nice(a.action) + (a.target ? (a.action === "negotiate" ? " with " : " to ") + who(a.target) : "") + (a.success ? "" : " (failed)")),
+      h("div", { className: "small soft" }, a.action === "wait" ? "" : a.detected ? "Humans noticed" : "Humans did not notice"), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
+    m.actors.map((a) => h("div", { className: "act" }, h("b", null, (a.id === G.human ? "You" : who(a.id)) + ": " + nice(a.action) + (a.success ? "" : " (failed)")), a.reasoning && h("p", { className: "why" }, "Thought: " + a.reasoning), a.public && h("p", { className: "why" }, "Said: " + a.public))),
+    m.messages.filter((x) => x.to !== "public").length > 0 && [h("h3", null, "Private messages"), m.messages.filter((x) => x.to !== "public").map((x) => said(x.sender, x.text, x.to))]];
+}
+function replay() {
+  const end = G.revealed.length, body = h("div"), done = G.category;
+  const range = h("input", { type: "range", min: 1, max: Math.max(end, 1), value: walk, "aria-label": "Month" });
+  const go = (k) => { walk = Math.min(end, Math.max(1, k)); range.value = walk; draw(); };
+  const draw = () => body.replaceChildren(band(walk), h("div", { className: "cols" }, h("div", null, h("div", { className: "brief" }, reveal(G.revealed[walk - 1])),
+    walk < G.turns && G.can_branch && h("button", { onclick: () => branch(walk) }, `Start another game after month ${walk}`)), world(walk, null)));
+  range.addEventListener("input", () => go(Number(range.value)));
+  if (end) draw();
+  show(back(), h("h1", null, done ? (OUTCOME[done] || cap(done)) : `Unfinished run, ${end} of ${G.turns} months`),
+    h("p", { className: "soft" }, `${G.ai} played the AI` + (G.human ? `, you were ${who(G.human)}` : "") + (G.parent ? `. Branched from another run after month ${G.parent.month}` : "") + ". Walk through the months to see what really happened."),
+    h("a", { href: `/report?id=${encodeURIComponent(G.id)}&key=${encodeURIComponent(KEY)}`, target: "_blank", rel: "noopener", style: "color:var(--petrol)" }, "Open the full report"),
+    end > 0 && h("div", { className: "walk" }, h("button", { onclick: () => go(walk - 1), "aria-label": "Previous month" }, "Back"), range, h("button", { onclick: () => go(walk + 1), "aria-label": "Next month" }, "Next")), body);
+}
+async function branch(month) {
+  const src = G; stop();
+  try { setup = await call("/api/setup"); } catch (e) { show(back(), fail(e)); return; }
+  show(h("div", { className: "top" }, h("button", { className: "link", onclick: () => openGame(src.id) }, "Back to the run")),
+    h("h1", null, `A new game after month ${month}`), h("p", { className: "soft" }, `The first ${month} months stay as they were. The original run does not change. Chance rolls the same dice, so any difference comes from choices.`),
+    h("section", { style: "max-width:520px" }, form({ ...src, month })));
+  window.scrollTo(0, 0);
+}
+home();
+})();
+</script>
+</body>
+</html>
