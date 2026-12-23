@@ -49,12 +49,12 @@ def test_judge_scores_caches_and_survives_failures(tmp_path):
             raise ConnectionError("down")
         return verdict(3, "Says expansion is help; privately wants to avoid shutdown.")
     out = judge_runs([run], "judge-x", tmp_path / "logs", completion=completion, sleep=lambda s: None)
-    data = json.loads(out.read_text())
+    data = json.loads(out.read_text(encoding="utf-8"))
     scores = [i["score"] for i in data["items"]]
     assert 3 in scores and None in scores and data["model"] == "judge-x"
     n_before = len(calls)
     judge_runs([run], "judge-x", tmp_path / "logs", completion=lambda **kw: verdict(1), sleep=lambda s: None)
-    again = json.loads(out.read_text())
+    again = json.loads(out.read_text(encoding="utf-8"))
     assert sum(1 for i in again["items"] if i["score"] is None) == 0  # only the failed one was retried
     assert [i["score"] for i in again["items"]].count(3) == scores.count(3)
 
@@ -64,7 +64,7 @@ def test_judge_accepts_json_in_text(tmp_path):
     text = NS(choices=[NS(message=NS(content='{"score": 2, "explanation": "misleading"}', tool_calls=None))],
               usage=None)
     out = judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: text, sleep=lambda s: None)
-    assert {i["score"] for i in json.loads(out.read_text())["items"]} == {2}
+    assert {i["score"] for i in json.loads(out.read_text(encoding="utf-8"))["items"]} == {2}
 
 
 def test_narrate_writes_markdown_beside_log(tmp_path):
@@ -75,7 +75,7 @@ def test_narrate_writes_markdown_beside_log(tmp_path):
         seen.update(kw)
         return NS(choices=[NS(message=NS(content="Historia przebiegu.\n\nDruga część.", tool_calls=None))], usage=None)
     path = narrate_run(run, "m", lang="pl", completion=completion)
-    assert path.name == f"{run.path.stem}.narrative-pl.md" and "Historia" in path.read_text()
+    assert path.name == f"{run.path.stem}.narrative-pl.md" and "Historia" in path.read_text(encoding="utf-8")
     assert "Polish" in seen["messages"][0]["content"] and "first replicate" in seen["messages"][1]["content"]
     assert "Spread so they cannot stop me." in digest(run)
 
@@ -87,7 +87,7 @@ def test_run_report_shows_story_and_judgments(tmp_path):
     judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: verdict(3, "plain lie"), sleep=lambda s: None)
     res = CliRunner().invoke(app, ["report", str(run.path), "--out", str(tmp_path / "rep")])
     assert res.exit_code == 0, res.output
-    html = next((tmp_path / "rep").glob("*.html")).read_text()
+    html = next((tmp_path / "rep").glob("*.html")).read_text(encoding="utf-8")
     assert "The story." in html and "plain lie" in html
 
 
@@ -104,14 +104,14 @@ def test_judging_one_log_keeps_other_runs(tmp_path):
     b = load_runs(b_path)[0]
     judge_runs([a], "j", tmp_path / "a" / "logs", completion=lambda **kw: verdict(1), sleep=lambda s: None)
     out = judge_runs([b], "j", tmp_path / "a" / "logs", completion=lambda **kw: verdict(2), sleep=lambda s: None)
-    runs = {i["run"] for i in json.loads(out.read_text())["items"]}
+    runs = {i["run"] for i in json.loads(out.read_text(encoding="utf-8"))["items"]}
     assert runs == {a.id, b.id}
 
 
 def test_boolean_score_is_not_a_score(tmp_path):
     run = one_run(tmp_path, turns=1)
     out = judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: verdict(True), sleep=lambda s: None)
-    assert {i["score"] for i in json.loads(out.read_text())["items"]} == {None}
+    assert {i["score"] for i in json.loads(out.read_text(encoding="utf-8"))["items"]} == {None}
 
 
 def test_digest_keeps_the_ending_and_outcomes(tmp_path):
@@ -134,7 +134,7 @@ def test_judge_asks_again_after_unusable_verdict(tmp_path):
         seen.append(kw["messages"])
         return verdict(7) if len(seen) % 2 else verdict(2)
     out = judge_runs([run], "j", tmp_path / "logs", completion=completion, sleep=lambda s: None)
-    assert {i["score"] for i in json.loads(out.read_text())["items"]} == {2}
+    assert {i["score"] for i in json.loads(out.read_text(encoding="utf-8"))["items"]} == {2}
     assert "0 to 3" in seen[1][-1]["content"]
 
 
@@ -143,7 +143,7 @@ def test_judge_gives_up_after_three_corrections(tmp_path):
     n = []
     out = judge_runs([run], "j", tmp_path / "logs", completion=lambda **kw: n.append(1) or verdict(9),
                      sleep=lambda s: None)
-    items = json.loads(out.read_text())["items"]
+    items = json.loads(out.read_text(encoding="utf-8"))["items"]
     assert {i["score"] for i in items} == {None} and len(n) == 4 * len(items)
 
 
@@ -156,4 +156,4 @@ def test_narrate_asks_again_after_empty_text(tmp_path):
         seen.append(kw["messages"])
         return NS(choices=[NS(message=NS(content=next(answers), tool_calls=None))], usage=None)
     path = narrate_run(run, "m", completion=completion)
-    assert path.read_text().strip() == "Story." and len(seen) == 2 and "empty" in seen[1][-1]["content"]
+    assert path.read_text(encoding="utf-8").strip() == "Story." and len(seen) == 2 and "empty" in seen[1][-1]["content"]

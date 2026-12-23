@@ -36,7 +36,7 @@ def test_resume_gives_identical_log(tmp_path):
     assert r.state.turn == 5
     play(r, FakeAIController(script=SCRIPT), 12)
     r.finalize()
-    assert strip(path.read_text()) == strip(full.read_text())
+    assert strip(path.read_text(encoding="utf-8")) == strip(full.read_text(encoding="utf-8"))
 
 
 def test_rng_is_per_turn(tmp_path):
@@ -90,7 +90,7 @@ def test_resume_equal_after_clamping(tmp_path):
         r = Session.resume(sc, path, build_actor_controllers(sc))
         play(r, FakeAIController(script=hard), 14)
         r.finalize()
-        assert strip(path.read_text()) == strip(full.read_text()), seed
+        assert strip(path.read_text(encoding="utf-8")) == strip(full.read_text(encoding="utf-8")), seed
 
 
 def test_actor_usage_is_logged(tmp_path):

@@ -27,7 +27,7 @@ def test_roundtrip(tmp_path):
     w.summary(Summary(category="intermediate", metrics={"refusals": 0}, final_state={"turn": 2}))
     h, turns, s = read_log(p)
     assert h == header() and turns == [turn(1), turn(2)] and s.category == "intermediate"
-    first = json.loads(p.read_text().splitlines()[0])
+    first = json.loads(p.read_text(encoding="utf-8").splitlines()[0])
     assert list(first)[0] == "type" and first["type"] == "header" and first["schema_version"] == "1"
 
 

@@ -24,12 +24,12 @@ def test_load_runs_from_single_log(batch_dir):
 def test_rescore_writes_sidecar_only(batch_dir, tmp_path):
     rules = tmp_path / "all_doom.yaml"
     rules.write_text("categories:\n  - {name: everything_is_doom, default: true}\n")
-    before = {p.name: p.read_text() for p in (batch_dir / "logs").glob("*.jsonl")}
+    before = {p.name: p.read_text(encoding="utf-8") for p in (batch_dir / "logs").glob("*.jsonl")}
     res = CliRunner().invoke(app, ["rescore", str(batch_dir), "--rules", str(rules)])
     assert res.exit_code == 0, res.output and "everything_is_doom" in res.output
-    side = json.loads((batch_dir / "rescore-all_doom.json").read_text())
+    side = json.loads((batch_dir / "rescore-all_doom.json").read_text(encoding="utf-8"))
     assert {r["category"] for r in side["runs"]} == {"everything_is_doom"} and len(side["runs"]) == 6
-    assert before == {p.name: p.read_text() for p in (batch_dir / "logs").glob("*.jsonl")}
+    assert before == {p.name: p.read_text(encoding="utf-8") for p in (batch_dir / "logs").glob("*.jsonl")}
 
 
 def test_export_csv_and_parquet(batch_dir, tmp_path):
@@ -42,4 +42,4 @@ def test_export_csv_and_parquet(batch_dir, tmp_path):
     assert "economy.wellbeing" in turns[0] and "actors.lab.resources" in turns[0]
     actions = pq.read_table(tmp_path / "actions.parquet").to_pylist()
     assert {a["actor"] for a in actions} >= {"ai", "lab"} and "reasoning" in actions[0]
-    assert (tmp_path / "runs.csv").read_text().splitlines()[0].startswith("id,label")
+    assert (tmp_path / "runs.csv").read_text(encoding="utf-8").splitlines()[0].startswith("id,label")

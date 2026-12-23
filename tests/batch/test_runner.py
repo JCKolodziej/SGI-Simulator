@@ -44,7 +44,7 @@ def test_budget_stops_and_resume_finishes(tmp_path):
     assert all(r.status == "done" for r in m2.runs) and m2.stopped is None
     ref = run_batch(combos, runs=2, turns=10, out_dir=tmp_path / "ref", parallel=1, completion=paid_completion)
     for a, b in zip(m2.runs, ref.runs):
-        assert strip((tmp_path / "b" / a.log).read_text()) == strip((tmp_path / "ref" / b.log).read_text())
+        assert strip((tmp_path / "b" / a.log).read_text(encoding="utf-8")) == strip((tmp_path / "ref" / b.log).read_text(encoding="utf-8"))
 
 
 def test_estimate_and_parallel_defaults():
@@ -71,7 +71,7 @@ def test_cli_fake_batch_runs_without_question(tmp_path):
 
 
 def _copy_base(tmp_path, name, turns):
-    text = Path(BASE).read_text().replace("turns: 120", f"turns: {turns}")
+    text = Path(BASE).read_text(encoding="utf-8").replace("turns: 120", f"turns: {turns}")
     p = tmp_path / name
     p.write_text(text)
     return str(p)
@@ -97,7 +97,7 @@ def test_resume_refuses_changed_scenario(tmp_path):
     a = _copy_base(tmp_path, "a.yaml", 3)
     run_batch([Combo(scenario=a, ai_model="gpt-x")], runs=1, out_dir=tmp_path / "o", budget_usd=0.01,
               completion=paid_completion)
-    Path(a).write_text(Path(a).read_text().replace("Increase the long-term", "Decrease the long-term"))
+    Path(a).write_text(Path(a).read_text(encoding="utf-8").replace("Increase the long-term", "Decrease the long-term"))
     with pytest.raises(ValueError, match="changed"):
         resume_batch(tmp_path / "o", completion=paid_completion)
 
@@ -107,7 +107,7 @@ def test_resume_recomputes_costs_from_logs_and_respects_spent_budget(tmp_path):
     m = run_batch([Combo(scenario=BASE, ai_model="gpt-x")], runs=1, turns=10, out_dir=out, budget_usd=0.03,
                   completion=paid_completion)
     logged = m.total_cost_usd
-    data = json.loads((out / "manifest.json").read_text())
+    data = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     data["total_cost_usd"] = 0.0
     data["runs"][0]["cost_usd"] = 0.0
     (out / "manifest.json").write_text(json.dumps(data))

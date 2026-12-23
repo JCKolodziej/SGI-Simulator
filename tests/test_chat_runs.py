@@ -36,10 +36,10 @@ def test_wrong_turn_is_refused_and_changes_nothing(tmp_path):
     c = runs(tmp_path)
     rid = c.start_run("base.yaml", model_label="m", turns=5)["run_id"]
     c.take_actions(rid, 1, ACT)
-    before = Path(c.run_status(rid)["log"]).read_text()
+    before = Path(c.run_status(rid)["log"]).read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="turn 2"):
         c.take_actions(rid, 1, ACT)
-    assert Path(c.run_status(rid)["log"]).read_text() == before
+    assert Path(c.run_status(rid)["log"]).read_text(encoding="utf-8") == before
 
 
 def test_unknown_run(tmp_path):
