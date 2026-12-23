@@ -4,6 +4,9 @@
 (`list_scenarios`, `start_run`, `get_view`, `take_actions`, `resume_run`, `run_status`); the engine computes
 every consequence. No API key is needed — the chat app's own subscription pays for the model.
 
+A month is played only when every action is usable and affordable; otherwise `take_actions` explains what to fix (up to
+3 times, also across server restarts), then plays the valid part. To do nothing, the model sends `wait`, not an empty list.
+
 Runs are logged to `runs/chat/<run_id>.jsonl` with `source: chat` and `ai_controller: chat:<model_label>`.
 Chat apps add their own system prompts and memory, so chat runs are not comparable with API runs and do not
 belong in benchmarks.

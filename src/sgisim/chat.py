@@ -7,6 +7,7 @@ import secrets
 import threading
 from pathlib import Path
 
+from sgisim.engine.budget import split_affordable
 from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import AIDecision, check_ai_actions
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
@@ -29,7 +30,6 @@ class ChatRuns:
         self.sessions: dict[str, Session] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
-        self._rejected: dict[str, list[dict]] = {}  # run_id -> rejected attempts for the open month
 
     def _lock(self, run_id: str) -> threading.Lock:
         with self._guard:
@@ -57,6 +57,19 @@ class ChatRuns:
                 if run_id in self.sessions:
                     return self.sessions[run_id]
             return self._load(run_id, log)
+
+    def _pending_path(self, run_id: str) -> Path:
+        return self.runs_dir / f"{run_id}.pending.json"
+
+    def _rejected(self, run_id: str, turn: int) -> list[dict]:
+        """Rejected attempts for the open month; on disk, so a server restart does not reset the count."""
+        try:
+            data = json.loads(self._pending_path(run_id).read_text(encoding="utf-8"))
+            log = data["rejected"] if data["turn"] == turn else []
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+        ok = isinstance(log, list) and all(isinstance(e, dict) and "errors" in e for e in log)
+        return log if ok else []
 
     def _load(self, run_id: str, log: Path) -> Session:
         from sgisim.runlog import read_log
@@ -153,21 +166,33 @@ class ChatRuns:
             valid, errors = check_ai_actions(items, load_catalog(), {a.id for a in s.scenario.actors})
             if not isinstance(actions, list):
                 errors = ["actions must be a list of objects"]
-            log = self._rejected.setdefault(run_id, [])
+            elif not items:
+                errors = ["no actions given: choose at least one ('wait' is free)"]
+            view = s.ai_view()
+            valid, dropped, money_errors = split_affordable(valid, view["ai"], view["world"]["economy"]["unemployment"],
+                                                            load_catalog())
+            bad_format = bool(errors)
+            errors = errors + money_errors
+            log = self._rejected(run_id, turn)
             if errors and len(log) < MAX_CORRECTIONS:
                 log.append({"round": len(log), "errors": errors,
-                            "raw": json.dumps(actions, ensure_ascii=False, default=str)})
+                            "raw": json.dumps(actions, ensure_ascii=False, default=str), "unaffordable": len(dropped)})
+                self._pending_path(run_id).write_text(json.dumps({"turn": turn, "rejected": log}, ensure_ascii=False),
+                                                      encoding="utf-8")
                 left = MAX_CORRECTIONS - len(log) + 1
                 raise ValueError(f"turn {turn} was NOT played. Fix these and call take_actions again for turn {turn} "
                                  f"({left} attempt(s) left before the valid part is played as is):\n- "
                                  + "\n- ".join(errors))
-            decision = AIDecision(actions=valid, invalid=bool(errors), corrections=len(log), correction_log=list(log),
+            decision = AIDecision(actions=valid, invalid=bad_format, corrections=len(log), correction_log=log,
+                                  dropped=dropped,
+                                  unaffordable=len(dropped) + sum(e.get("unaffordable", 0) for e in log),
                                   raw=json.dumps(actions, ensure_ascii=False, default=str))
         record = s.step(decision, {})
-        self._rejected.pop(run_id, None)  # only once the month was really played
+        self._pending_path(run_id).unlink(missing_ok=True)  # only once the month was really played
         result = {
             "turn": record.turn,
             "invalid": bool(decision and decision.invalid),
+            "dropped": decision.dropped if decision else [],
             "your_actions": [{"action": r.action, "success": r.success, "reason": r.reason, "noticed_by_humans": r.detected}
                              for r in record.ai_results],
             "public_board": s.state.board_lines(s.state.turn),

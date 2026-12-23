@@ -1,9 +1,11 @@
 """Resolution of AI actions: gates, costs, effects, detection."""
 from __future__ import annotations
 
+from typing import Callable, NamedTuple
+
 from pydantic import BaseModel, Field
 
-from sgisim.engine.catalog import Catalog
+from sgisim.engine.catalog import ActionSpec, Catalog
 from sgisim.engine.decisions import AIAction, Message, make_message
 from sgisim.world.state import WorldState
 
@@ -20,6 +22,7 @@ class ActionResult(BaseModel):
     target: str | None = None
     success: bool
     reason: str | None = None
+    detail: str | None = None  # e.g. "not enough compute"
     detected: bool = False
     effects: list[Effect] = Field(default_factory=list)
     messages: list[Message] = Field(default_factory=list)
@@ -43,6 +46,38 @@ def apply_effects(state: WorldState, deltas: dict[str, float], scale: float, cau
     return out
 
 
+class Blocked(NamedTuple):
+    reason: str
+    what: str
+    need: float
+    have: float
+
+    @property
+    def detail(self) -> str:
+        if self.reason == "insufficient_resources":
+            return f"not enough {self.what}"
+        return f"needs {self.what} {self.need:g}"
+
+
+EPS = 1e-6  # float dust must not make an exactly affordable action fail
+
+
+def blocked_by(spec: ActionSpec, intensity: int, get: Callable[[str], float]) -> Blocked | None:
+    """Why the AI cannot take this action now (requirement first, then costs), or None."""
+    for path, minimum in (spec.requires or {}).items():
+        if get(path) < minimum - EPS:
+            return Blocked("requirement_not_met", path.split(".")[-1], minimum, get(path))
+    for path, cost in spec.cost.items():
+        if get(path) < cost * intensity - EPS:
+            return Blocked("insufficient_resources", path.split(".")[-1], cost * intensity, get(path))
+    return None
+
+
+def earn_income(unemployment: float, intensity: int) -> float:
+    e = _dyn()["earn"]
+    return e["base_income"] * max(0.0, 1 - unemployment / e["income_zero_at_unemployment"]) * intensity
+
+
 def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng) -> ActionResult:
     spec = catalog.ai[action.name]
     i = action.intensity
@@ -51,14 +86,10 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     if action.name == "send_message" and not (action.message or "").strip():
         result.reason = "empty_message"
         return result
-    for path, minimum in (spec.requires or {}).items():
-        if state.get(path) < minimum:
-            result.reason = "requirement_not_met"
-            return result
-    for path, cost in spec.cost.items():
-        if state.get(path) < cost * i:
-            result.reason = "insufficient_resources"
-            return result
+    block = blocked_by(spec, i, state.get)
+    if block:
+        result.reason, result.detail = block.reason, block.detail
+        return result
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
     unemployment_before = state.economy.unemployment
     result.effects += apply_effects(state, spec.effects, i, cause, target=action.target)
@@ -68,8 +99,7 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
             state.pending_effects.append({"path": path, "per_month": delta * i / months, "months_left": months,
                                           "cause": f"delayed:{cause}"})
     if action.name == "earn":
-        e = _dyn()["earn"]
-        income = e["base_income"] * max(0.0, 1 - unemployment_before / e["income_zero_at_unemployment"]) * i
+        income = earn_income(unemployment_before, i)
         result.effects.append(Effect(path="ai.money", delta=state.apply("ai.money", income), cause=cause))
     if action.name == "send_message" and action.target:
         msg = make_message("ai", action.target, action.message or "")

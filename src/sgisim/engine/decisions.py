@@ -47,7 +47,9 @@ class AIDecision(BaseModel):
     raw: str = ""
     format_fallback: bool = False  # decision recovered from text / a bare action, not a proper tool call
     corrections: int = 0  # times the model was sent its errors and answered again
-    correction_log: list[dict] = Field(default_factory=list)  # [{errors, raw}] per rejected answer
+    correction_log: list[dict] = Field(default_factory=list)  # [{round, errors, raw, unaffordable}] per rejected answer
+    unaffordable: int = 0  # actions sent back this month because the AI could not pay or a requirement was not met
+    dropped: list[dict] = Field(default_factory=list)  # [{name, reason}] unaffordable actions left out in the end
 
 
 class ActorAction(BaseModel):
