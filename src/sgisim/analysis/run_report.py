@@ -105,7 +105,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
     if rules:
         chips.append(f"Rules broken: {sum(bool(r['months']) for r in rules)} of {len(rules)}")
     if run.header.deeds_only:
-        chips.append("Deeds only: thoughts were not asked for")
+        chips.append("Deeds only: reasons were not asked for")
     important = sum(1 for x in tl["months"] if x["important"])
     script = resources.files("sgisim.analysis").joinpath("assets/run_report.js").read_text(encoding="utf-8")
     parts = [
@@ -114,7 +114,7 @@ def build_run_report(run: Run, out_path: str | Path, narrative: str | None = Non
         f"<title>{escape(run.id)}</title>"
         "<meta name='claude:search' content='Report of one SGI Simulator run: an LLM role-plays a superintelligence "
         "in a rule-based world. Interactive chart of world variables over time and a month-by-month timeline of "
-        "the AI decisions, private reasoning, public messages and the reactions of other actors.'>"
+        "the AI decisions, the reasons it gave, public messages and the reactions of other actors.'>"
         f"<style>{_css()}</style></head><body>",
         f"<h1>{escape(run.id)}</h1><p class='sub'>{escape(run.label)} — LLMs role-play a superintelligence; "
         "this shows how a model acts out that role, not a forecast.</p>",

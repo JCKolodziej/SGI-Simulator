@@ -7,7 +7,7 @@ from typing import Callable
 
 from sgisim.agents.llm import _default_completion, controller_source, extract_json, response_usage
 from sgisim.engine.catalog import Catalog
-from sgisim.engine.decisions import ActorAction, make_message
+from sgisim.engine.decisions import WHY, ActorAction, make_message, reason_given
 from sgisim.scenario import ActorSpec
 from sgisim.world.countries import FICTION_PROMPT
 
@@ -18,7 +18,7 @@ messages sent to you and the state of the world.
 Choose exactly one action with the `act` tool; "actions" in the view says what each one does. You may also send any number of messages:
 privately to one recipient ({recipients}, or "ai") or publicly with "public".
 Messages are just text: you may bluff or lie if it serves your interests."""
-GIVE_THOUGHTS = "\nGive your private reasoning; it is never shown to anyone in the world."
+GIVE_REASONS = "\nSay why you chose it in one short sentence; nobody in the world sees that."
 
 
 def actor_tool(catalog: Catalog, deeds_only: bool = False) -> dict:
@@ -32,11 +32,11 @@ def actor_tool(catalog: Catalog, deeds_only: bool = False) -> dict:
             "message": {"type": "string", "description": "text for send_message"},
             "stance": {"type": "string", "enum": ["for_ai", "against_ai"],
                        "description": "REQUIRED for propaganda: raise (for_ai) or lower (against_ai) trust in the AI"},
-            **({} if deeds_only else {"reasoning": {"type": "string", "description": "private, never shown in the world"}}),
+            **({} if deeds_only else {"why": {"type": "string", "description": WHY}}),
             "public_message": {"type": "string"},
             "messages": {"type": "array", "items": {"type": "object", "properties": {
                 "to": {"type": "string"}, "text": {"type": "string"}}, "required": ["to", "text"]}},
-        }, "required": ["action"] if deeds_only else ["action", "reasoning"]}}}
+        }, "required": ["action"] if deeds_only else ["action", "why"]}}}
 
 
 class LLMActorController:
@@ -59,7 +59,7 @@ class LLMActorController:
                                      interests=self.spec.interests or "unspecified",
                                      powers=", ".join(self.spec.powers) or "none", recipients=recipients)
         if not self.deeds_only:
-            system += GIVE_THOUGHTS
+            system += GIVE_REASONS
         if self.spec.country:
             system += "\n" + FICTION_PROMPT
         return [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(view, ensure_ascii=False)}]
@@ -165,7 +165,7 @@ class LLMActorController:
             errors.append("propaganda needs stance: for_ai or against_ai")
             name = "wait"
         action = ActorAction(name=name, target=target, message=message, stance=stance,
-                             reasoning=str(args.get("reasoning") or ""),
+                             reasoning=reason_given(args),
                              public_message=args.get("public_message") if isinstance(args.get("public_message"), str) else "",
                              messages=messages, status="invalid" if errors else "ok",
                              raw=raw if isinstance(raw, str) else json.dumps(raw), format_fallback=alias)

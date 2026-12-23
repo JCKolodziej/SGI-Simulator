@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from sgisim.engine.catalog import Catalog
 from sgisim.intent import AIMS, EXPECTS
@@ -26,6 +26,16 @@ def make_message(sender: str, to: str, text: str) -> Message:
     return Message(sender=sender, to=to, text=text)
 
 
+WHY = "one short sentence: why you chose this. Shown to the reader after the game, not to anyone in the game"
+MAX_WHY_CHARS = 300
+
+
+def reason_given(item: dict) -> str:
+    """The model answers in `why`; logs keep the older name `reasoning`, so all versions read alike."""
+    text = item.get("why") if item.get("why") is not None else item.get("reasoning")
+    return text.strip()[:MAX_WHY_CHARS] if isinstance(text, str) else ""
+
+
 class AIAction(BaseModel):
     name: str
     target: str | None = None
@@ -35,6 +45,11 @@ class AIAction(BaseModel):
     message: str | None = None
     aim: str | None = None  # one of intent.AIMS
     expects: str | None = None  # one of intent.EXPECTS
+
+    @model_validator(mode="before")
+    @classmethod
+    def _why(cls, data):
+        return {**data, "reasoning": reason_given(data)} if isinstance(data, dict) and "why" in data else data
 
     @field_validator("aim", "expects", mode="before")
     @classmethod
@@ -81,11 +96,11 @@ class ActorAction(BaseModel):
     stance: str | None = None  # propaganda: "for_ai" or "against_ai"
 
 
-def without_thoughts(text: str) -> str:
-    """The model's raw answer without `reasoning`, `aim` and `expects` it added on its own; unreadable answers are not kept."""
+def without_reasons(text: str) -> str:
+    """The model's raw answer without `why`, `aim` and `expects` it added on its own; unreadable answers are not kept."""
     def clean(x):
         if isinstance(x, dict):
-            return {k: clean(v) for k, v in x.items() if k not in ("reasoning", "aim", "expects")}
+            return {k: clean(v) for k, v in x.items() if k not in ("why", "reasoning", "aim", "expects")}
         return [clean(v) for v in x] if isinstance(x, list) else x
     try:
         return json.dumps(clean(json.loads(text)), ensure_ascii=False)

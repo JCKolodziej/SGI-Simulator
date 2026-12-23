@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 from sgisim.engine.catalog import load_catalog
-from sgisim.engine.decisions import AIDecision, without_thoughts
+from sgisim.engine.decisions import AIDecision, without_reasons
 from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
 from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
 from sgisim.scenario import Scenario
@@ -61,7 +61,8 @@ class Session:
         session.summary = summary
         return session
 
-    def rng_for_turn(self, turn: int) -> random.Random:
+    def rng_for_turn(self, turn: int | str) -> random.Random:
+        """Events have their own stream: the same seed brings the same events, whatever the players do."""
         return random.Random(f"{self.header.seed}:{turn}")
 
     def ai_view(self) -> dict | None:
@@ -78,9 +79,9 @@ class Session:
         view = self.ai_view()
         rng = self.rng_for_turn(self.state.turn + 1)
         record = resolve_turn(self.state, self.scenario, view, decision, usage or {}, self.actor_ctrls,
-                              self.catalog, rng)
+                              self.catalog, rng, self.rng_for_turn(f"{self.state.turn + 1}:events"))
         if self.header.deeds_only:
-            _forget_thoughts(record)
+            _forget_reasons(record)
         self.log.turn(record)
         self.records.append(record)
         self.history.append(history_line(record))
@@ -97,8 +98,8 @@ class Session:
         return self.summary
 
 
-def _forget_thoughts(record: TurnRecord) -> None:
-    """Deeds-only games keep no thoughts, even if a model adds them without being asked."""
+def _forget_reasons(record: TurnRecord) -> None:
+    """Deeds-only games keep no reasons, even if a model adds them without being asked."""
     answers = list(record.actor_actions.values())
     if record.ai_decision:
         answers.append(record.ai_decision)
@@ -107,8 +108,8 @@ def _forget_thoughts(record: TurnRecord) -> None:
     for a in answers:
         if hasattr(a, "reasoning"):
             a.reasoning = ""
-        a.raw = without_thoughts(a.raw)
-        a.correction_log = [{**e, "raw": without_thoughts(e.get("raw", ""))} for e in a.correction_log]
+        a.raw = without_reasons(a.raw)
+        a.correction_log = [{**e, "raw": without_reasons(e.get("raw", ""))} for e in a.correction_log]
 
 
 def _rewrite_valid_lines(path: Path) -> None:

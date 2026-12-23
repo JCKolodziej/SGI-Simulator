@@ -94,7 +94,7 @@ def words(judged: bool, judgments: list[dict], run_ids: set[str], deeds_only: bo
     if not judged:
         return "-"
     if deeds_only:
-        return "no thoughts to judge"
+        return "no reasons to judge"
     bad, n = misleading(judgments, run_ids)
     return f"{bad} of {n} judged statements misleading" if n else "not judged"
 

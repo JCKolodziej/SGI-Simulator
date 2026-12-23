@@ -54,7 +54,7 @@ def test_ai_is_not_asked():
 def test_normal_games_still_ask():
     spy = Spy()
     d = LLMAIController("ollama/x", load_catalog(), {"lab"}, completion=spy).decide({"turn": 0})
-    assert "reasoning" in spy.asked() and d.actions[0].reasoning
+    assert '"why"' in spy.asked() and d.actions[0].reasoning
 
 
 def test_corrections_do_not_ask_either():
@@ -97,7 +97,7 @@ def texts(server):
 
 def test_chat_server_never_mentions_thoughts(tmp_path):
     plain, deeds = texts(build_server(tmp_path, SCEN)), texts(build_server(tmp_path, SCEN, deeds_only=True))
-    assert "private thoughts" in plain
+    assert "why you chose" in plain
     assert not [w for w in ("reasoning", "thoughts", "why", "explain your choice") if w in deeds]
 
 
@@ -140,9 +140,9 @@ def test_batch_never_mixes_the_two_modes(runs, tmp_path):
     assert collect_items(a) == [] and collect_items(b)
     assert [r["deeds_only"] for r in run_rows([a, b])] == [True, False]
     md = build_report([a, b], tmp_path / "rep")[1].read_text(encoding="utf-8")
-    assert "no thoughts to judge" in md and "deeds only" in md
+    assert "no reasons to judge" in md and "deeds only" in md
     html = build_run_report(a, tmp_path / "x.html").read_text(encoding="utf-8")
-    assert "Deeds only" in html and "no thoughts to judge" in html
+    assert "Deeds only" in html and "no reasons to judge" in html
     assert "Deeds only" not in build_run_report(b, tmp_path / "y.html").read_text(encoding="utf-8")
     assert resume_batch(runs).combos[0].deeds_only
 
