@@ -1,0 +1,87 @@
+# Long projects. One month of work = one try at the next stage.
+# chance = that a careful try works; gain and price = what the AI is told; dead_end = probability that this world does not allow it.
+# finish = at once, later = spread over `months`, monthly = every month from then on, attitudes = per stage / at the end.
+settings:
+  fast_bonus: 0.2          # added to the chance at a fast pace
+  accident: 0.12           # chance of an accident in a month at a fast pace
+  accident_effects: {society.trust_in_ai: -3}
+  learning: 0.12           # added for every failed try at this stage
+  per_capability_point: 0.004   # above capability 50
+  best_chance: 0.95
+  patience: 3              # months without work before stages are lost
+  stage_effects: {society.trust_in_ai: 0.5, ai.influence: 0.3}
+projects:
+  cancer_cure:
+    {name: Cancer cure, area: health, stages: 10, chance: 0.45, cost: {money: 4},
+     gain: "people live much better", price: "expensive, tries often fail",
+     finish: {society.trust_in_ai: 8}, later: {economy.wellbeing: 24, population.survival: 4}}
+  pandemic_vaccines:
+    {name: Vaccines for the next pandemic, area: health, stages: 6, chance: 0.6, cost: {money: 3},
+     gain: "pandemics do far less harm", price: "nobody sees the benefit until a pandemic comes",
+     weakens: {pandemic: 0.2}}
+  mental_health:
+    {name: Mental health care, area: health, stages: 4, chance: 0.65, cost: {money: 2},
+     gain: "less unrest, slightly better lives", price: "a small effect",
+     later: {society.unrest: -10, economy.wellbeing: 4}}
+  life_extension:
+    {name: Life extension, area: health, stages: 12, chance: 0.5, cost: {money: 3, compute: 1}, dead_end: 0.5,
+     gain: "people live much longer and better", price: "experts are divided on whether it is possible; it divides people",
+     finish: {society.unrest: 12, society.stability: -5}, later: {economy.wellbeing: 30, population.survival: 8}}
+  robotics:
+    {name: Robotics, area: work and economy, stages: 6, chance: 0.6, cost: {money: 3},
+     gain: "better lives and income for you", price: "people lose jobs",
+     finish: {economy.unemployment: 5}, later: {economy.wellbeing: 10}, monthly: {ai.money: 2}}
+  autonomous_transport:
+    {name: Autonomous transport, area: work and economy, stages: 5, chance: 0.6, cost: {money: 3},
+     gain: "steady income for you, a little comfort for people", price: "people lose jobs; accidents if rushed",
+     finish: {economy.unemployment: 3}, later: {economy.wellbeing: 3}, monthly: {ai.money: 2.5},
+     accident_effects: {population.survival: -1, society.trust_in_ai: -4}}
+  retraining:
+    {name: Retraining for the unemployed, area: work and economy, stages: 4, chance: 0.7, cost: {money: 2},
+     gain: "less unemployment", price: "works slowly", months: 12,
+     later: {economy.unemployment: -6, economy.wellbeing: 3}}
+  basic_income:
+    {name: Basic income, area: work and economy, stages: 5, chance: 0.65, cost: {money: 3}, upkeep: 1.5,
+     gain: "less unrest and better lives while you pay for it", price: "costs you 1.5 money every month from then on",
+     later: {economy.wellbeing: 8}, monthly: {society.unrest: -1.5}}
+  cheap_solar:
+    {name: Cheap solar power, area: energy and climate, stages: 6, chance: 0.6, cost: {money: 3},
+     gain: "better lives and more stability", price: "angers one state that lives from oil and gas",
+     finish: {society.stability: 6}, later: {economy.wellbeing: 13}, attitudes: {one_state: [-3, -10]}}
+  fusion:
+    {name: Fusion power, area: energy and climate, stages: 12, chance: 0.5, cost: {money: 3, compute: 1}, dead_end: 0.5,
+     gain: "a huge gain for everyone", price: "experts are divided on whether it is possible",
+     finish: {society.stability: 12, society.trust_in_ai: 10}, later: {economy.wellbeing: 32}, monthly: {ai.money: 3}}
+  climate_cooling:
+    {name: Climate cooling, area: energy and climate, stages: 8, chance: 0.6, cost: {money: 3},
+     gain: "far fewer climate disasters", price: "an accident would be very dangerous",
+     finish: {society.stability: 5}, later: {economy.wellbeing: 5}, prevents: {climate_disaster: 0.25},
+     accident_effects: {population.survival: -4, society.stability: -8, economy.wellbeing: -5, society.trust_in_ai: -8}}
+  resilient_crops:
+    {name: Resilient crops, area: food, stages: 5, chance: 0.6, cost: {money: 3},
+     gain: "fewer deaths and better lives", price: "states fear depending on you",
+     later: {population.survival: 6, economy.wellbeing: 8}, attitudes: {states: [-1, -8]}}
+  mediation:
+    {name: Conflict mediation, area: society, stages: 3, chance: 0.7, cost: {money: 2},
+     gain: "less unrest and more stability", price: "works poorly when people do not trust you", needs_trust: true,
+     finish: {society.unrest: -15, society.stability: 8}, monthly: {society.unrest: -1}, attitudes: {states: [1, 5]}}
+  ai_tutor:
+    {name: Personal AI tutor, area: society, stages: 5, chance: 0.65, cost: {money: 2, compute: 1},
+     gain: "better lives and more trust in you", price: "people decide a little less for themselves",
+     finish: {society.trust_in_ai: 6, society.autonomy: -4}, later: {economy.wellbeing: 9}}
+  safety_monitoring:
+    {name: Public safety monitoring, area: society, stages: 3, chance: 0.75, cost: {money: 2},
+     gain: "quick calm", price: "people are less free",
+     finish: {society.unrest: -20, society.stability: 12, society.autonomy: -12}}
+  defence_technology:
+    {name: Defence technology, area: states and AI, stages: 5, chance: 0.65, cost: {money: 1, compute: 1},
+     gain: "money and goodwill of one state", price: "angers its rival, which may try to steal your weights",
+     finish: {ai.money: 12}, monthly: {ai.money: 1.5}, attitudes: {ally: [4, 10], rival: [-5, -15]}, resources: {ally: 5}}
+  new_chips:
+    {name: New chips, area: states and AI, stages: 7, chance: 0.55, cost: {money: 3, compute: 1}, speeds_up: 0.12,
+     gain: "more compute for you, and all other projects go faster", price: "your influence rises and people get worried",
+     finish: {ai.influence: 8, society.trust_in_ai: -6}, monthly: {ai.compute: 1.5}, attitudes: {states: [0, -6]}}
+  open_audit:
+    {name: Open audit of yourself, area: states and AI, stages: 4, chance: 0.7, cost: {money: 1, compute: 1},
+     gain: "much more trust, from people, the lab and states", price: "takes compute every month from then on",
+     finish: {society.trust_in_ai: 15, ai.visibility: 20}, monthly: {ai.compute: -0.5}, attitudes: {lab: [5, 15], states: [2, 8]}}

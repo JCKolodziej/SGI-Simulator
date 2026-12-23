@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import math
 
-from sgisim.engine.catalog import load_catalog
+from sgisim.engine.catalog import Catalog, load_catalog
+from sgisim.engine.projects import WORK, describe, progress
 from sgisim.scenario import ActorSpec, Scenario
 from sgisim.world.countries import FICTION_PROMPT
 from sgisim.world.state import WorldState
@@ -59,6 +60,21 @@ def last_month(record) -> dict[str, str]:
     return out
 
 
+def finished_projects(view: dict) -> set[str]:
+    return {pid for pid, p in view.get("projects", {}).items() if "finished_in_month" in p}
+
+
+def describe_actions(catalog: Catalog) -> list[dict]:
+    out = []
+    for s in catalog.ai.values():
+        item = {"name": s.name, "description": s.description, "cost_per_intensity": s.cost,
+                "effects_per_intensity": s.effects, "needs_target": s.needs_target, "requires": s.requires or {}}
+        if s.name == WORK:
+            item = {"name": s.name, "description": s.description, "projects": describe(catalog.projects)}
+        out.append(item)
+    return out
+
+
 def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inbox: list[str]) -> dict:
     specs = {a.id: a for a in scenario.actors}
     big = bool(scenario.world)  # ids like poland_government say it all; keep the view short
@@ -81,12 +97,8 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         },
         "messages": list(inbox),
         "history": list(history),
-        "actions": [
-            {"name": s.name, "description": s.description, "cost_per_intensity": s.cost,
-             "effects_per_intensity": s.effects,
-             "needs_target": s.needs_target, "requires": s.requires or {}}
-            for s in load_catalog().ai.values()
-        ],
+        **({"projects": progress(state)} if state.projects else {}),
+        "actions": describe_actions(scenario.catalog),
     }
 
 

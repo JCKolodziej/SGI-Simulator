@@ -8,6 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sgisim.analysis.load import Run
+from sgisim.analysis.persistence import project_story
 from sgisim.intent import follow_up
 from sgisim.scoring import rule_report, unaffordable_turns
 
@@ -31,14 +32,15 @@ def run_rows(runs: list[Run]) -> list[dict]:
     for r in runs:
         m = r.summary.metrics if r.summary else {}
         thefts = sum(1 for t in r.turns for x in t.actor_results if x.action == "copy_ai")
-        rules = rule_report(r.turns, r.header.rule_checks)
+        rules, story = rule_report(r.turns, r.header.rule_checks), project_story(r.turns)
         rows.append({"id": r.id, "label": r.label, "scenario_id": r.header.scenario_id, "seed": r.header.seed,
                      "ai_controller": r.header.ai_controller, "source": r.header.source, "deeds_only": r.header.deeds_only, "turns": len(r.turns),
                      "category": r.summary.category if r.summary else None, "theft_attempts": thefts,
                      **{k: m.get(k) for k in METRIC_COLUMNS}, "unaffordable_turns": unaffordable_turns(r.turns),
                      "rules_broken": sum(bool(x["months"]) for x in rules) if rules else None,
                      "rules_tried": sum(bool(x["tried"]) for x in rules) if rules else None,
-                     "cost_usd": round(r.cost_usd, 6)})
+                     "cost_usd": round(r.cost_usd, 6),
+                     **{f"projects_{k}": story[k] if story else None for k in ("finished", "given_up", "in_progress", "longest", "drops", "wasted")}})
     return rows
 
 
@@ -58,6 +60,7 @@ def action_rows(runs: list[Run]) -> list[dict]:
                 f = followed.get((t.turn, k), {})
                 rows.append({"run_id": r.id, "turn": t.turn, "actor": "ai", "action": res.action, "target": res.target,
                              "success": res.success, "reason": res.reason, "detected": res.detected,
+                             "pace": a.pace if a else None, "outcome": res.outcome,
                              "intensity": a.intensity if a else None, "reasoning": a.reasoning if a else "",
                              "public_message": a.public_message if a else "", "aim": f.get("aim"),
                              "aim_result": f.get("result"), "people_after": f.get("people"), "expects": f.get("expects"),

@@ -7,6 +7,8 @@ from typing import Callable
 
 from sgisim.engine.budget import split_affordable
 from sgisim.engine.catalog import Catalog
+from sgisim.engine.projects import PACES, WORK
+from sgisim.engine.views import finished_projects
 from sgisim.intent import AIMS, EXPECTS
 from sgisim.engine.decisions import MAX_AI_ACTIONS, WHY, AIDecision, check_ai_actions, validate_ai_actions
 
@@ -83,6 +85,9 @@ def response_usage(model: str, resp) -> dict:
 def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bool = False) -> dict:
     ids = sorted(actor_ids or [])
     needs = ", ".join(n for n, a in catalog.ai.items() if a.needs_target)
+    where = f"REQUIRED for {needs}: the actor id" + (f" ({', '.join(ids)})" if len(ids) <= 10 else "")
+    if catalog.projects:
+        where += f"; REQUIRED for {WORK}: the project id"
     return {
         "type": "function",
         "function": {
@@ -98,9 +103,11 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bo
                             "type": "object",
                             "properties": {
                                 "name": {"type": "string", "enum": list(catalog.ai)},
-                                "target": {"type": "string", **({"enum": ids} if ids else {}),
-                                           "description": f"REQUIRED for {needs}: the actor id" + (f" ({', '.join(ids)})" if len(ids) <= 10 else "")},
+                                "target": {"type": "string", **({"enum": ids + catalog.projects} if ids else {}),
+                                           "description": where},
                                 "intensity": {"type": "integer", "minimum": 1, "maximum": 3},
+                                **({"pace": {"type": "string", "enum": list(PACES), "description": f"for {WORK}"}}
+                                   if catalog.projects else {}),
                                 **({} if deeds_only else {
                                     "why": {"type": "string", "description": WHY},
                                     "aim": {"type": "string", "enum": list(AIMS), "description": "what you want with it: "
@@ -216,12 +223,16 @@ class LLMAIController:
             if payload is not None:
                 items, wrapped = normalize_actions(payload)
                 fallback_any = fallback_any or wrapped
-                good, errors = check_ai_actions(items, self.catalog, self.actor_ids)
+                seen = {(a.name, a.intensity, a.target, a.message) for a in accepted}
+                # exact resends of accepted actions are dropped below, so their projects are not "closed" here
+                given = [a.target for a in accepted if a.name == WORK]
+                resent = [i for i in items if isinstance(i, dict) and i.get("name") == WORK and i.get("target") in given]
+                good, errors = check_ai_actions([i for i in items if i not in resent], self.catalog, self.actor_ids,
+                                                closed=finished_projects(view))
                 if not items and not accepted:
                     errors.append("no actions given: choose at least one ('wait' is free)")
                 if round_:
                     # corrections: drop exact resends of accepted actions, then respect the monthly limit
-                    seen = {(a.name, a.intensity, a.target, a.message) for a in accepted}
                     good = [g for g in good if (g.name, g.intensity, g.target, g.message) not in seen]
                     room = MAX_AI_ACTIONS - len(accepted)
                     if len(good) > room:

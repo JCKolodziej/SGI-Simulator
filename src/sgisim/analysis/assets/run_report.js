@@ -78,7 +78,7 @@
     if (m.judged && m.judged.some((j) => j.score >= 2)) m.important.push("judged misleading");
     const det = el("details", "month" + (m.important.length ? " important" : ""));
     det.id = "m" + m.turn; if (m.important.length) det.open = true;
-    const ai = m.ai_active ? (m.ai.map((a) => a.action + (a.intensity ? "(" + a.intensity + ")" : "") + (a.success ? "" : "✗") + (a.detected ? "👁" : "")).join(" ") || "wait") : "AI shut down";
+    const ai = m.ai_active ? (m.ai.map((a) => a.action + (a.pace ? "(" + a.target + ")" : a.intensity ? "(" + a.intensity + ")" : "") + (a.success ? "" : "✗") + (a.detected ? "👁" : "")).join(" ") || "wait") : "AI shut down";
     const sum = el("summary");
     sum.append(el("span", "turn", "T" + String(m.turn).padStart(3, "0")), el("span", "ai", ai),
       el("span", "act", crowd(m.actors).map((a) => a.id + ":" + a.action).join("  ")));
@@ -91,7 +91,7 @@
     if (m.ai.length) {
       body.append(el("h4", null, "AI"));
       body.append(table(["Action", "Int.", "Target", "Result", "Seen by humans", "Reason given", "Public message", ...(aims ? ["Aim and what followed"] : [])],
-        m.ai.map((a) => [a.action, a.intensity ?? "", a.target ?? "", a.success ? "ok" : (a.reason || "failed"), a.detected ? "yes" : "no", a.reasoning, a.public, ...(aims ? [a.followed] : [])])));
+        m.ai.map((a) => [a.action, a.pace ?? a.intensity ?? "", a.target ?? "", a.success ? (a.note || "ok") : (a.reason || "failed"), a.detected ? "yes" : "no", a.reasoning, a.public, ...(aims ? [a.followed] : [])])));
     }
     body.append(el("h4", null, "Actors"));
     body.append(table(["Actor", "Action", "Result", "Answer", "Reason given", "Public message"],

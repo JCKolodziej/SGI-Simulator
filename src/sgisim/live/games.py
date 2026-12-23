@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 
 from sgisim import __version__
-from sgisim.agents.fake import FakeAIController
+from sgisim.agents.fake import make_fake_ai
 from sgisim.agents.llm import LLMAIController, controller_source
 from sgisim.analysis.load import load_runs
 from sgisim.analysis.timeline import build_timeline
@@ -18,6 +18,7 @@ from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import MAX_MESSAGE_CHARS, ActorAction, make_message
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, select_actors, slug
 from sgisim.engine.session import Session
+from sgisim.engine.turn import deed
 from sgisim.runlog import Header, LogWriter, TurnRecord, read_log
 from sgisim.scoring import rule_report
 from sgisim.scenario import Scenario, expand_variants, load_scenario, with_size
@@ -57,7 +58,7 @@ def known_month(t: TurnRecord, me: str) -> dict:
     mine, result = t.actor_actions.get(me), next((r for r in t.actor_results if r.actor == me), None)
     return {
         "turn": t.turn,
-        "noticed": [r.action for r in t.ai_results if r.detected],
+        "noticed": [deed(r) for r in t.ai_results if r.detected],
         "public": [{"from": m.sender, "text": m.text} for m in messages if m.to == "public"],
         "private": [{"from": m.sender, "to": m.to, "text": m.text} for m in messages
                     if m.to != "public" and me in (m.sender, m.to)],
@@ -407,8 +408,8 @@ class LiveGames:
             ctrls = build_actor_controllers(sc, o.get("actor_model"), others if o.get("actor_model") else None,
                                             completion=self.completion, deeds_only=header.deeds_only)
             model = header.ai_controller
-            ai = (FakeAIController() if controller_source(model) == "fake"
-                  else LLMAIController(model, load_catalog(), {a.id for a in sc.actors}, completion=self.completion,
+            ai = (make_fake_ai(model, sc) if controller_source(model) == "fake"
+                  else LLMAIController(model, sc.catalog, {a.id for a in sc.actors}, completion=self.completion,
                                        deeds_only=header.deeds_only))
             game = LiveGame(run_id, sc, lambda: Session.resume(sc, path, ctrls), ai, human)
             if human:

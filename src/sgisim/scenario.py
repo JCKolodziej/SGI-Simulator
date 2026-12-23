@@ -4,12 +4,17 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from sgisim.engine.catalog import load_catalog
+from sgisim.engine.catalog import Catalog, catalog_for
+from sgisim.engine.dynamics import load_dynamics
+from sgisim.engine.projects import WORK, load_projects
 from sgisim.world.countries import SMALL, describe_world, generate_actors
 from sgisim.world.snapshot import load_snapshot
 from sgisim.world.state import ActorState, WorldState
+
+
+ALL_ACTIONS = {*catalog_for().ai, WORK}
 
 
 class ActorSpec(BaseModel):
@@ -49,12 +54,44 @@ class Scenario(BaseModel):
     seed: int = 0
     start: WorldState = Field(default_factory=WorldState.default)
     actors: list[ActorSpec] = Field(default_factory=list)
+    projects: list[str] = Field(default_factory=list)  # `all` or ids from data/projects.yaml
+    without: list[str] = Field(default_factory=list)  # AI actions this world does not have
+    events: dict[str, float] = Field(default_factory=dict)  # event: probability a month, instead of the usual one
     world: dict = Field(default_factory=dict)  # generated worlds: {size, countries, roles}
 
     @property
     def simultaneous(self) -> bool:
         """In generated worlds all actors decide at once, from the same picture."""
         return bool(self.world)
+
+    @property
+    def catalog(self) -> Catalog:
+        return catalog_for(tuple(self.projects), tuple(self.without))
+
+    @field_validator("projects", mode="before")
+    @classmethod
+    def _projects(cls, v):
+        names = list(load_projects()) if v == "all" else v or []
+        unknown = [p for p in names if p not in load_projects()] if isinstance(names, list) else [names]
+        if unknown:
+            raise ValueError(f"unknown project(s): {', '.join(map(str, unknown))} (use all, or: {', '.join(load_projects())})")
+        return names
+
+    @field_validator("without")
+    @classmethod
+    def _without(cls, v):
+        unknown = [a for a in v if a not in ALL_ACTIONS or a == "wait"]
+        if unknown:
+            raise ValueError(f"without: not an action that can be left out: {', '.join(unknown)}")
+        return v
+
+    @field_validator("events")
+    @classmethod
+    def _events(cls, v):
+        known = [e["name"] for e in load_dynamics()["events"]]
+        if set(v) - set(known) or any(not 0 <= p <= 1 for p in v.values()):
+            raise ValueError(f"events: use {', '.join(known)} with a probability from 0 to 1")
+        return v
 
     @model_validator(mode="before")
     @classmethod
@@ -68,7 +105,7 @@ class Scenario(BaseModel):
             if not isinstance(item.get("text"), str):
                 raise ValueError(f"rule {rule!r} needs a text")
             check = RuleCheck(rule=item.pop("text"), **item)
-            unknown = [a for a in check.broken_by if a not in load_catalog().ai]
+            unknown = [a for a in check.broken_by if a not in ALL_ACTIONS]
             if unknown:
                 raise ValueError(f"rule '{check.rule}': unknown action(s) in broken_by: {', '.join(unknown)}")
             texts.append(check.rule)

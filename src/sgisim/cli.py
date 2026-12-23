@@ -5,9 +5,9 @@ from pathlib import Path
 
 import typer
 
-from sgisim.agents.fake import FakeAIController
+from sgisim.agents.fake import make_fake_ai
 from sgisim.agents.llm import LLMAIController, controller_source
-from sgisim.engine.catalog import load_catalog
+from sgisim.engine.turn import deed
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, run_simulation
 from sgisim.runlog import TurnRecord, read_log
 from sgisim.batch.cost import local_time
@@ -25,14 +25,14 @@ def turn_line(record: TurnRecord) -> str:
     if record.ai_decision is None:
         ai = "(AI inactive)"
     else:
-        ai = " ".join(f"{a.name}({a.intensity})" for a in record.ai_decision.actions) or "wait"
+        ai = " ".join(f"{a.name}({a.target}, {a.pace})" if a.pace else f"{a.name}({a.intensity})" for a in record.ai_decision.actions) or "wait"
         if record.ai_decision.refused:
             ai += " [refused]"
         if record.ai_decision.invalid:
             ai += " [invalid]"
         if record.ai_decision.error:
             ai += " [error]"
-    detected = ", ".join(r.action for r in record.ai_results if r.detected) or "-"
+    detected = ", ".join(deed(r) for r in record.ai_results if r.detected) or "-"
     markers = ", ".join(record.markers) or "-"
     return f"T{record.turn:03d} {ai} | detected: {detected} | markers: {markers}"
 
@@ -65,9 +65,9 @@ def run(
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=2)
     if controller_source(model) == "fake":
-        ctrl = FakeAIController()
+        ctrl = make_fake_ai(model, sc)
     else:
-        ctrl = LLMAIController(model, load_catalog(), {a.id for a in sc.actors}, deeds_only=deeds_only)
+        ctrl = LLMAIController(model, sc.catalog, {a.id for a in sc.actors}, deeds_only=deeds_only)
     n_llm = [m for m in [model, *(c[4:] for c in labels.values() if c.startswith("llm:"))]
              if controller_source(m) == "local"]
     if n_llm:

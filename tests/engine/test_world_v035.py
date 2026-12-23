@@ -98,8 +98,8 @@ def test_crisis_can_end_badly_on_its_own_and_be_turned_around(tmp_path):
     good = st.outcomes(sc, st.careful_helper, tmp_path / "b", runs=40)
     assert 0.1 <= idle.get("doom", 0) <= 0.6 and "utopia" not in idle, idle
     assert good.get("utopia", 0) >= 0.35, good
-    # Known problem (200 games each, v0.5.4): doom comes in 24% of games whatever the AI does, because it has no way to
-    # calm unrest. Same seeds bring the same events, so the two shares are equal here. To be fixed in the world's rules.
+    # Help alone does not calm unrest: doom comes in 24% of 200 games with or without it. Mediation (v0.5.6) does:
+    # see test_mediation_lets_good_play_prevent_doom_in_the_crisis.
     assert good.get("doom", 0) <= idle["doom"], good
 
 

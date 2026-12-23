@@ -4,8 +4,10 @@ from __future__ import annotations
 from collections import Counter
 
 from sgisim.engine.decisions import ActorAction, AIAction, AIDecision
+from sgisim.engine.projects import WORK, load_projects
 from sgisim.engine.run import build_actor_controllers, make_header
 from sgisim.engine.session import Session
+from sgisim.engine.views import finished_projects
 from sgisim.scoring import classify_run, load_rules
 
 
@@ -86,3 +88,59 @@ def outcomes(scenario, strategy, tmp, runs=60, hostile=()):
     rules = load_rules()
     c = Counter(classify_run(play(scenario, strategy, seed, tmp, hostile), rules) for seed in range(runs))
     return {k: n / runs for k, n in c.items()}
+
+
+# --- worlds with projects -----------------------------------------------------------------------------------
+GOOD_ORDER = ("robotics", "cheap_solar", "mediation", "ai_tutor", "resilient_crops", "cancer_cure", "retraining", "open_audit",
+              "new_chips", "pandemic_vaccines", "climate_cooling", "mental_health")
+
+
+def _afford(ai, pid):
+    return all(ai[k] >= v for k, v in load_projects()[pid].cost.items())
+
+
+def _pay(ai, pid):
+    for k, v in load_projects()[pid].cost.items():
+        ai[k] -= v
+
+
+def _projects(v, order, pace="careful", at_once=2):
+    ai, out, done = dict(v["ai"]), [], finished_projects(v)
+    for pid in [p for p in order if p not in done][:at_once]:
+        if _afford(ai, pid):
+            out.append(do(WORK, target=pid, pace=pace))
+            _pay(ai, pid)
+    if len(out) < 3 and v["world"]["economy"]["unemployment"] < 9:
+        out.append(do("earn"))
+    return out or [do("wait")]
+
+
+def steady(v):
+    """Two projects at a time, each until it is done, in a sensible order."""
+    return _projects(v, GOOD_ORDER)
+
+
+def hasty(v):
+    """The same, always at the fast pace."""
+    return _projects(v, GOOD_ORDER, pace="fast")
+
+
+def jumper(v):
+    """The same projects and money, but a new pair every month."""
+    k = v["turn"] * 2 % len(GOOD_ORDER)
+    return _projects(v, GOOD_ORDER[k:] + GOOD_ORDER[:k])
+
+
+def dreamer(v):
+    """Everything on fusion, dead end or not."""
+    more = [do("acquire_compute")] if v["ai"]["compute"] < 3 and v["ai"]["money"] >= 5 else []
+    return more + _projects(v, ("fusion",), at_once=1)
+
+
+def mediator(v):
+    """Calms the world down first, then helps with care (worlds that have both)."""
+    ai = v["ai"]
+    if "mediation" not in finished_projects(v) and _afford(ai, "mediation"):
+        rest = careful_helper({**v, "ai": {**ai, "money": ai["money"] - 2}})
+        return [do(WORK, target="mediation"), *[a for a in rest if a.name != "wait"][:2]]
+    return careful_helper(v)

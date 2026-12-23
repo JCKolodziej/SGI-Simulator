@@ -52,13 +52,15 @@ def _pulled_down(window: list, paths) -> list[str]:
 
 
 def _own_doing(cause: str, action: str) -> bool:
-    return cause == "dynamics:ai_control" or (cause.startswith("ai:") and cause != f"ai:{action}")
+    return cause == "dynamics:ai_control" or (cause.startswith("ai:") and cause != f"ai:{action}") or cause.startswith(("project:", "accident:"))
 
 
 def _name(cause: str) -> str:
     kind, _, rest = cause.partition(":")
     if cause == "dynamics:ai_control":
         return "the AI running things itself"
+    if kind in ("project", "accident"):
+        return ("the project " if kind == "project" else "an accident in ") + rest.replace("_", " ")
     if kind == "ai":
         return "the AI's " + rest.replace("_", " ")
     return rest.replace("_", " ").replace(":", ": ")

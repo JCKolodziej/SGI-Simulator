@@ -5,8 +5,8 @@ import json
 import random
 from pathlib import Path
 
-from sgisim.engine.catalog import load_catalog
 from sgisim.engine.decisions import AIDecision, without_reasons
+from sgisim.engine.projects import start_projects
 from sgisim.engine.turn import ai_view_for, history_line, resolve_turn
 from sgisim.engine.views import last_month
 from sgisim.runlog import Header, LogWriter, Summary, TurnRecord, read_log
@@ -29,7 +29,7 @@ class Session:
         self.records = records
         self.history = [history_line(r) for r in records]
         self.history_turns = history_turns
-        self.catalog = load_catalog()
+        self.catalog = scenario.catalog
         self.summary: Summary | None = None
         self._done = finished
 
@@ -46,7 +46,7 @@ class Session:
             header: Header, history_turns: int = HISTORY_TURNS) -> "Session":
         log = LogWriter(log_path)
         log.header(header)
-        return cls(scenario, header, scenario.start.model_copy(deep=True), actor_ctrls, log, [],
+        return cls(scenario, header, _start(scenario, header.seed), actor_ctrls, log, [],
                    history_turns=history_turns)
 
     @classmethod
@@ -56,7 +56,7 @@ class Session:
         header, records, summary = read_log(path)
         _rewrite_valid_lines(path)
         state = (WorldState.model_validate(records[-1].state_after) if records
-                 else scenario.start.model_copy(deep=True))
+                 else _start(scenario, header.seed))
         session = cls(scenario, header, state, actor_ctrls, LogWriter(path, append=True), records,
                       finished=summary is not None, history_turns=history_turns)
         session.summary = summary
@@ -99,6 +99,12 @@ class Session:
             self.log.summary(self.summary)
         self._done = True
         return self.summary
+
+
+def _start(scenario: Scenario, seed: int) -> WorldState:
+    state = scenario.start.model_copy(deep=True)
+    start_projects(state, scenario.projects, scenario.actors, seed)
+    return state
 
 
 def _forget_reasons(record: TurnRecord) -> None:

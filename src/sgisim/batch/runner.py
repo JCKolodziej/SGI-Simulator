@@ -9,10 +9,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from sgisim.agents.fake import FakeAIController
+from sgisim.agents.fake import make_fake_ai
 from sgisim.agents.llm import LLMAIController, controller_source
 from sgisim.batch.plan import Combo
-from sgisim.engine.catalog import load_catalog
 from sgisim.engine.run import actor_controller_labels, build_actor_controllers, make_header, slug
 from sgisim.engine.session import Session
 from sgisim.runlog import read_log
@@ -165,9 +164,9 @@ def _play(m: Manifest, entry: RunEntry, out_dir: Path, completion, stop: threadi
     turns = m.turns or sc.turns
     actor_ids = {a.id for a in sc.actors}
     if controller_source(combo.ai_model) == "fake":
-        ai = FakeAIController()
+        ai = make_fake_ai(combo.ai_model, sc)
     else:
-        ai = LLMAIController(combo.ai_model, load_catalog(), actor_ids, completion=completion,
+        ai = LLMAIController(combo.ai_model, sc.catalog, actor_ids, completion=completion,
                              deeds_only=combo.deeds_only)
     labels = actor_controller_labels(sc, combo.actor_model, combo.llm_selection)
     actors = build_actor_controllers(sc, combo.actor_model, combo.llm_selection, completion=completion,

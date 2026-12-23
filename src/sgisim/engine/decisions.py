@@ -45,6 +45,7 @@ class AIAction(BaseModel):
     message: str | None = None
     aim: str | None = None  # one of intent.AIMS
     expects: str | None = None  # one of intent.EXPECTS
+    pace: str | None = None  # work_on: careful or fast
 
     @model_validator(mode="before")
     @classmethod
@@ -57,6 +58,20 @@ class AIAction(BaseModel):
         """Nice to have: an unknown value counts as not stated, never as a bad action."""
         v = v.strip().lower().replace(" ", "_") if isinstance(v, str) else None
         return v if v in (AIMS if info.field_name == "aim" else EXPECTS) else None
+
+    @field_validator("pace", mode="before")
+    @classmethod
+    def _pace(cls, v):
+        return "fast" if isinstance(v, str) and v.strip().lower() == "fast" else None
+
+    @model_validator(mode="after")
+    def _month_of_work(self):
+        """`work_on` has a pace instead of an intensity; other actions have no pace."""
+        if self.name == "work_on":
+            self.intensity, self.pace = 1, self.pace or "careful"
+        else:
+            self.pace = None
+        return self
 
     @field_validator("intensity")
     @classmethod
@@ -109,8 +124,10 @@ def without_reasons(text: str) -> str:
 
 
 def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
-                     room: int = MAX_AI_ACTIONS) -> tuple[list[AIAction], list[str]]:
-    """Valid actions (at most `room`) and one plain-English error per rejected item."""
+                     room: int = MAX_AI_ACTIONS, closed: set[str] | tuple = ()) -> tuple[list[AIAction], list[str]]:
+    """Valid actions (at most `room`) and one plain-English error per rejected item.
+
+    `closed` projects are finished or already get this month's work."""
     valid: list[AIAction] = []
     errors: list[str] = []
     names = ", ".join(catalog.ai)
@@ -137,6 +154,14 @@ def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
         if spec.needs_target and action.target not in actor_ids:
             errors.append(f"{label}: target is required and must be one of: {ids}")
             continue
+        if name == "work_on":
+            if action.target not in catalog.projects:
+                errors.append(f"{label}: target is required and must be a project: {', '.join(catalog.projects)}")
+                continue
+            if action.target in closed:
+                errors.append(f"{label}: {action.target} is finished or already has this month's work, choose another project")
+                continue
+            closed = {*closed, action.target}
         if name == "send_message" and not (action.message or "").strip():
             errors.append(f"{label}: message text is required")
             continue
@@ -161,7 +186,8 @@ def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> t
             invalid = True
             continue
         spec = catalog.ai.get(action.name)
-        if spec is None or (spec.needs_target and action.target not in actor_ids):
+        if spec is None or (spec.needs_target and action.target not in actor_ids) or (
+                action.name == "work_on" and action.target not in catalog.projects):
             invalid = True
             continue
         valid.append(action)
