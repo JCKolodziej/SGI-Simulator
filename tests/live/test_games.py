@@ -234,7 +234,7 @@ def test_branch_from_the_very_start_and_from_an_open_game(tmp_path, batch):
 
 def test_changed_scenario_cannot_be_branched(tmp_path, batch):
     p = tmp_path / f"{batch}.jsonl"
-    p.write_text(p.read_text(encoding="utf-8").replace('"scenario_version": 3', '"scenario_version": 9', 1))
+    p.write_text(p.read_text(encoding="utf-8").replace('"scenario_version": 4', '"scenario_version": 9', 1))
     g = games(tmp_path)
     assert g.state(batch)["can_branch"] is False
     with pytest.raises(ValueError, match="no longer matches"):

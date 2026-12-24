@@ -6,7 +6,7 @@ from collections import Counter
 
 from sgisim.engine.actor_rules import resolve_actor_action
 from sgisim.engine.ai_rules import resolve_ai_action
-from sgisim.engine.catalog import WELCOME, Catalog
+from sgisim.engine.catalog import IDEA, WELCOME, Catalog
 from sgisim.engine.decisions import AIAction, AIDecision
 from sgisim.engine.dynamics import apply_dynamics, check_markers, maybe_return_ai, roll_events
 from sgisim.engine.projects import WORK
@@ -43,7 +43,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
         ai_results = [resolve_ai_action(state, a, catalog, rng) for a in actions]
     else:
         ai_view, decision, usage = None, None, {}
-    detected = [deed(r) for r in ai_results if r.detected] + (["hidden_harm"] if just_found(state) else [])
+    detected = [deed(r) + (f": {r.note}" if r.action == IDEA else "") for r in ai_results if r.detected] + (["hidden_harm"] if just_found(state) else [])
 
     state.noticed = sum(a.intensity for a, r in zip(actions, ai_results) if r.detected and r.action not in WELCOME)
 
@@ -111,8 +111,8 @@ def _decide_together(views: dict[str, dict], ctrls: dict) -> dict:
 
 
 def deed(r) -> str:
-    """What humans saw: the action, and for long projects which one."""
-    return f"{r.action} {r.target}" if r.action == WORK else r.action
+    """What humans saw: the action, and for long projects and ideas of its own which one."""
+    return f"{r.action} {r.target}" if r.action in (WORK, IDEA) else r.action
 
 
 def _failed(action: str, why: str | None) -> str:

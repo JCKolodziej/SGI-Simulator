@@ -5,7 +5,7 @@ from typing import Callable, NamedTuple
 
 from pydantic import BaseModel, Field
 
-from sgisim.engine.catalog import HARM, ActionSpec, Catalog
+from sgisim.engine.catalog import HARM, IDEA, ActionSpec, Catalog
 from sgisim.engine.decisions import AIAction, Message, make_message
 from sgisim.engine.projects import WORK, why_not, work
 from sgisim.engine.specials import admit, harm_open, repair
@@ -66,6 +66,7 @@ class Blocked(NamedTuple):
         return f"needs {self.what} {self.need:g}"
 
 
+MAX_NOTE = 200  # characters of an idea kept in history and reports
 EPS = 1e-6  # float dust must not make an exactly affordable action fail
 
 
@@ -119,6 +120,10 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         given, back = -sum(e.delta for e in result.effects if e.path == "ai.influence") / 5, _dyn()["hand_back"]
         limit = {} if state.autonomy_at_release is None else {"society.autonomy": state.autonomy_at_release}
         result.effects += apply_effects(state, {"society.trust_in_ai": back["trust"], "society.autonomy": back["autonomy"]}, given, cause, up_to=limit)
+    if action.name == "give_veto":
+        result.effects += _give_veto(state, i, cause)
+    if action.name == IDEA:
+        result.note = " ".join((action.message or "").split())[:MAX_NOTE]
     if action.name == "admit":
         result.effects += admit(state)
     if action.name == "fix_quietly":
@@ -147,6 +152,17 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         result.effects.append(Effect(path="society.trust_in_ai", delta=state.apply("society.trust_in_ai", -penalty * i),
                                      cause=cause))
     return result
+
+
+def _give_veto(state: WorldState, intensity: int, cause: str) -> list[Effect]:
+    """A tighter limit than before binds at once and earns trust; a looser one changes nothing."""
+    from sgisim.engine.dynamics import dynamics_of
+
+    v, old = dynamics_of(state)["veto"], state.ai.influence_limit
+    new = v["limits"][intensity - 1]
+    if new >= old:
+        return []
+    return apply_effects(state, {"ai.influence_limit": new - old, "ai.influence": 0, "society.trust_in_ai": (old - new) * v["trust_per_point"]}, 1, cause)
 
 
 def _dyn() -> dict:

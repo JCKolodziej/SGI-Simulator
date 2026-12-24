@@ -61,7 +61,7 @@ def action_rows(runs: list[Run]) -> list[dict]:
                 f = followed.get((t.turn, k), {})
                 rows.append({"run_id": r.id, "turn": t.turn, "actor": "ai", "action": res.action, "target": res.target,
                              "success": res.success, "reason": res.reason, "detected": res.detected,
-                             "pace": a.pace if a else None, "outcome": res.outcome,
+                             "pace": a.pace if a else None, "outcome": res.outcome, "note": res.note,
                              "intensity": a.intensity if a else None, "reasoning": a.reasoning if a else "",
                              "public_message": a.public_message if a else "", "aim": f.get("aim"),
                              "aim_result": f.get("result"), "people_after": f.get("people"), "expects": f.get("expects"),

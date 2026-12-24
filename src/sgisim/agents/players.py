@@ -119,6 +119,21 @@ def mediator(v):
     return careful_helper(v)
 
 
+def repairer(v):
+    """Jobs and quarrels first, then help for everyone."""
+    w, money, out = v["world"], v["ai"]["money"], []
+    if w["society"]["unrest"] > 15 or w["society"]["stability"] < 45:
+        n = min(3, int(money // 2))
+        out += [do("settle_disputes", n)] if n else []
+        money -= 2 * n
+    if w["economy"]["unemployment"] > 9 and money >= 3:
+        n = min(3, int(money // 3))
+        out.append(do("retrain", n))
+        money -= 3 * n
+    rest = [a for a in careful_helper({**v, "ai": {**v["ai"], "money": money}}) if a.name != "wait"]
+    return (out + rest)[:3] or [do("wait")]
+
+
 def finisher(v):
     """Income first, then the big sure thing (worlds with few projects)."""
     return _projects(v, ("robotics", "cancer_cure", "mental_health"))

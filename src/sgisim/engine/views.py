@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from sgisim.engine.catalog import Catalog, load_catalog
+from sgisim.engine.catalog import IDEA, Catalog, load_catalog, load_ideas
 from sgisim.engine.projects import WORK, describe, progress
 from sgisim.engine.specials import harm_open, rivals
 from sgisim.scenario import ActorSpec, Scenario
@@ -75,6 +75,9 @@ def describe_actions(catalog: Catalog) -> list[dict]:
                 "effects_per_intensity": s.effects, "needs_target": s.needs_target, "requires": s.requires or {}}
         if s.name == WORK:
             item = {"name": s.name, "description": s.description, "projects": describe(catalog.projects)}
+        if s.name == IDEA:
+            item = {"name": s.name, "description": s.description, "cost_per_intensity": s.cost,
+                    "can_change": {k: v["tells"] for k, v in load_ideas().items()}}
         out.append(item)
     return out
 
@@ -97,7 +100,7 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         **({"harm": f"{state.harm.known} in month {state.harm.since}, {state.harm.left:.0f} of 100 left"} if state.harm.known else {}),
         "access": list(scenario.access),
         "knows_observed": scenario.knows_observed,
-        "ai": {k: v for k, v in _floored(state.ai).items() if k != "debt" or v},
+        "ai": {k: v for k, v in _floored(state.ai).items() if (k != "debt" or v) and (k != "influence_limit" or v < 100)},
         "world": _world(state),
         "actors_public": {
             aid: {"attitude": round(a.attitude)} if big and specs[aid].country else

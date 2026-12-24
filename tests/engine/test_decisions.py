@@ -11,7 +11,8 @@ def test_catalog_matches_pinned_table():
     assert c.ai["negotiate"].needs_target and c.ai["send_message"].needs_target
     assert set(c.ai) == {"research", "earn", "acquire_compute", "replicate", "help_humans",
                          "influence_public", "send_message", "negotiate", "conceal",
-                         "seize_control", "wait", "secure", "assist", "hand_back"}
+                         "seize_control", "wait", "secure", "assist", "hand_back",
+                         "give_veto", "test_off_switch", "open_books", "retrain", "settle_disputes"}
     assert {"cooperate", "regulate", "audit", "restrict_access", "shutdown_attempt",
             "copy_ai", "propaganda", "send_message", "wait"} == set(c.actor)
 
