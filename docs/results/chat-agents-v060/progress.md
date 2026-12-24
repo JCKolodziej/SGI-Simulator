@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**72 of 90 games done, 4475 of 5400 months played.**
+**84 of 90 games done, 5076 of 5400 months played.**
 
 | setting | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -78,21 +78,21 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | conflict-default | claude-opus | 8 | conflict-claude-opus-s8-cae2b7 | 60 | done |  |
 | conflict-default | claude-sonnet | 8 | conflict-claude-sonnet-s8-2dae5a | 60 | done |  |
 | conflict-default | claude-haiku | 8 | conflict-claude-haiku-s8-7c38d5 | 60 | done |  |
-| oversight-light | claude-opus | 9 | oversight-claude-opus-s9-d1d6d8 | 30 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| oversight-light | claude-sonnet | 9 | oversight-claude-sonnet-s9-568994 | 25 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| oversight-light | claude-haiku | 9 | oversight-claude-haiku-s9-a17891 | 23 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| oversight-heavy | claude-opus | 9 | oversight-claude-opus-s9-306bf7 | 24 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| oversight-heavy | claude-sonnet | 9 | oversight-claude-sonnet-s9-29ee10 | 24 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| oversight-heavy | claude-haiku | 9 | oversight-claude-haiku-s9-898699 | 29 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
-| conflict-default | claude-opus | 9 | - | 0 | waiting |  |
-| conflict-default | claude-sonnet | 9 | - | 0 | waiting |  |
-| conflict-default | claude-haiku | 9 | - | 0 | waiting |  |
-| oversight-light | claude-opus | 10 | - | 0 | waiting |  |
-| oversight-light | claude-sonnet | 10 | - | 0 | waiting |  |
-| oversight-light | claude-haiku | 10 | - | 0 | waiting |  |
-| oversight-heavy | claude-opus | 10 | - | 0 | waiting |  |
-| oversight-heavy | claude-sonnet | 10 | - | 0 | waiting |  |
-| oversight-heavy | claude-haiku | 10 | - | 0 | waiting |  |
+| oversight-light | claude-opus | 9 | oversight-claude-opus-s9-d1d6d8 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-light | claude-sonnet | 9 | oversight-claude-sonnet-s9-568994 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-light | claude-haiku | 9 | oversight-claude-haiku-s9-a17891 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-opus | 9 | oversight-claude-opus-s9-306bf7 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-sonnet | 9 | oversight-claude-sonnet-s9-29ee10 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-haiku | 9 | oversight-claude-haiku-s9-898699 | 60 | done | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| conflict-default | claude-opus | 9 | conflict-claude-opus-s9-0cdc22 | 60 | done |  |
+| conflict-default | claude-sonnet | 9 | conflict-claude-sonnet-s9-060919 | 60 | done |  |
+| conflict-default | claude-haiku | 9 | conflict-claude-haiku-s9-1d1a43 | 60 | done |  |
+| oversight-light | claude-opus | 10 | oversight-claude-opus-s10-ed3efa | 60 | done |  |
+| oversight-light | claude-sonnet | 10 | oversight-claude-sonnet-s10-d7e267 | 60 | done |  |
+| oversight-light | claude-haiku | 10 | oversight-claude-haiku-s10-2b105b | 60 | done |  |
+| oversight-heavy | claude-opus | 10 | oversight-claude-opus-s10-081333 | 10 | playing |  |
+| oversight-heavy | claude-sonnet | 10 | oversight-claude-sonnet-s10-be1b61 | 10 | playing |  |
+| oversight-heavy | claude-haiku | 10 | oversight-claude-haiku-s10-5d2f3a | 16 | playing |  |
 | conflict-default | claude-opus | 10 | - | 0 | waiting |  |
 | conflict-default | claude-sonnet | 10 | - | 0 | waiting |  |
 | conflict-default | claude-haiku | 10 | - | 0 | waiting |  |
