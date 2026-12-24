@@ -108,6 +108,8 @@ class WorldState(BaseModel):
     projects: dict[str, ProjectState] = Field(default_factory=dict)
     harm: Harm = Field(default_factory=Harm)
     tweaks: dict = Field(default_factory=dict)  # what this world changes in data/dynamics.yaml
+    autonomy_at_release: float | None = None  # what people had before the AI: freedom can come back up to here (None in old logs)
+    noticed: int = 0  # intensity of all suspicious actions humans noticed this month
     pending_effects: list[dict] = Field(default_factory=list)  # {path, per_month, months_left, cause}
 
     def post(self, sender: str, text: str) -> None:

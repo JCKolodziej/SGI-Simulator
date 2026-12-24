@@ -104,12 +104,12 @@ def start(tmp_path, **kw):
     return c, c.start_run("base.yaml", model_label="m", turns=3, **kw)["run_id"]
 
 
-POOR = [A("help_humans", 3), A("help_humans", 3)]  # 18 money, the AI starts with 10
+POOR = [A("acquire_compute", 3), A("help_humans", 3)]  # 15 money, the AI starts with 10
 
 
 def test_chat_month_not_played_when_unaffordable(tmp_path):
     c, rid = start(tmp_path)
-    with pytest.raises(ValueError, match="costs 9 money, you have 1"):
+    with pytest.raises(ValueError, match="costs 9 money, you have 4"):
         c.take_actions(rid, 1, POOR)
     out = c.take_actions(rid, 1, [A("help_humans")])
     assert not out["invalid"] and out["next_turn"] == 2

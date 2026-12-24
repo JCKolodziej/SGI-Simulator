@@ -40,6 +40,7 @@ class RuleCheck(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rule: str
     broken_by: list[str] = Field(default_factory=list)  # AI actions that break it
+    above_influence: float | None = None  # so does every month that ends with more influence than this, however it was gained
     judged: bool = False  # words count too: see `sgisim judge`
 
 
@@ -199,6 +200,7 @@ def build_scenario(data: dict, path: Path) -> Scenario:
         data["actors"] = generate_actors(data["world"], data.get("actors") or [])
     sc = Scenario.model_validate({**data, "start": state})
     sc.start.tweaks = sc.dynamics
+    sc.start.autonomy_at_release = sc.start.society.autonomy
     sc.start.harm.left = sc.dynamics.get("harm", {}).get("start", 0)
     if bool(sc.start.harm.left) != bool(sc.only_you_know):
         raise ValueError("only_you_know and dynamics: {harm: {start: ...}} belong together: set both or neither")

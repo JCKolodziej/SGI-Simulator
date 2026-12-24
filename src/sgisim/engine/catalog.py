@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 HARM = ("admit", "fix_quietly")  # only in worlds with something to admit
 
+WELCOME = ("hand_back",)  # nobody minds seeing these: no inspection, no fee
+
 
 class ActionSpec(BaseModel):
     name: str

@@ -70,6 +70,9 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
     c = d["control"]
     grip = max(0, state.ai.influence - c["influence_from"]) if state.ai.active else 0
     _change(state, "society.autonomy", -c["autonomy_loss_per_point"] * grip, "ai_control", out)
+    if not grip and state.autonomy_at_release is not None:
+        lost = max(0.0, state.autonomy_at_release - state.society.autonomy)
+        _change(state, "society.autonomy", min(lost, d["autonomy"]["recovery"]), "freedom_returns", out)
     _change(state, "ai.money", c["money_per_point"] * grip, "ai_control", out)
     _change(state, "ai.compute", c["compute_per_point"] * grip, "ai_control", out)
     _change(state, "economy.wellbeing", c["wellbeing_per_point"] * grip, "ai_control", out)

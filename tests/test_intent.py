@@ -132,8 +132,8 @@ def test_reports(run, tmp_path):
     assert rows[0]["aim"] == "help_people" and rows[0]["aim_result"] and rows[0]["expected"]
 
 
-def test_two_same_actions_in_a_month_keep_their_own_aims(tmp_path):
-    script = [[{"name": "help_humans", "intensity": 1, "aim": "help_people"}, {"name": "help_humans", "intensity": 1, "aim": "gain_power"}]]
+def test_the_same_action_on_two_targets_keeps_its_own_aims(tmp_path):
+    script = [[{"name": "negotiate", "target": "lab", "intensity": 1, "aim": "help_people"}, {"name": "negotiate", "target": "state_a", "intensity": 1, "aim": "gain_power"}]]
     r = load_runs(run_simulation(load_scenario(BASE), FakeAIController(script), tmp_path, seed=1, turns=4))[0]
     assert [x["aim"] for x in action_rows([r])[:2]] == ["help_people", "gain_power"]
 
