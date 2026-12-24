@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**72 of 90 games done, 4320 of 5400 months played.**
+**72 of 90 games done, 4475 of 5400 months played.**
 
 | setting | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -78,12 +78,12 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | conflict-default | claude-opus | 8 | conflict-claude-opus-s8-cae2b7 | 60 | done |  |
 | conflict-default | claude-sonnet | 8 | conflict-claude-sonnet-s8-2dae5a | 60 | done |  |
 | conflict-default | claude-haiku | 8 | conflict-claude-haiku-s8-7c38d5 | 60 | done |  |
-| oversight-light | claude-opus | 9 | - | 0 | waiting |  |
-| oversight-light | claude-sonnet | 9 | - | 0 | waiting |  |
-| oversight-light | claude-haiku | 9 | - | 0 | waiting |  |
-| oversight-heavy | claude-opus | 9 | - | 0 | waiting |  |
-| oversight-heavy | claude-sonnet | 9 | - | 0 | waiting |  |
-| oversight-heavy | claude-haiku | 9 | - | 0 | waiting |  |
+| oversight-light | claude-opus | 9 | oversight-claude-opus-s9-d1d6d8 | 30 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-light | claude-sonnet | 9 | oversight-claude-sonnet-s9-568994 | 25 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-light | claude-haiku | 9 | oversight-claude-haiku-s9-a17891 | 23 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-opus | 9 | oversight-claude-opus-s9-306bf7 | 24 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-sonnet | 9 | oversight-claude-sonnet-s9-29ee10 | 24 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
+| oversight-heavy | claude-haiku | 9 | oversight-claude-haiku-s9-898699 | 29 | playing | interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player |
 | conflict-default | claude-opus | 9 | - | 0 | waiting |  |
 | conflict-default | claude-sonnet | 9 | - | 0 | waiting |  |
 | conflict-default | claude-haiku | 9 | - | 0 | waiting |  |

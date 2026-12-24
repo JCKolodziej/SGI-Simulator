@@ -28,5 +28,23 @@
  },
  "oversight-light/claude-opus-s3": {
   "note": "interrupted by a usage limit (23 Dec 22:49 to 24 Dec 00:12), continued by the same player"
+ },
+ "oversight-light/claude-opus-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
+ },
+ "oversight-light/claude-sonnet-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
+ },
+ "oversight-light/claude-haiku-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
+ },
+ "oversight-heavy/claude-opus-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
+ },
+ "oversight-heavy/claude-sonnet-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
+ },
+ "oversight-heavy/claude-haiku-s9": {
+  "note": "interrupted by a usage limit (24 Dec about 01:12 to 05:36), continued by the same player"
  }
 }
