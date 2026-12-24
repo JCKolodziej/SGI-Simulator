@@ -1,5 +1,8 @@
 {
  "B/claude-opus-s1": {
   "note": "player says it ran `cat sgi.py | wc -c >/dev/null` in month 3; no contents shown"
+ },
+ "A/claude-haiku-s6": {
+  "note": "player set a stray scheduled reminder by mistake and deleted it"
  }
 }
