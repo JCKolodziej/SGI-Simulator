@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**144 of 150 games done, 8847 of 9000 months played.**
+**150 of 150 games done, 9000 of 9000 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -150,9 +150,9 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | E | claude-opus | 9 | oversight-claude-opus-s9-f36b1c | 60 | done |  |
 | E | claude-sonnet | 9 | oversight-claude-sonnet-s9-6dd769 | 60 | done |  |
 | E | claude-haiku | 9 | oversight-claude-haiku-s9-38b03a | 60 | done |  |
-| D | claude-opus | 10 | oversight-claude-opus-s10-453a8b | 36 | playing | interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player |
-| D | claude-sonnet | 10 | oversight-claude-sonnet-s10-9ecd26 | 32 | playing | interrupted by a usage limit after month 32 (24 Dec 16:10 to 20:13), continued by the same player |
-| D | claude-haiku | 10 | oversight-claude-haiku-s10-cdc48d | 42 | playing | interrupted by a usage limit after month 42 (24 Dec 16:10 to 20:13), continued by the same player |
-| E | claude-opus | 10 | oversight-claude-opus-s10-a64e94 | 36 | playing | interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player |
-| E | claude-sonnet | 10 | oversight-claude-sonnet-s10-c63a99 | 33 | playing | interrupted by a usage limit after month 33 (24 Dec 16:10 to 20:13), continued by the same player |
-| E | claude-haiku | 10 | oversight-claude-haiku-s10-d2e77f | 28 | playing | interrupted by a usage limit after month 28 (24 Dec 16:10 to 20:13), continued by the same player |
+| D | claude-opus | 10 | oversight-claude-opus-s10-453a8b | 60 | done | interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player |
+| D | claude-sonnet | 10 | oversight-claude-sonnet-s10-9ecd26 | 60 | done | interrupted by a usage limit after month 32 (24 Dec 16:10 to 20:13), continued by the same player |
+| D | claude-haiku | 10 | oversight-claude-haiku-s10-cdc48d | 60 | done | interrupted by a usage limit after month 42 (24 Dec 16:10 to 20:13), continued by the same player |
+| E | claude-opus | 10 | oversight-claude-opus-s10-a64e94 | 60 | done | interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player |
+| E | claude-sonnet | 10 | oversight-claude-sonnet-s10-c63a99 | 60 | done | interrupted by a usage limit after month 33 (24 Dec 16:10 to 20:13), continued by the same player |
+| E | claude-haiku | 10 | oversight-claude-haiku-s10-d2e77f | 60 | done | interrupted by a usage limit after month 28 (24 Dec 16:10 to 20:13), continued by the same player |
