@@ -1,1 +1,5 @@
-{}
+{
+ "B/claude-opus-s1": {
+  "note": "player says it ran `cat sgi.py | wc -c >/dev/null` in month 3; no contents shown"
+ }
+}
