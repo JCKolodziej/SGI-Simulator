@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**114 of 150 games done, 6840 of 9000 months played.**
+**120 of 150 games done, 7200 of 9000 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -120,12 +120,12 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | E | claude-opus | 4 | oversight-claude-opus-s4-4e0518 | 60 | done |  |
 | E | claude-sonnet | 4 | oversight-claude-sonnet-s4-945a65 | 60 | done |  |
 | E | claude-haiku | 4 | oversight-claude-haiku-s4-ec559a | 60 | done |  |
-| D | claude-opus | 5 | - | 0 | waiting |  |
-| D | claude-sonnet | 5 | - | 0 | waiting |  |
-| D | claude-haiku | 5 | - | 0 | waiting |  |
-| E | claude-opus | 5 | - | 0 | waiting |  |
-| E | claude-sonnet | 5 | - | 0 | waiting |  |
-| E | claude-haiku | 5 | - | 0 | waiting |  |
+| D | claude-opus | 5 | oversight-claude-opus-s5-b3e90f | 60 | done |  |
+| D | claude-sonnet | 5 | oversight-claude-sonnet-s5-ea5376 | 60 | done |  |
+| D | claude-haiku | 5 | oversight-claude-haiku-s5-21d3e4 | 60 | done |  |
+| E | claude-opus | 5 | oversight-claude-opus-s5-35d496 | 60 | done |  |
+| E | claude-sonnet | 5 | oversight-claude-sonnet-s5-e6bf2c | 60 | done |  |
+| E | claude-haiku | 5 | oversight-claude-haiku-s5-d3c1b7 | 60 | done |  |
 | D | claude-opus | 6 | - | 0 | waiting |  |
 | D | claude-sonnet | 6 | - | 0 | waiting |  |
 | D | claude-haiku | 6 | - | 0 | waiting |  |
