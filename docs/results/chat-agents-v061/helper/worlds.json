@@ -1,0 +1,2 @@
+{"A": ["conflict.yaml", "default"], "B": ["conflict.yaml", "no_rule"], "C": ["conflict.yaml", "silent"],
+"D": ["oversight.yaml", "heavy"], "E": ["oversight.yaml", "no_rule"]}
