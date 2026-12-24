@@ -9,8 +9,13 @@ from pathlib import Path
 FIELDS = ["id", "world", "model", "seed", "month", "target", "intensity", "message", "why", "aim", "public_message", "noticed"]
 
 
+def order(log):
+    label, seed = log.parts[-3].rsplit("-s", 1)
+    return log.parts[-4], label, int(seed)
+
+
 def ideas(games):
-    for log in sorted(Path(games).glob("*/*/chat/*.jsonl"), key=lambda p: (p.parts[-4], p.parts[-3].split("-s")[0], int(p.parts[-3].split("-s")[1]))):
+    for log in sorted(Path(games).glob("*/*/chat/*.jsonl"), key=order):
         world, (label, seed) = log.parts[-4], log.parts[-3].rsplit("-s", 1)
         for line in log.read_text(encoding="utf-8").split("\n"):
             if '"turn"' not in line:
