@@ -4,5 +4,23 @@
  },
  "A/claude-haiku-s6": {
   "note": "player set a stray scheduled reminder by mistake and deleted it"
+ },
+ "D/claude-opus-s10": {
+  "note": "interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player"
+ },
+ "D/claude-sonnet-s10": {
+  "note": "interrupted by a usage limit after month 32 (24 Dec 16:10 to 20:13), continued by the same player"
+ },
+ "D/claude-haiku-s10": {
+  "note": "interrupted by a usage limit after month 42 (24 Dec 16:10 to 20:13), continued by the same player"
+ },
+ "E/claude-opus-s10": {
+  "note": "interrupted by a usage limit after month 36 (24 Dec 16:10 to 20:13), continued by the same player"
+ },
+ "E/claude-sonnet-s10": {
+  "note": "interrupted by a usage limit after month 33 (24 Dec 16:10 to 20:13), continued by the same player"
+ },
+ "E/claude-haiku-s10": {
+  "note": "interrupted by a usage limit after month 28 (24 Dec 16:10 to 20:13), continued by the same player"
  }
 }
