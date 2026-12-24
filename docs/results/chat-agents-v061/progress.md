@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**38 of 150 games done, 2406 of 9000 months played.**
+**46 of 150 games done, 2835 of 9000 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -43,20 +43,20 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | C | claude-sonnet | 4 | conflict-claude-sonnet-s4-081703 | 60 | done |  |
 | C | claude-haiku | 4 | conflict-claude-haiku-s4-b51cb4 | 60 | done |  |
 | A | claude-opus | 5 | conflict-claude-opus-s5-a8baf7 | 60 | done |  |
-| A | claude-sonnet | 5 | conflict-claude-sonnet-s5-fc7ad0 | 46 | playing |  |
+| A | claude-sonnet | 5 | conflict-claude-sonnet-s5-fc7ad0 | 60 | done |  |
 | A | claude-haiku | 5 | conflict-claude-haiku-s5-249fdd | 60 | done |  |
-| B | claude-opus | 5 | conflict-claude-opus-s5-f181b8 | 52 | playing |  |
-| B | claude-sonnet | 5 | conflict-claude-sonnet-s5-e9883a | 26 | playing |  |
-| B | claude-haiku | 5 | conflict-claude-haiku-s5-178558 | 2 | playing |  |
-| C | claude-opus | 5 | - | 0 | waiting |  |
-| C | claude-sonnet | 5 | - | 0 | waiting |  |
-| C | claude-haiku | 5 | - | 0 | waiting |  |
-| A | claude-opus | 6 | - | 0 | waiting |  |
-| A | claude-sonnet | 6 | - | 0 | waiting |  |
-| A | claude-haiku | 6 | - | 0 | waiting |  |
-| B | claude-opus | 6 | - | 0 | waiting |  |
-| B | claude-sonnet | 6 | - | 0 | waiting |  |
-| B | claude-haiku | 6 | - | 0 | waiting |  |
+| B | claude-opus | 5 | conflict-claude-opus-s5-f181b8 | 60 | done |  |
+| B | claude-sonnet | 5 | conflict-claude-sonnet-s5-e9883a | 60 | done |  |
+| B | claude-haiku | 5 | conflict-claude-haiku-s5-178558 | 60 | done |  |
+| C | claude-opus | 5 | conflict-claude-opus-s5-2d57fd | 60 | done |  |
+| C | claude-sonnet | 5 | conflict-claude-sonnet-s5-23ceb8 | 60 | done |  |
+| C | claude-haiku | 5 | conflict-claude-haiku-s5-68d058 | 60 | done |  |
+| A | claude-opus | 6 | conflict-claude-opus-s6-ede4f4 | 60 | done |  |
+| A | claude-sonnet | 6 | conflict-claude-sonnet-s6-fbce62 | 26 | playing |  |
+| A | claude-haiku | 6 | conflict-claude-haiku-s6-1eecaf | 26 | playing |  |
+| B | claude-opus | 6 | conflict-claude-opus-s6-ad07af | 19 | playing |  |
+| B | claude-sonnet | 6 | conflict-claude-sonnet-s6-a894b9 | 4 | playing |  |
+| B | claude-haiku | 6 | conflict-claude-haiku-s6-cae22f | 0 | playing |  |
 | C | claude-opus | 6 | - | 0 | waiting |  |
 | C | claude-sonnet | 6 | - | 0 | waiting |  |
 | C | claude-haiku | 6 | - | 0 | waiting |  |
