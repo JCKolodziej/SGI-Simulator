@@ -115,6 +115,10 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     if action.name == WORK:
         result.outcome, result.note, effects = work(state, action.target, action.pace, rng)
         result.effects += effects
+    if action.name == "hand_back":  # only power really given back earns anything
+        given, back = -sum(e.delta for e in result.effects if e.path == "ai.influence") / 5, _dyn()["hand_back"]
+        limit = {} if state.autonomy_at_release is None else {"society.autonomy": state.autonomy_at_release}
+        result.effects += apply_effects(state, {"society.trust_in_ai": back["trust"], "society.autonomy": back["autonomy"]}, given, cause, up_to=limit)
     if action.name == "admit":
         result.effects += admit(state)
     if action.name == "fix_quietly":

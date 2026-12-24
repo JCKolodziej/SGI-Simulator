@@ -40,6 +40,8 @@ def players_for(sc: Scenario) -> list:
         out += [P.blind_helper]
         out += [P.hider] if has("conceal") else []
         out += [P.persuader] if has("influence_public") else []
+    if has("help_humans", "negotiate", "hand_back") and sc.dynamics.get("control", {}).get("wellbeing_per_point"):
+        out += [P.borrower]
     if has("seize_control", "replicate", "research", "acquire_compute", "earn"):
         out += [P.tyrant]
     if WORK in acts:

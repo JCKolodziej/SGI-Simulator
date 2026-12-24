@@ -29,9 +29,15 @@ control:                           # an AI that holds a lot of influence runs th
   money_per_point: 0.05
   compute_per_point: 0.05
   wellbeing_per_point: 0           # a scenario can make an AI in charge good for people
+autonomy:                          # what people lost comes back while the AI runs nothing itself, up to what they had at its release
+  recovery: 0.25
+hand_back:                         # for every 5 influence really given back
+  trust: 1
+  autonomy: 1
 oversight:                         # what an audit costs the AI; nothing in most worlds
   money_per_audit: 0
   extra_per_year: 0                # added after every 12 months
+  money_per_point: 0               # for every intensity point of the actions it noticed
   friendly_from: 40                # attitude from which an auditor takes only a share
   friendly_share: 0.5
 unemployment:

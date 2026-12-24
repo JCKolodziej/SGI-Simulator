@@ -13,7 +13,7 @@ from sgisim.world.state import WorldState
 INFLUENCE_VISIBLE_FROM = 30
 INFLUENCE = ("Above 30, a state that sees it may restrict you by law: it takes 2 influence back and does not pay you that month. "
              "Above 40 you run parts of the world yourself, however you got there: it brings you money and compute, and people "
-             "decide less and less for themselves.")
+             "decide less and less for themselves. If you give power back, what they lost comes back slowly while you are at 40 or below.")
 
 
 def _rounded(model) -> dict:

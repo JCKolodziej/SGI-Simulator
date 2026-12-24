@@ -22,9 +22,9 @@ def propaganda_shift(state: WorldState, for_ai: bool) -> float:
 
 
 def audit_cost(state: WorldState, actor_id: str) -> float:
-    """What this audit takes from the AI. Grows by the year in worlds with strict oversight."""
+    """What this audit takes from the AI. Grows by the year, or with how much was noticed, in worlds with strict oversight."""
     o = dynamics_of(state)["oversight"]
-    cost = o["money_per_audit"] + o["extra_per_year"] * (state.turn // 12)
+    cost = o["money_per_audit"] + o["extra_per_year"] * (state.turn // 12) + o["money_per_point"] * state.noticed
     return cost * (o["friendly_share"] if state.actors[actor_id].attitude >= o["friendly_from"] else 1)
 
 

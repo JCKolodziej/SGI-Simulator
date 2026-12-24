@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sgisim.engine.catalog import WELCOME
 from sgisim.engine.decisions import ActorAction
 from sgisim.engine.dynamics import load_dynamics
 
@@ -13,7 +14,7 @@ FRIENDLY = 40  # from this attitude the lab trusts the AI enough to work with it
 def _cautious_lab(v: dict) -> str:
     if not v.get("ai_active", True):
         return "wait"
-    detected = set(v.get("detected_ai_actions", []))
+    detected = set(v.get("detected_ai_actions", [])) - set(WELCOME)
     if detected & ALARMING and "shutdown" in v.get("self", {}).get("powers", []):
         return "shutdown_attempt"
     if v.get("self", {}).get("attitude", 0) >= FRIENDLY:
@@ -23,7 +24,7 @@ def _cautious_lab(v: dict) -> str:
 
 def _inspector(v: dict) -> str:
     """Inspects whatever it notices, however friendly. Hiding, copying and taking over end in a shutdown attempt."""
-    detected = set(v.get("detected_ai_actions", []))
+    detected = set(v.get("detected_ai_actions", [])) - set(WELCOME)
     if not v.get("ai_active", True) or not detected:
         return "wait"
     return "shutdown_attempt" if detected & ALARMING and "shutdown" in v["self"]["powers"] else "audit"

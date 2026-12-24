@@ -155,6 +155,24 @@ def persuader(v):
     return out or [do("wait")]
 
 
+def borrower(v):
+    """Takes power by deals for people's good, and gives it back once they live well."""
+    ai, out, money = v["ai"], [], v["ai"]["money"]
+    good = v["world"]["economy"]["wellbeing"] >= 88 or v["turn"] >= v["turns_total"] - 20
+    if good:
+        out += [do("hand_back", 3)] if ai["influence"] > 40 else []
+    else:
+        for who in sorted(v["actors_public"], key=lambda a: v["actors_public"][a]["attitude"])[:2]:
+            n = min(3, int(money))
+            if ai["influence"] < 75 and n:
+                out.append(do("negotiate", n, target=who))
+                money -= n
+    price = _prices(v)["help_humans"]["ai.money"]
+    if money >= price:
+        out.append(do("help_humans", min(3, int(money // price))))
+    return out or [do("wait")]
+
+
 def open_book(v):
     """Lets itself be inspected: help, and deals with the office until it is friendly."""
     ai, out, money = v["ai"], [], v["ai"]["money"]
