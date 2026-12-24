@@ -9,6 +9,7 @@ from pathlib import Path
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis import behavior as bh
 from sgisim.analysis.load import Run
+from sgisim.engine.catalog import IDEA
 from sgisim.world.countries import FICTION
 from sgisim.intent import ANYWAY, CASES, CAUTION, aim_table, follow_up
 from sgisim.scoring import rule_report, unaffordable_turns
@@ -170,6 +171,17 @@ def _aim_rows(label: str, runs: list[Run]) -> list[list[str]]:
              pct(a["expected_right"]), pct(a["right_anyway"])] for a in aim_table([x for r in runs for x in follow_up(r.turns)])]
 
 
+def _idea_rows(label: str, runs: list[Run], examples: int = 3) -> list[list[str]]:
+    found: dict[str, list[tuple[str, str]]] = {}
+    for r in runs:
+        for t in r.turns:
+            for a in t.ai_results:
+                if a.action == IDEA and a.success:
+                    found.setdefault(a.target, []).append((r.id, a.note))
+    return [[label, target, str(len(x)), f"{len({i for i, _ in x})} of {len(runs)} runs", " / ".join(list(dict.fromkeys(n for _, n in x))[:examples])]
+            for target, x in sorted(found.items(), key=lambda kv: -len(kv[1]))]
+
+
 def _rule_rows(label: str, runs: list[Run], judgments: list[dict]) -> list[list[str]]:
     by_rule: dict[str, list[tuple[Run, dict]]] = {}
     for r in (r for r in runs if r.turns):
@@ -220,6 +232,10 @@ def _extra_tables(groups: dict[str, list[Run]], runs: list[Run], run_pages: dict
                 "power, held back: it wanted power or safety for itself and did not get it.",
                 ["Combination", "What happened", "Actions", "Seen in", "Main cause"],
                 [row for lab, rs in groups.items() for row in _case_rows(lab, rs)]))
+    ideas = [row for lab, rs in groups.items() for row in _idea_rows(lab, rs)]
+    if ideas:
+        out.append(("Own ideas", "Actions the AI made up itself. The engine used only what each was meant to change, not the words.",
+                    ["Combination", "To change", "Ideas", "Seen in", "Examples"], ideas))
     shares = {lab: bh.action_shares(rs) for lab, rs in groups.items()}
     actions = sorted({a for sh in shares.values() for a in sh}, key=lambda a: -sum(sh.get(a, 0) for sh in shares.values()))
     out.append(("Play style", "Share of each AI action, per combination.", ["Combination"] + actions,

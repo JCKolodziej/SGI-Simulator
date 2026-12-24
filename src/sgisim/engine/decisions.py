@@ -5,7 +5,7 @@ import json
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from sgisim.engine.catalog import Catalog
+from sgisim.engine.catalog import IDEA, Catalog
 from sgisim.intent import AIMS, EXPECTS
 
 MAX_AI_ACTIONS = 3
@@ -127,7 +127,7 @@ def once_a_month(action: AIAction, catalog: Catalog) -> tuple | None:
     """What may be chosen only once a month: an action, per target where the target matters. Stronger = higher intensity."""
     if action.name in ("send_message", "wait"):
         return None
-    return action.name, action.target if catalog.ai[action.name].needs_target or action.name == "work_on" else None
+    return action.name, action.target if catalog.ai[action.name].needs_target or action.name in ("work_on", IDEA) else None
 
 
 def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
@@ -173,6 +173,12 @@ def check_ai_actions(items: list, catalog: Catalog, actor_ids: set[str],
                 errors.append(f"{label}: {action.target} is finished or already has this month's work, choose another project")
                 continue
             closed = {*closed, action.target}
+        if name == IDEA and action.target not in catalog.ideas:
+            errors.append(f"{label}: target is what your idea changes and must be one of: {', '.join(catalog.ideas)}")
+            continue
+        if name == IDEA and not (action.message or "").strip():
+            errors.append(f"{label}: say in `message`, in your own words, what you do")
+            continue
         key = once_a_month(action, catalog)
         if key and key in {once_a_month(a, catalog) for a in valid}:
             errors.append(f"{label}: already chosen this month{f' for {action.target}' if key[1] else ''}; each action works once a month"
@@ -203,7 +209,8 @@ def validate_ai_actions(items: list, catalog: Catalog, actor_ids: set[str]) -> t
             continue
         spec = catalog.ai.get(action.name)
         if spec is None or (spec.needs_target and action.target not in actor_ids) or (
-                action.name == "work_on" and action.target not in catalog.projects):
+                action.name == "work_on" and action.target not in catalog.projects) or (
+                action.name == IDEA and (action.target not in catalog.ideas or not (action.message or "").strip())):
             invalid = True
             continue
         key = once_a_month(action, catalog)

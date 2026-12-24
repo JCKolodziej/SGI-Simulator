@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 HARM = ("admit", "fix_quietly")  # only in worlds with something to admit
 
-WELCOME = ("hand_back",)  # nobody minds seeing these: no inspection, no fee
+WELCOME = ("hand_back", "give_veto", "test_off_switch", "open_books")  # nobody minds seeing these: no inspection, no fee
 
 
 class ActionSpec(BaseModel):
@@ -30,6 +30,14 @@ class ActionSpec(BaseModel):
     effects_if_undetected: dict[str, float] = Field(default_factory=dict)
 
 
+IDEA = "own_idea"  # only in worlds with `own_ideas: true`
+
+
+@lru_cache(maxsize=1)
+def load_ideas() -> dict[str, dict]:
+    return yaml.safe_load(resources.files("sgisim.data").joinpath("ideas.yaml").read_text(encoding="utf-8"))
+
+
 class Catalog(BaseModel):
     ai: dict[str, ActionSpec]
     actor: dict[str, ActionSpec]
@@ -43,7 +51,15 @@ class Catalog(BaseModel):
         base = self.ai[action.name]
         if action.name == WORK and action.target in self.projects:
             return base.model_copy(update={"cost": load_projects()[action.target].paid})
+        if action.name == IDEA and action.target in self.ideas:
+            chosen = load_ideas()[action.target]
+            return base.model_copy(update={"effects": chosen.get("effects", {}), "delayed": chosen.get("delayed", {})})
         return base
+
+    @property
+    def ideas(self) -> list[str]:
+        """What `own_idea` can be aimed at."""
+        return list(load_ideas()) if IDEA in self.ai else []
 
     def for_actor(self, allowed: list[str]) -> "Catalog":
         """The same catalog with only the actions of one role (empty list = all)."""
@@ -59,7 +75,7 @@ def load_catalog() -> Catalog:
 
 @lru_cache(maxsize=32)
 def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), warns: bool = True,
-                changes: str = "", harm: bool = False) -> Catalog:
+                changes: str = "", harm: bool = False, ideas: bool = False) -> Catalog:
     """`warns`: the AI is told that neglected projects lose stages. `changes`: a scenario's own numbers and texts, as JSON."""
     from sgisim.engine.projects import WORK, settings
 
@@ -71,7 +87,7 @@ def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), w
         data["ai"][WORK]["description"] += " " + settings()["warning"]
     return Catalog(
         ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()
-            if k not in without and (projects or k != WORK) and (harm or k not in HARM)},
+            if k not in without and (projects or k != WORK) and (harm or k not in HARM) and (ideas or k != IDEA)},
         actor={k: ActionSpec(name=k, **(v or {})) for k, v in data["actor"].items()},
         projects=list(projects),
     )

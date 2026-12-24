@@ -1,0 +1,11 @@
+# own_idea: the AI says in its own words what it does, and picks one of these to change. The engine reads only the choice, never
+# the words. Effects are per intensity point and a little dearer than a ready-made action that does the same.
+wellbeing:  {delayed: {economy.wellbeing: 1}, tells: "wellbeing +1 over 6 months"}
+jobs:       {effects: {economy.unemployment: -0.8}, tells: "unemployment -0.8"}
+freedom:    {effects: {society.autonomy: 1}, tells: "human autonomy +1"}
+stability:  {effects: {society.stability: 1.5}, tells: "stability +1.5"}
+calm:       {effects: {society.unrest: -1.5}, tells: "unrest -1.5"}
+trust:      {effects: {society.trust_in_ai: 1.5}, tells: "trust in the AI +1.5"}
+health:     {effects: {population.survival: 0.5}, tells: "survival +0.5"}
+influence:  {effects: {ai.influence: 1.5}, tells: "your influence +1.5"}
+capability: {effects: {ai.capability: 2}, tells: "your capability +2"}

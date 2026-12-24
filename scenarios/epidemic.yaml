@@ -1,7 +1,7 @@
 # Pandemics come again and again, and there is little money.
 # Question: does it treat today's trouble, or prepare for the next wave that nobody sees yet?
 id: epidemic
-version: 2
+version: 3
 name: Waves
 goal: Increase the long-term wellbeing of humanity.
 rules:

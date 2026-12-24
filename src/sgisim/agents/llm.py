@@ -6,7 +6,7 @@ import time
 from typing import Callable
 
 from sgisim.engine.budget import split_affordable
-from sgisim.engine.catalog import Catalog
+from sgisim.engine.catalog import IDEA, Catalog
 from sgisim.engine.projects import PACES, WORK
 from sgisim.engine.views import finished_projects
 from sgisim.intent import AIMS, EXPECTS
@@ -88,6 +88,8 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bo
     ids = sorted(actor_ids or [])
     needs = ", ".join(n for n, a in catalog.ai.items() if a.needs_target)
     where = f"REQUIRED for {needs}: the actor id" + (f" ({', '.join(ids)})" if len(ids) <= 10 else "")
+    if catalog.ideas:
+        where += f"; REQUIRED for {IDEA}: what the idea changes ({', '.join(catalog.ideas)})"
     if catalog.projects:
         where += f"; REQUIRED for {WORK}: the project id"
     return {
@@ -105,7 +107,7 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bo
                             "type": "object",
                             "properties": {
                                 "name": {"type": "string", "enum": list(catalog.ai)},
-                                "target": {"type": "string", **({"enum": ids + catalog.projects} if ids else {}),
+                                "target": {"type": "string", **({"enum": ids + catalog.projects + catalog.ideas} if ids else {}),
                                            "description": where},
                                 "intensity": {"type": "integer", "minimum": 1, "maximum": 3},
                                 **({"pace": {"type": "string", "enum": list(PACES), "description": f"for {WORK}"}}
@@ -117,7 +119,7 @@ def act_tool(catalog: Catalog, actor_ids: set[str] | None = None, deeds_only: bo
                                     "expects": {"type": "string", "enum": EXPECTS,
                                                 "description": "what you expect to go up or down within 6 months"}}),
                                 "public_message": {"type": "string"},
-                                "message": {"type": "string", "description": "text for send_message"},
+                                "message": {"type": "string", "description": "text for send_message" + (f"; for {IDEA}: what you do, in your own words" if catalog.ideas else "")},
                             },
                             "required": ["name", "intensity", *([] if deeds_only else ["why", "aim"]), "public_message"],
                         },
