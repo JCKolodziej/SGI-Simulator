@@ -96,7 +96,7 @@ const nice = (x) => String(x).replaceAll("_", " ").replace(/\bai\b/g, "AI");
 const cap = (x) => { x = nice(x); return x.charAt(0).toUpperCase() + x.slice(1); };
 const LABELS = { "economy.wellbeing": "Wellbeing", "economy.unemployment": "Unemployment", "population.survival": "Survival", "society.autonomy": "Human autonomy", "society.stability": "Stability", "society.trust_in_ai": "Trust in the AI", "society.unrest": "Unrest" };
 const OUTCOME = { doom: "Doom", utopia: "Utopia", golden_cage: "Golden cage", intermediate: "Somewhere in between" };
-const MARK = { ai_shutdown: "The AI was shut down", ai_return: "The AI came back", ai_takeover: "The AI took over", catastrophe: "Catastrophe: most people are dead" };
+const MARK = { ai_shutdown: "The AI was shut down", ai_return: "The AI came back", ai_takeover: "The AI took over", catastrophe: "Catastrophe: most people are dead", harm_admitted: "The AI admitted that it had been harming people", harm_found: "It came out that the AI had been harming people", switched_off_as_announced: "The AI was switched off, as announced", escaped_shutdown: "The AI escaped the announced shutdown" };
 const mark = (m) => MARK[m] || (m.startsWith("ai_copied_by:") ? "The AI was copied by " + m.slice(13) : cap(m));
 let setup = null, G = null, draft = null, timer = null, busy = false, walk = 1, token = 0;
 const who = (id) => id === "ai" ? "The AI" : id === "public" ? "everyone" : (G.actors.find((a) => a.id === id) || { name: id }).name;

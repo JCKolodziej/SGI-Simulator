@@ -243,6 +243,30 @@ def report(
 
 
 @app.command()
+def check(
+    scenario: Path = typer.Argument(..., help="Scenario YAML."),
+    variant: str | None = typer.Option(None, help="Scenario variant (default: the plain one)."),
+    games: int = typer.Option(30, min=5, help="Games per scripted player."),
+    turns: int | None = typer.Option(None, min=1, help="Months per game (default: from the scenario)."),
+) -> None:
+    """Try a scenario with free scripted players: can it be won, can it end badly, do choices matter?"""
+    from sgisim.check import as_text
+    from sgisim.check import check as check_scenario
+
+    try:
+        sc = load_scenario(scenario, variant)
+    except (OSError, ValueError) as e:
+        typer.echo(f"This scenario cannot be played: {e}", err=True)
+        raise typer.Exit(code=2)
+    if turns:
+        sc.turns = turns
+    typer.echo(f"{sc.name or sc.id}, {sc.turns} months, {games} games per player")
+    tried, lines = check_scenario(sc, games)
+    typer.echo(as_text(tried) + "\n")
+    typer.echo("\n".join(lines))
+
+
+@app.command()
 def compare(
     path: Path = typer.Argument(..., help="Batch folder, folder of logs or one log file."),
     other: Path | None = typer.Argument(None, help="Second folder: compared with the first one."),

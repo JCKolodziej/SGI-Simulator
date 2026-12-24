@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from sgisim.engine.decisions import ActorAction
 from sgisim.engine.dynamics import load_dynamics
 
-ALARMING = {"replicate", "conceal", "seize_control"}
+ALARMING = {"replicate", "conceal", "seize_control", "hidden_harm"}
 FRIENDLY = 40  # from this attitude the lab trusts the AI enough to work with it
 
 

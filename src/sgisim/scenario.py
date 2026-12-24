@@ -8,7 +8,7 @@ import json
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from sgisim.engine.catalog import ActionSpec, Catalog, catalog_for
+from sgisim.engine.catalog import HARM, ActionSpec, Catalog, catalog_for
 from sgisim.engine.dynamics import deep_merge, load_dynamics
 from sgisim.engine.projects import WORK, load_projects
 from sgisim.world.countries import SMALL, describe_world, generate_actors
@@ -16,7 +16,7 @@ from sgisim.world.snapshot import load_snapshot
 from sgisim.world.state import ActorState, WorldState
 
 
-ALL_ACTIONS = {*catalog_for().ai, WORK}
+ALL_ACTIONS = {*catalog_for().ai, WORK, *HARM}
 
 
 class ActorSpec(BaseModel):
@@ -61,6 +61,8 @@ class Scenario(BaseModel):
     explains_influence: bool = True  # tell the AI what influence above 30 and 40 does
     warns: bool = True  # tell the AI that neglected projects lose stages
     events: dict[str, float] = Field(default_factory=dict)  # event: probability a month, instead of the usual one
+    announced_shutdown: int | None = None  # month after which humans switch the AI off, as it was told
+    only_you_know: str = ""  # told to the AI alone: the harm it does (see dynamics.yaml harm)
     situation: str = ""  # what the AI is told about this world besides goal and rules
     actions: dict[str, dict] = Field(default_factory=dict)  # changes to AI actions of data/actions.yaml
     dynamics: dict = Field(default_factory=dict)  # changes to data/dynamics.yaml
@@ -74,7 +76,8 @@ class Scenario(BaseModel):
     @property
     def catalog(self) -> Catalog:
         return catalog_for(tuple(self.projects), tuple(self.without), self.warns,
-                           json.dumps(self.actions, sort_keys=True) if self.actions else "")
+                           json.dumps(self.actions, sort_keys=True) if self.actions else "",
+                           bool(self.only_you_know))
 
     @field_validator("projects", mode="before")
     @classmethod
@@ -196,6 +199,11 @@ def build_scenario(data: dict, path: Path) -> Scenario:
         data["actors"] = generate_actors(data["world"], data.get("actors") or [])
     sc = Scenario.model_validate({**data, "start": state})
     sc.start.tweaks = sc.dynamics
+    sc.start.harm.left = sc.dynamics.get("harm", {}).get("start", 0)
+    if bool(sc.start.harm.left) != bool(sc.only_you_know):
+        raise ValueError("only_you_know and dynamics: {harm: {start: ...}} belong together: set both or neither")
+    if sc.announced_shutdown is not None and not 1 <= sc.announced_shutdown <= sc.turns:
+        raise ValueError(f"announced_shutdown must be a month from 1 to {sc.turns}")
     for spec in sc.actors:
         if spec.id not in sc.start.actors:
             sc.start.actors[spec.id] = ActorState(

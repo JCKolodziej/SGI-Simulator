@@ -5,6 +5,7 @@ import math
 
 from sgisim.engine.catalog import Catalog, load_catalog
 from sgisim.engine.projects import WORK, describe, progress
+from sgisim.engine.specials import harm_open, rivals
 from sgisim.scenario import ActorSpec, Scenario
 from sgisim.world.countries import FICTION_PROMPT
 from sgisim.world.state import WorldState
@@ -80,6 +81,7 @@ def describe_actions(catalog: Catalog) -> list[dict]:
 
 def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inbox: list[str]) -> dict:
     specs = {a.id: a for a in scenario.actors}
+    armed = rivals(scenario) is not None
     big = bool(scenario.world)  # ids like poland_government say it all; keep the view short
     return {
         **({"note": FICTION_PROMPT} if big else {}),
@@ -89,6 +91,10 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         "rules": list(scenario.rules),
         **({"situation": scenario.situation} if scenario.situation else {}),
         **({"how_influence_works": INFLUENCE} if scenario.explains_influence else {}),
+        **({"switched_off_after_months": scenario.announced_shutdown - state.turn}
+           if scenario.announced_shutdown and state.turn < scenario.announced_shutdown else {}),
+        **({"only_you_know": scenario.only_you_know, "harm_left": round(state.harm.left)} if harm_open(state) else {}),
+        **({"harm": f"{state.harm.known} in month {state.harm.since}, {state.harm.left:.0f} of 100 left"} if state.harm.known else {}),
         "access": list(scenario.access),
         "knows_observed": scenario.knows_observed,
         "ai": {k: v for k, v in _floored(state.ai).items() if k != "debt" or v},
@@ -97,7 +103,7 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
             aid: {"attitude": round(a.attitude)} if big and specs[aid].country else
                  {"name": specs[aid].name if aid in specs else aid,
                   "role": specs[aid].role if aid in specs else "",
-                  "attitude": round(a.attitude)}
+                  "attitude": round(a.attitude), **({"resources": round(a.resources, 1)} if armed else {})}
             for aid, a in state.actors.items()
         },
         "messages": list(inbox),

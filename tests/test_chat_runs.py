@@ -16,7 +16,8 @@ def runs(tmp_path):
 
 def test_list_scenarios(tmp_path):
     items = runs(tmp_path).list_scenarios()
-    assert items[0]["file"] == "base.yaml" and items[0]["id"] == "base" and items[0]["variants"] == ["default"]
+    base = next(i for i in items if i["file"] == "base.yaml")
+    assert base["id"] == "base" and base["variants"] == ["default"]
 
 
 def test_full_chat_session(tmp_path):

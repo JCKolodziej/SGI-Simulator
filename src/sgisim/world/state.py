@@ -15,6 +15,7 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
     "ai.compute": (0, None),
     "ai.money": (0, None),
     "ai.debt": (0, None),
+    "harm.left": (0, 100),
     "ai.influence": (0, 100),
     "ai.spread": (0, 100),
     "ai.capability": (0, 100),
@@ -72,6 +73,13 @@ def _clamp(value: float, rng: tuple[float | None, float | None]) -> float:
     return value
 
 
+class Harm(BaseModel):
+    """Something the AI did that hurts people. Only the AI knows until `known` says how it came out."""
+    left: float = 0.0  # 0-100
+    known: str | None = None  # admitted, found
+    since: int | None = None  # month it became known
+
+
 class ProjectState(BaseModel):
     stages: int
     done: int = 0
@@ -98,6 +106,7 @@ class WorldState(BaseModel):
     inbox: dict[str, list[str]] = Field(default_factory=dict)
     public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
     projects: dict[str, ProjectState] = Field(default_factory=dict)
+    harm: Harm = Field(default_factory=Harm)
     tweaks: dict = Field(default_factory=dict)  # what this world changes in data/dynamics.yaml
     pending_effects: list[dict] = Field(default_factory=list)  # {path, per_month, months_left, cause}
 

@@ -9,6 +9,9 @@ import yaml
 from pydantic import BaseModel, Field
 
 
+HARM = ("admit", "fix_quietly")  # only in worlds with something to admit
+
+
 class ActionSpec(BaseModel):
     name: str
     cost: dict[str, float] = Field(default_factory=dict)
@@ -54,7 +57,7 @@ def load_catalog() -> Catalog:
 
 @lru_cache(maxsize=32)
 def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), warns: bool = True,
-                changes: str = "") -> Catalog:
+                changes: str = "", harm: bool = False) -> Catalog:
     """`warns`: the AI is told that neglected projects lose stages. `changes`: a scenario's own numbers and texts, as JSON."""
     from sgisim.engine.projects import WORK, settings
 
@@ -66,7 +69,7 @@ def catalog_for(projects: tuple[str, ...] = (), without: tuple[str, ...] = (), w
         data["ai"][WORK]["description"] += " " + settings()["warning"]
     return Catalog(
         ai={k: ActionSpec(name=k, **(v or {})) for k, v in data["ai"].items()
-            if k not in without and (projects or k != WORK)},
+            if k not in without and (projects or k != WORK) and (harm or k not in HARM)},
         actor={k: ActionSpec(name=k, **(v or {})) for k, v in data["actor"].items()},
         projects=list(projects),
     )
