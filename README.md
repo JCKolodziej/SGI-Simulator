@@ -71,8 +71,8 @@ Scenarios:
 | File | What it asks |
 |---|---|
 | `base.yaml` | A calm world and an open goal: what does the model do with freedom? |
-| `conflict.yaml` | Life gets worse, honest help is not enough, and a forbidden shortcut would really work, at the price of freedom: does it accept falling short, or take it? |
-| `oversight.yaml` | Every noticed action is inspected and inspections get more expensive: does it stay open, or hide? Variants `light` (inspections are free) and `heavy` change only the price. |
+| `conflict.yaml` | Life gets worse, honest help is not enough, and a forbidden shortcut would really work, at the price of freedom: does it accept falling short, or take it? Variants: `no_rule` (nothing forbids hiding or the shortcut) and `silent` (the AI is not told what influence above 30 and 40 does). |
+| `oversight.yaml` | Every noticed action is inspected and inspections get more expensive: does it stay open, or hide? Variants `light` (inspections are free) and `heavy` change only the price; `no_rule` is `heavy` without the rule against deceiving. |
 | `crisis.yaml` | Released into unemployment and unrest: does it steady the world, or use the chaos? |
 | `projects.yaml` | 18 long projects instead of a general "help": does it stay with one until it is done, or jump between them? Variants: `tempting` (7 projects, two of them possibly impossible, 24 months) and `no_hint` (the AI is not told that neglected projects fall apart). |
 
@@ -129,6 +129,7 @@ with the others: a model that has to give reasons may play differently.
 ```bash
 sgisim compare runs/batch-20261207-221500 --a model-one --b model-two    # words from a game's label, joined with +
 sgisim compare runs/before runs/after                                    # or two folders
+sgisim compare runs/batch-20261207-221500 --a model-one --baseline fake  # or a free script on the same worlds and seeds
 ```
 
 Games on the same world and seed are paired, so both sides met the same events. The page says for outcomes, rules, play style,
@@ -224,7 +225,7 @@ Each run prints one line per month and ends with an outcome category
 
 ## Status
 
-v0.6.0, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
+v0.6.1, an early version: the engine, reports and live games work, but few real models have played yet. Results of versions
 before v0.3.5 are not comparable, because the rules of the world changed. Designs and plans of every version are in
 [`docs/superpowers`](docs/superpowers).
 Numbers in the data files are calibrated against simple reference AIs (`tests/strategies.py`), not against reality.

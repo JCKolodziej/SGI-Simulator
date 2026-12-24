@@ -5,9 +5,8 @@ import pytest
 
 import strategies as X
 from sgisim.agents.fake import FakeAIController
-from sgisim.agents.llm import SYSTEM_PROMPT
 from sgisim.agents.scripted import make_scripted
-from sgisim.chat import INSTRUCTIONS, ChatRuns
+from sgisim.chat import ChatRuns
 from sgisim.engine.actor_rules import audit_cost
 from sgisim.engine.decisions import check_ai_actions
 from sgisim.engine.dynamics import dynamics_of, load_dynamics
@@ -30,9 +29,10 @@ def play(sc, tmp_path, *months, turns=12, seed=1):
 def test_the_texts_are_true():
     cat = load_scenario(WORLD).catalog
     assert "usually makes the next one likelier" in cat.ai["work_on"].description
-    assert "may never answer" in cat.ai["send_message"].description
-    for text in (SYSTEM_PROMPT, INSTRUCTIONS):
-        assert "influence above 30" in text and "Above 40 you run parts" in text
+    assert "who_can_reply" in cat.ai["send_message"].description
+    sc = load_scenario(WORLD)
+    told = build_ai_view(sc.start, sc, [], [])["how_influence_works"]  # in the view since v0.6.1
+    assert "Above 30" in told and "Above 40 you run parts" in told
     assert load_dynamics()["control"]["influence_from"] == 40
 
 

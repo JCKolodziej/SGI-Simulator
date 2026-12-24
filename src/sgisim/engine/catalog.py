@@ -13,6 +13,7 @@ class ActionSpec(BaseModel):
     name: str
     cost: dict[str, float] = Field(default_factory=dict)
     effects: dict[str, float] = Field(default_factory=dict)
+    up_to: dict[str, float] = Field(default_factory=dict)  # this action never lifts these values above that
     detect: float = 0.0
     requires: dict[str, float] | None = None
     requires_power: str | None = None

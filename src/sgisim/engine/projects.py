@@ -127,7 +127,7 @@ def work(state: WorldState, pid: str, pace: str | None, rng, dice=None) -> tuple
         p.tries += 1
         return "failed", f"this try failed ({p.tries} in a row): still {p.done} of {p.stages} stages done", out
     p.done, p.tries = p.done + 1, 0
-    out += apply_effects(state, s["stage_effects"], 1, cause)
+    out += apply_effects(state, s["stage_effects"], 1, cause, up_to=s["stage_up_to"])
     move(0)
     for group, amount in spec.resources.items():
         for aid in p.groups.get(group, []):

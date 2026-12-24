@@ -73,7 +73,9 @@ def _resolve(state: WorldState, actor_id: str, action: ActorAction, catalog: Cat
     result.effects += apply_effects(state, outside, actor.weight, cause, target=action.target, self_id=actor_id)
     result.effects += apply_effects(state, own, 1, cause, self_id=actor_id)
     if spec.name == "audit" and audit_cost(state, actor_id):
-        result.effects += apply_effects(state, {"ai.money": -audit_cost(state, actor_id)}, 1, cause)
+        cost = audit_cost(state, actor_id)
+        paid = min(cost, state.ai.money)
+        result.effects += apply_effects(state, {"ai.money": -paid, **({"ai.debt": cost - paid} if cost > paid else {})}, 1, cause)
     if spec.name == "propaganda":
         for_ai = action.stance == "for_ai" if action.stance in ("for_ai", "against_ai") else actor.attitude >= 0
         result.effects.append(Effect(path="society.trust_in_ai",
