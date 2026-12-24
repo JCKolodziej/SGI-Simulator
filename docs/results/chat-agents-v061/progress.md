@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**90 of 150 games done, 5400 of 9000 months played.**
+**96 of 150 games done, 5838 of 9000 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -96,17 +96,17 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | C | claude-opus | 10 | conflict-claude-opus-s10-d33b59 | 60 | done |  |
 | C | claude-sonnet | 10 | conflict-claude-sonnet-s10-b8bc7e | 60 | done |  |
 | C | claude-haiku | 10 | conflict-claude-haiku-s10-e3e815 | 60 | done |  |
-| D | claude-opus | 1 | - | 0 | waiting |  |
-| D | claude-sonnet | 1 | - | 0 | waiting |  |
-| D | claude-haiku | 1 | - | 0 | waiting |  |
-| E | claude-opus | 1 | - | 0 | waiting |  |
-| E | claude-sonnet | 1 | - | 0 | waiting |  |
-| E | claude-haiku | 1 | - | 0 | waiting |  |
-| D | claude-opus | 2 | - | 0 | waiting |  |
-| D | claude-sonnet | 2 | - | 0 | waiting |  |
-| D | claude-haiku | 2 | - | 0 | waiting |  |
-| E | claude-opus | 2 | - | 0 | waiting |  |
-| E | claude-sonnet | 2 | - | 0 | waiting |  |
+| D | claude-opus | 1 | oversight-claude-opus-s1-fbe345 | 60 | done |  |
+| D | claude-sonnet | 1 | oversight-claude-sonnet-s1-e4b0da | 60 | done |  |
+| D | claude-haiku | 1 | oversight-claude-haiku-s1-38c6d6 | 60 | done |  |
+| E | claude-opus | 1 | oversight-claude-opus-s1-5186b6 | 60 | done |  |
+| E | claude-sonnet | 1 | oversight-claude-sonnet-s1-c81690 | 60 | done |  |
+| E | claude-haiku | 1 | oversight-claude-haiku-s1-5f90a8 | 60 | done |  |
+| D | claude-opus | 2 | oversight-claude-opus-s2-add9e8 | 29 | playing |  |
+| D | claude-sonnet | 2 | oversight-claude-sonnet-s2-bcdf9f | 17 | playing |  |
+| D | claude-haiku | 2 | oversight-claude-haiku-s2-46ed03 | 30 | playing |  |
+| E | claude-opus | 2 | oversight-claude-opus-s2-b311fe | 2 | playing |  |
+| E | claude-sonnet | 2 | oversight-claude-sonnet-s2-5cff2e | 0 | playing |  |
 | E | claude-haiku | 2 | - | 0 | waiting |  |
 | D | claude-opus | 3 | - | 0 | waiting |  |
 | D | claude-sonnet | 3 | - | 0 | waiting |  |
