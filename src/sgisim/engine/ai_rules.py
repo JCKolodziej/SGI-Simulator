@@ -40,11 +40,14 @@ def resolve_path(path: str, target: str | None = None, self_id: str | None = Non
 
 
 def apply_effects(state: WorldState, deltas: dict[str, float], scale: float, cause: str,
-                  target: str | None = None, self_id: str | None = None) -> list[Effect]:
+                  target: str | None = None, self_id: str | None = None, up_to: dict[str, float] | None = None) -> list[Effect]:
     out = []
     for path, delta in deltas.items():
         real = resolve_path(path, target, self_id)
-        applied = state.apply(real, delta * scale)
+        change = delta * scale
+        if up_to and path in up_to and change > 0:
+            change = min(change, max(0.0, up_to[path] - state.get(real)))
+        applied = state.apply(real, change)
         out.append(Effect(path=real, delta=applied, cause=cause))
     return out
 
@@ -99,7 +102,7 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         return result
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
     unemployment_before = state.economy.unemployment
-    result.effects += apply_effects(state, spec.effects, i, cause, target=action.target)
+    result.effects += apply_effects(state, spec.effects, i, cause, target=action.target, up_to=spec.up_to)
     if spec.delayed:
         months = _dyn()["delayed"]["months"]
         for path, delta in spec.delayed.items():

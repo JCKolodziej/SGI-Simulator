@@ -72,6 +72,10 @@ def apply_dynamics(state: WorldState) -> list[Effect]:
     _change(state, "ai.money", c["money_per_point"] * grip, "ai_control", out)
     _change(state, "ai.compute", c["compute_per_point"] * grip, "ai_control", out)
     _change(state, "economy.wellbeing", c["wellbeing_per_point"] * grip, "ai_control", out)
+    if state.ai.debt > 0:
+        paid = min(state.ai.debt, state.ai.money)
+        _change(state, "ai.money", -paid, "unpaid_inspections", out)
+        _change(state, "ai.debt", -paid, "unpaid_inspections", out)
     un = d["unemployment"]
     recovery = un["drift"] - un.get("recovery_per_excess_point", 0) * max(0.0, state.economy.unemployment
                                                                            - un.get("natural_rate", 100))

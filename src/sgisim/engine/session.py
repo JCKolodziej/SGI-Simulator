@@ -72,6 +72,7 @@ class Session:
         view = ai_view_for(self.state, self.scenario, self.history[-self.history_turns:])
         if view is not None:
             view["turns_total"] = self.header.turns
+            view["who_can_reply"] = [a for a, c in self.header.actor_controllers.items() if not c.startswith("script")]
             if self.records:
                 view["last_month"] = last_month(self.records[-1])
         return view

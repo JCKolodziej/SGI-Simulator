@@ -248,14 +248,32 @@ def compare(
     other: Path | None = typer.Argument(None, help="Second folder: compared with the first one."),
     a: str | None = typer.Option(None, "--a", help="First group: words from a game's label, scenario, variant or file name, joined with +."),
     b: str | None = typer.Option(None, "--b", help="Second group, chosen the same way."),
+    baseline: str | None = typer.Option(None, help="Compare with a free scripted player on the same worlds and seeds: fake, fake:steady or fake:jumpy."),
+    scenarios: Path = typer.Option(Path("scenarios"), help="Folder with the scenarios, for --baseline."),
     out: Path | None = typer.Option(None, help="Output folder (default: <path>/compare)."),
 ) -> None:
     """Compare two groups of games and say which differences may be chance."""
-    from sgisim.analysis.compare import build_comparison, choose, headline
+    from sgisim.analysis.compare import baseline as play_baseline
+    from sgisim.analysis.compare import choose
     from sgisim.analysis.compare import compare as compare_groups
     from sgisim.analysis.load import load_runs
 
     first = load_runs(path)
+    if baseline:
+        import tempfile
+
+        if other or b:
+            typer.echo("--baseline is the second group: leave out --b and the second folder", err=True)
+            raise typer.Exit(code=2)
+        group = choose(first, a) if a else first
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                result = compare_groups(group, play_baseline(group, baseline, scenarios, tmp), a or path.name, f"script ({baseline})")
+            except ValueError as e:
+                typer.echo(str(e), err=True)
+                raise typer.Exit(code=2)
+        _show(result, out or ((path if path.is_dir() else path.parent) / "compare"))
+        return
     second = load_runs(other) if other else first
     labels = sorted({r.label for r in first})
     if other is None and a is None and b is None and len(labels) == 2:
@@ -274,7 +292,12 @@ def compare(
     except ValueError as e:
         typer.echo(f"{e}. Labels:\n  " + "\n  ".join(sorted({r.label for r in first + second})), err=True)
         raise typer.Exit(code=2)
-    folder = out or ((path if path.is_dir() else path.parent) / "compare")
+    _show(result, out or ((path if path.is_dir() else path.parent) / "compare"))
+
+
+def _show(result, folder: Path) -> None:
+    from sgisim.analysis.compare import build_comparison, headline
+
     pages = build_comparison(result, folder)
     typer.echo(f"{result.a} against {result.b}")
     for line in headline(result) + result.warnings:

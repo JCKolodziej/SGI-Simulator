@@ -14,6 +14,7 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
     "society.unrest": (0, 100),
     "ai.compute": (0, None),
     "ai.money": (0, None),
+    "ai.debt": (0, None),
     "ai.influence": (0, 100),
     "ai.spread": (0, 100),
     "ai.capability": (0, 100),
@@ -49,6 +50,7 @@ class AIState(BaseModel):
     capability: float = 50.0
     visibility: float = 50.0
     security: float = 0.0
+    debt: float = 0.0  # inspections it could not pay for
     active: bool = True
 
 

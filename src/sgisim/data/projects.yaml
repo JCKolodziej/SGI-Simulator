@@ -11,6 +11,7 @@ settings:
   patience: 3              # months without work before stages are lost
   warning: "A project left alone for more than 3 months starts losing stages."   # not told where a scenario has warns: false
   stage_effects: {society.trust_in_ai: 0.5, ai.influence: 0.3}
+  stage_up_to: {ai.influence: 30}   # stages alone never lift influence above this
 projects:
   cancer_cure:
     {name: Cancer cure, area: health, stages: 10, chance: 0.45, cost: {money: 4},
