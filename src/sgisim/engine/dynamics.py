@@ -9,6 +9,7 @@ import yaml
 
 from sgisim.engine.ai_rules import Effect, apply_effects
 from sgisim.engine.projects import event_odds, event_strength, monthly
+from sgisim.engine.specials import harm_month
 from sgisim.world.state import WorldState
 
 
@@ -42,7 +43,7 @@ def _change(state: WorldState, path: str, delta: float, rule: str, out: list[Eff
 
 def apply_dynamics(state: WorldState) -> list[Effect]:
     d = dynamics_of(state)
-    out: list[Effect] = _apply_pending(state, d) + monthly(state)
+    out: list[Effect] = _apply_pending(state, d) + monthly(state) + harm_month(state)
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
               + u["per_missing_autonomy_point"] * max(0, u["autonomy_threshold"] - state.society.autonomy)

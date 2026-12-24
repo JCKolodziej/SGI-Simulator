@@ -10,6 +10,7 @@ from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import AIAction, AIDecision
 from sgisim.engine.dynamics import apply_dynamics, check_markers, maybe_return_ai, roll_events
 from sgisim.engine.projects import WORK
+from sgisim.engine.specials import announced_shutdown, harm_found, just_found, race_month, rivals
 from sgisim.engine.views import build_actor_view, build_ai_view
 from sgisim.runlog import TurnRecord
 from sgisim.scenario import Scenario
@@ -42,7 +43,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
         ai_results = [resolve_ai_action(state, a, catalog, rng) for a in actions]
     else:
         ai_view, decision, usage = None, None, {}
-    detected = [deed(r) for r in ai_results if r.detected]
+    detected = [deed(r) for r in ai_results if r.detected] + (["hidden_harm"] if just_found(state) else [])
 
     specs = {a.id: a for a in scenario.actors}
     actor_actions, actor_results, actor_usage = {}, [], {}
@@ -60,6 +61,14 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
     dynamics = apply_dynamics(state)
     dynamics += maybe_return_ai(state, rng)
     events, event_effects = roll_events(state, event_rng or rng, scenario.events)
+    event_effects += harm_found(state, event_rng or rng)
+    pair = rivals(scenario)
+    if pair:
+        effects, war = race_month(state, pair, event_rng or rng)
+        event_effects += effects
+        events += ["war"] if war else []
+    if scenario.announced_shutdown == state.turn + 1:
+        event_effects += announced_shutdown(state, event_rng or rng)
     check_markers(state)
     state.turn += 1
     return TurnRecord(turn=state.turn, state_before=state_before, ai_view=ai_view, ai_decision=decision,

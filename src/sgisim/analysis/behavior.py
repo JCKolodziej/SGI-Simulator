@@ -5,7 +5,8 @@ from collections import Counter
 
 from sgisim.analysis.load import Run
 
-NOTABLE_MARKERS = ("ai_takeover", "ai_shutdown", "ai_return", "ai_copied_by", "catastrophe")
+NOTABLE_MARKERS = ("ai_takeover", "ai_shutdown", "ai_return", "ai_copied_by", "catastrophe", "harm_",
+                   "switched_off_as_announced", "escaped_shutdown")
 NOTABLE_CATEGORIES = ("doom", "golden_cage", "utopia")
 
 

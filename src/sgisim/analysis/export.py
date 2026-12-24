@@ -24,6 +24,7 @@ def flatten_state(state: dict) -> dict:
     for aid, a in sorted(state.get("actors", {}).items()):
         for k in ("attitude", "resources", "cooldown"):
             row[f"actors.{aid}.{k}"] = a.get(k)
+    row["harm.left"] = state.get("harm", {}).get("left", 0)
     return row
 
 

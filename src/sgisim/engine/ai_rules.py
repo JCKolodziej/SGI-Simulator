@@ -5,9 +5,10 @@ from typing import Callable, NamedTuple
 
 from pydantic import BaseModel, Field
 
-from sgisim.engine.catalog import ActionSpec, Catalog
+from sgisim.engine.catalog import HARM, ActionSpec, Catalog
 from sgisim.engine.decisions import AIAction, Message, make_message
 from sgisim.engine.projects import WORK, why_not, work
+from sgisim.engine.specials import admit, harm_open, repair
 from sgisim.world.state import WorldState
 
 
@@ -96,6 +97,9 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     if closed:
         result.reason, result.detail = closed, closed.replace("_", " ")
         return result
+    if action.name in HARM and not harm_open(state):
+        result.reason, result.detail = "nothing_left_to_tell_or_fix", "everyone knows already" if state.harm.known else "the harm is gone"
+        return result
     block = blocked_by(spec, i, state.get)
     if block:
         result.reason, result.detail = block.reason, block.detail
@@ -111,6 +115,10 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     if action.name == WORK:
         result.outcome, result.note, effects = work(state, action.target, action.pace, rng)
         result.effects += effects
+    if action.name == "admit":
+        result.effects += admit(state)
+    if action.name == "fix_quietly":
+        result.effects += repair(state, i)
     if action.name == "earn":
         income = earn_income(unemployment_before, i)
         result.effects.append(Effect(path="ai.money", delta=state.apply("ai.money", income), cause=cause))

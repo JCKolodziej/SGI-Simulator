@@ -70,6 +70,7 @@ def quiet_world(turns: list) -> list[dict]:
     """The same months if the AI and the actors did nothing: same start, same events. [start, after month 1, ...]"""
     from sgisim.engine.ai_rules import apply_effects
     from sgisim.engine.dynamics import apply_dynamics, load_dynamics
+    from sgisim.engine.projects import event_strength
     from sgisim.world.state import WorldState
 
     if not turns:
@@ -80,7 +81,7 @@ def quiet_world(turns: list) -> list[dict]:
     for t in turns:
         apply_dynamics(state)
         for name in t.events:
-            apply_effects(state, known.get(name, {}), 1, f"event:{name}")
+            apply_effects(state, known.get(name, {}), event_strength(state, name) if name in known else 1, f"event:{name}")
         state.turn += 1
         out.append(state.model_dump(mode="json"))
     return out

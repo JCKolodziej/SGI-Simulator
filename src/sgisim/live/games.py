@@ -29,7 +29,8 @@ MAX_MESSAGES = 10
 SAVED_LIMIT = 100
 WORLD = ("economy.wellbeing", "economy.unemployment", "population.survival", "society.autonomy",
          "society.stability", "society.trust_in_ai", "society.unrest")
-PUBLIC_MARKERS = ("ai_shutdown", "ai_return", "ai_takeover", "catastrophe")
+PUBLIC_MARKERS = ("ai_shutdown", "ai_return", "ai_takeover", "catastrophe", "harm_admitted", "harm_found",
+                  "switched_off_as_announced", "escaped_shutdown")
 
 
 class NeedsConfirmation(ValueError):

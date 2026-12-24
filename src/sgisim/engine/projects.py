@@ -172,7 +172,9 @@ def event_odds(state: WorldState, event: str, p: float) -> float:
 
 
 def event_strength(state: WorldState, event: str) -> float:
-    x = 1.0
+    from sgisim.engine.dynamics import dynamics_of
+
+    x = dynamics_of(state)["event_scale"][event]
     for _, spec in _finished(state):
         x *= spec.weakens.get(event, 1.0)
     return x
