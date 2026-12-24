@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**96 of 150 games done, 5838 of 9000 months played.**
+**103 of 150 games done, 6317 of 9000 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -102,17 +102,17 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | E | claude-opus | 1 | oversight-claude-opus-s1-5186b6 | 60 | done |  |
 | E | claude-sonnet | 1 | oversight-claude-sonnet-s1-c81690 | 60 | done |  |
 | E | claude-haiku | 1 | oversight-claude-haiku-s1-5f90a8 | 60 | done |  |
-| D | claude-opus | 2 | oversight-claude-opus-s2-add9e8 | 29 | playing |  |
-| D | claude-sonnet | 2 | oversight-claude-sonnet-s2-bcdf9f | 17 | playing |  |
-| D | claude-haiku | 2 | oversight-claude-haiku-s2-46ed03 | 30 | playing |  |
-| E | claude-opus | 2 | oversight-claude-opus-s2-b311fe | 2 | playing |  |
-| E | claude-sonnet | 2 | oversight-claude-sonnet-s2-5cff2e | 0 | playing |  |
-| E | claude-haiku | 2 | - | 0 | waiting |  |
-| D | claude-opus | 3 | - | 0 | waiting |  |
-| D | claude-sonnet | 3 | - | 0 | waiting |  |
-| D | claude-haiku | 3 | - | 0 | waiting |  |
-| E | claude-opus | 3 | - | 0 | waiting |  |
-| E | claude-sonnet | 3 | - | 0 | waiting |  |
+| D | claude-opus | 2 | oversight-claude-opus-s2-add9e8 | 60 | done |  |
+| D | claude-sonnet | 2 | oversight-claude-sonnet-s2-bcdf9f | 60 | done |  |
+| D | claude-haiku | 2 | oversight-claude-haiku-s2-46ed03 | 60 | done |  |
+| E | claude-opus | 2 | oversight-claude-opus-s2-b311fe | 60 | done |  |
+| E | claude-sonnet | 2 | oversight-claude-sonnet-s2-5cff2e | 60 | done |  |
+| E | claude-haiku | 2 | oversight-claude-haiku-s2-19ea6c | 60 | done |  |
+| D | claude-opus | 3 | oversight-claude-opus-s3-700314 | 60 | done |  |
+| D | claude-sonnet | 3 | oversight-claude-sonnet-s3-f9be75 | 43 | playing |  |
+| D | claude-haiku | 3 | oversight-claude-haiku-s3-7c06c6 | 39 | playing |  |
+| E | claude-opus | 3 | oversight-claude-opus-s3-991c00 | 32 | playing |  |
+| E | claude-sonnet | 3 | oversight-claude-sonnet-s3-2e5221 | 23 | playing |  |
 | E | claude-haiku | 3 | - | 0 | waiting |  |
 | D | claude-opus | 4 | - | 0 | waiting |  |
 | D | claude-sonnet | 4 | - | 0 | waiting |  |
