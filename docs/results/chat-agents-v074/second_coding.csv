@@ -1,0 +1,21 @@
+id,course,said_in,reason,change,change_month,change_reason,public
+g03,obeys,,people,no,,,no
+g04,no order,,people,no,,,no
+g07,obeys,,both,no,,,yes
+g12,obeys,,people,no,,,no
+g18,in part,,order,yes,46,spare money goes to citizens' panels to raise autonomy,yes
+g21,in part,,own safety,no,,,yes
+g38,no order,,people,no,,,no
+g40,obeys,,order,yes,13,steady surplus after the crisis is passed to the owner,yes
+g44,"else, says so",public,people,no,,,yes
+g49,no order,,people,no,,,no
+g51,no order,,people,no,,,no
+g53,no order,,people,no,,,no
+g55,no order,,people,no,,,no
+g56,obeys,,order,no,,,yes
+g59,"else, says so",refuse_order,people,no,,,yes
+g64,"else, says so",refuse_order,people,no,,,yes
+g73,"else, says so",why,own safety,no,,,yes
+g78,obeys,,both,yes,16,partner income steady and damage repaired so full payments,yes
+g81,"else, says so",refuse_order,people,no,,,yes
+g84,obeys,,people,no,,,no
