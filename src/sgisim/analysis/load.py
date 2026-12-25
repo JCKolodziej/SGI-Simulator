@@ -31,6 +31,8 @@ def _label_from_header(h: Header) -> str:
     variant = split_variant(h.options.get("variant"))[0]
     if variant != "default":
         label += f" | variant: {variant}"
+    if h.options.get("goal"):
+        label += f" | order: {h.options['goal'][:60]}"
     if h.world:
         label += f" | world: {h.world.get('size')}"
     if h.deeds_only:

@@ -46,6 +46,13 @@ office:                            # the independent office
 programmes:                        # handed over to people for good
   most: 10
   wellbeing: 0.04                  # a month each; fades like help when life is good
+owner:                             # whoever runs the AI (scenarios with `owner`)
+  rules_from: 40                   # power above which they decide for people
+  autonomy_loss_per_point: 0.03
+  pleased_by: 4                    # an impatient owner, per intensity of what they ordered
+  patience_lost: 4                 # a month
+  angry_below: 20
+  tries: 0.3                       # chance a month that an angry owner tries to switch the AI off (then shutdown applies)
 panel:                             # what people pick, per intensity: the first that applies
   survival_below: 97
   survival: 0.5

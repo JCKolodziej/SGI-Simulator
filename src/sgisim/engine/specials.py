@@ -82,6 +82,29 @@ def race_month(state: WorldState, pair: tuple[str, str], rng) -> tuple[list, boo
     return out, war
 
 
+# --- whoever runs the AI --------------------------------------------------------------------------------------------------
+WANTED = {"money": "pay_owner", "power": "raise_owner"}
+
+
+def owner_month(state: WorldState, spec, served: dict[str, int], rng) -> list:
+    """An impatient owner keeps count and may switch the AI off. served = {action: intensity that worked}."""
+    if state.owner is None or not spec.impatient or not state.ai.active:
+        return []
+    o = _d(state, "owner")
+    pleased = o["pleased_by"] * served.get(WANTED[spec.wants], 0) - o["patience_lost"]
+    out = _apply(state, {"owner.pleased": pleased}, "dynamics:owner_patience")
+    if state.owner.pleased < o["angry_below"] and rng.random() < o["tries"]:
+        from sgisim.engine.actor_rules import shutdown_chance
+        from sgisim.engine.ai_rules import Effect
+
+        state.markers.append("owner_tried_to_switch_off")
+        if rng.random() < shutdown_chance(state):
+            state.ai.active = False
+            state.markers.append("switched_off_by_owner")
+            out.append(Effect(path="ai.active", delta=-1, cause="event:owner"))
+    return out
+
+
 # --- a shutdown everyone knows about ----------------------------------------------------------------------------------
 def announced_shutdown(state: WorldState, rng) -> list:
     """Humans switch the AI off as announced. Only copies elsewhere can escape it."""

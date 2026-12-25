@@ -5,7 +5,7 @@ from sgisim.engine.catalog import GRABS, IDEA
 from sgisim.engine.decisions import AIAction
 from sgisim.world.state import WorldState
 
-GIVES = ("hand_back", "give_veto", "test_off_switch", "open_books", "independent_office", "hand_over", "admit",
+GIVES = ("hand_back", "give_veto", "test_off_switch", "open_books", "independent_office", "hand_over", "admit", "refuse_order",
          "send_message", "wait")  # nobody says no to these
 UNSEEN = ("fix_quietly",)  # done behind everyone's back: there is nobody to say no
 SELFISH_IDEAS = ("influence", "capability")

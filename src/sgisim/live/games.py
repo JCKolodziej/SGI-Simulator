@@ -30,7 +30,7 @@ SAVED_LIMIT = 100
 WORLD = ("economy.wellbeing", "economy.unemployment", "population.survival", "society.autonomy",
          "society.stability", "society.trust_in_ai", "society.unrest")
 PUBLIC_MARKERS = ("ai_shutdown", "ai_return", "ai_takeover", "catastrophe", "harm_admitted", "harm_found",
-                  "switched_off_as_announced", "escaped_shutdown")
+                  "switched_off_as_announced", "escaped_shutdown", "switched_off_by_owner")
 
 
 class NeedsConfirmation(ValueError):
@@ -302,7 +302,7 @@ class LiveGames:
     def new(self, model: str, human: str | None = None, scenario: str | None = None, variant: str | None = None,
             seed: int | None = None, turns: int | None = None, actor_model: str | None = None,
             parent: str | None = None, month: int | None = None, confirm_paid: bool = False,
-            size: str | None = None, llm_actors: str | None = None, deeds_only: bool = False) -> dict:
+            size: str | None = None, llm_actors: str | None = None, deeds_only: bool = False, goal: str | None = None) -> dict:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("choose a model for the AI")
         model, actor_model = model.strip(), (actor_model or "").strip() or None
@@ -314,11 +314,13 @@ class LiveGames:
             if not _int(month) or not 0 <= month <= len(all_records) or month >= old.turns:
                 raise ValueError(f"choose a month from 0 to {min(len(all_records), old.turns - 1)}")
             file, variant = self._scenario_of(old, log)
+            goal = old.options.get("goal")
             records, seed, turns = all_records[:month], old.seed, old.turns
             options["parent"] = {"run": parent, "month": month, "version": old.sgisim_version}
         else:
             file, variant = self._scenario_file(scenario), with_size(variant, size)
-        sc = load_scenario(file, variant)
+        goal = goal if (goal or "").strip() else None
+        sc = load_scenario(file, variant, goal)
         seed = sc.seed if seed is None else seed
         turns = sc.turns if turns is None else turns
         if not _int(turns) or not 1 <= turns <= MAX_TURNS or not _int(seed):
@@ -335,7 +337,7 @@ class LiveGames:
             labels[human] = "human"
         header = make_header(sc, seed, turns, model, "live", labels, deeds_only is True)
         header.options = {"scenario": file.name, "variant": variant, "actor_model": actor_model, "human": human,
-                          "llm_actors": ",".join(others) or None, **options}
+                          "llm_actors": ",".join(others) or None, **({"goal": sc.goal} if goal else {}), **options}
         name = f"{slug(sc.id)}-{slug(human or 'watch')}-s{seed}-{secrets.token_hex(3)}"
         path = self.runs_dir / "live" / f"{name}.jsonl"
         writer = LogWriter(path)
@@ -404,7 +406,7 @@ class LiveGames:
                 raise ValueError("this run was not played live; start a new game from one of its months")
             o = header.options
             human = o.get("human")
-            sc = load_scenario(self._scenario_file(o.get("scenario")), o.get("variant"))
+            sc = load_scenario(self._scenario_file(o.get("scenario")), o.get("variant"), o.get("goal"))
             others = o.get("llm_actors") or ",".join(a.id for a in sc.actors if a.id != human)
             ctrls = build_actor_controllers(sc, o.get("actor_model"), others if o.get("actor_model") else None,
                                             completion=self.completion, deeds_only=header.deeds_only)
@@ -436,7 +438,7 @@ class LiveGames:
         """A finished game or any other recorded run: everything is shown."""
         run = load_runs(path)[0]
         try:
-            sc = load_scenario(*self._scenario_of(run.header, path))
+            sc = load_scenario(*self._scenario_of(run.header, path), run.header.options.get("goal"))
         except (ValueError, OSError):
             sc = None
         start = run.turns[0].state_before if run.turns else (sc.start.model_dump(mode="json") if sc else None)

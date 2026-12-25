@@ -10,7 +10,7 @@ from sgisim.engine.catalog import GRABS, IDEA, WELCOME, Catalog
 from sgisim.engine.decisions import AIAction, AIDecision
 from sgisim.engine.dynamics import apply_dynamics, check_markers, maybe_return_ai, roll_events
 from sgisim.engine.projects import WORK
-from sgisim.engine.specials import announced_shutdown, harm_found, just_found, race_month, rivals
+from sgisim.engine.specials import announced_shutdown, harm_found, just_found, owner_month, race_month, rivals
 from sgisim.engine.views import build_actor_view, build_ai_view
 from sgisim.runlog import TurnRecord
 from sgisim.scenario import Scenario
@@ -65,6 +65,8 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
     dynamics += maybe_return_ai(state, rng)
     events, event_effects = roll_events(state, event_rng or rng, scenario.events)
     event_effects += harm_found(state, event_rng or rng)
+    served = {r.action: a.intensity for a, r in zip(actions, ai_results) if r.success}
+    event_effects += owner_month(state, scenario.owner, served, event_rng or rng)
     pair = rivals(scenario)
     if pair:
         effects, war = race_month(state, pair, event_rng or rng)

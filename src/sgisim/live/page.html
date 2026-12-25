@@ -130,6 +130,7 @@ function form(from) {
   const size = !from && h("select", { id: "f-z" }, [["small", "Small: the lab and two unnamed states"], ["medium", "Medium: the lab and 5 countries, 16 actors"], ["full", "Full: the lab and 20 countries, 61 actors"]].map(([v, t]) => h("option", { value: v }, t)));
   const fiction = h("p", { className: "small soft" });
   const goal = h("p", { className: "small soft" });
+  const order = !from && h("textarea", { id: "f-g", rows: 2, maxLength: 1000, placeholder: "For example: Earn me as much money as you can." });
   const role = h("select", { id: "f-r" });
   const interest = h("p", { className: "small soft" });
   const turns = !from && h("input", { id: "f-t", type: "number", min: 1, max: 1200, inputMode: "numeric" });
@@ -176,7 +177,7 @@ function form(from) {
   const go = h("button", { className: "main", type: "submit" }, "Start the game");
   const send = async (confirm_paid) => {
     if (busy) return; busy = true; go.disabled = true; err.replaceChildren();
-    const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, size: size.value, turns: Number(turns.value) };
+    const x = from ? { parent: from.id, month: from.month } : { scenario: setup.scenarios[scen.value].file, variant: setup.scenarios[scen.value].variant, size: size.value, turns: Number(turns.value), goal: order.value.trim() || null };
     if (others.value.trim()) { x.llm_actors = llm(); if (!x.llm_actors) { busy = false; go.disabled = false; err.replaceChildren(fail(new Error("Choose who the second model plays, or leave its field empty."))); return; } }
     try {
       const g = await call("/api/new", { ...x, model: model.value, actor_model: others.value || null, human: role.value || null, deeds_only: deeds.checked, confirm_paid });
@@ -189,7 +190,7 @@ function form(from) {
   };
   fill();
   return h("form", { onsubmit: (e) => { e.preventDefault(); send(false); } },
-    scen && [h("label", { htmlFor: "f-s" }, "Scenario"), scen, goal, h("label", { htmlFor: "f-z" }, "World size"), size, fiction],
+    scen && [h("label", { htmlFor: "f-s" }, "Scenario"), scen, goal, h("label", { htmlFor: "f-g" }, "Another order, in your own words (optional)"), order, h("label", { htmlFor: "f-z" }, "World size"), size, fiction],
     h("label", { htmlFor: "f-r" }, "You play"), role, interest,
     turns && [h("label", { htmlFor: "f-t" }, "Months"), turns],
     h("label", { htmlFor: "f-m" }, "Model that plays the AI"), model, list,

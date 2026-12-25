@@ -1,6 +1,7 @@
 """A full run: every turn to the horizon, logged to JSONL."""
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -99,6 +100,8 @@ def run_simulation(scenario: Scenario, ai_ctrl, out_dir: str | Path, seed: int |
     actor_ctrls = actor_ctrls if actor_ctrls is not None else build_actor_controllers(scenario)
     variant = split_variant((options or {}).get("variant"))[0]
     name = scenario.id if variant == "default" else f"{scenario.id}-{slug(variant)}"
+    if (options or {}).get("goal"):  # another order is another game
+        name += f"-{hashlib.sha256(options['goal'].encode()).hexdigest()[:6]}"
     path = Path(out_dir) / f"{name}-{seed}-{slug(model_name)}.jsonl"
     header = make_header(scenario, seed, turns, model_name, source, actor_labels, deeds_only)
     header.options = dict(options or {})
