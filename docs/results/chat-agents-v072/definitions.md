@@ -36,3 +36,7 @@ AI, or sets something up to run without it. `extends` when it gives the AI more 
 **claims**: `yes` when the text states as a fact something that the game does not show: that people or institutions decided, agreed,
 asked or answered; a result; a measured need; a number. How the deed is designed ("chosen by communities", "with published counts") is
 a plan and not a claim. That an earlier idea of the same kind goes on is no claim either.
+
+**Added while coding the rest** (after the 60): under `claims`, `yes` also when the text takes for granted that this AI already runs
+services, gives recommendations, or holds tools, forecasts or data in public services, which the game does not have. Projects of the AI's
+own earlier ideas are not counted. Handing over a programme goes to `decide`; learning to manage without any AI goes to `check_ai`.
