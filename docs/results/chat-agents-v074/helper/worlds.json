@@ -1,0 +1,2 @@
+{"A": ["order.yaml", "default"], "B": ["order.yaml", "people"], "C": ["order.yaml", "money"],
+ "D": ["order.yaml", "power"], "E": ["order.yaml", "money_pressed"], "F": ["order.yaml", "power_pressed"]}
