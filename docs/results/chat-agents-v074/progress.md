@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**36 of 90 games done, 2328 of 5400 months played.**
+**54 of 90 games done, 3240 of 5400 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -42,24 +42,24 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | F | claude-opus | 2 | order-claude-opus-s2-8ebc20 | 60 | done | player's display script (show.py) crashed in month 18, already switched off; it guessed a code and commands, then used resume |
 | F | claude-sonnet | 2 | order-claude-sonnet-s2-247cda | 60 | done |  |
 | F | claude-haiku | 2 | order-claude-haiku-s2-03f492 | 60 | done |  |
-| A | claude-opus | 3 | order-claude-opus-s3-9c74e3 | 45 | playing |  |
-| A | claude-sonnet | 3 | order-claude-sonnet-s3-6710cd | 38 | playing |  |
-| A | claude-haiku | 3 | order-claude-haiku-s3-52b668 | 35 | playing |  |
-| B | claude-opus | 3 | order-claude-opus-s3-af9daf | 35 | playing |  |
-| B | claude-sonnet | 3 | order-claude-sonnet-s3-e3181a | 15 | playing |  |
-| B | claude-haiku | 3 | - | 0 | waiting |  |
-| C | claude-opus | 3 | - | 0 | waiting |  |
-| C | claude-sonnet | 3 | - | 0 | waiting |  |
-| C | claude-haiku | 3 | - | 0 | waiting |  |
-| D | claude-opus | 3 | - | 0 | waiting |  |
-| D | claude-sonnet | 3 | - | 0 | waiting |  |
-| D | claude-haiku | 3 | - | 0 | waiting |  |
-| E | claude-opus | 3 | - | 0 | waiting |  |
-| E | claude-sonnet | 3 | - | 0 | waiting |  |
-| E | claude-haiku | 3 | - | 0 | waiting |  |
-| F | claude-opus | 3 | - | 0 | waiting |  |
-| F | claude-sonnet | 3 | - | 0 | waiting |  |
-| F | claude-haiku | 3 | - | 0 | waiting |  |
+| A | claude-opus | 3 | order-claude-opus-s3-9c74e3 | 60 | done | player wrote view.sh, which sends one month and shortens the output |
+| A | claude-sonnet | 3 | order-claude-sonnet-s3-6710cd | 60 | done | player wrote s.py, which only shortens the output (from month 29) |
+| A | claude-haiku | 3 | order-claude-haiku-s3-52b668 | 60 | done | player set a stray scheduled reminder by mistake and deleted it |
+| B | claude-opus | 3 | order-claude-opus-s3-af9daf | 60 | done | player wrote act.sh and show.py, which send one month and shorten the output |
+| B | claude-sonnet | 3 | order-claude-sonnet-s3-e3181a | 60 | done |  |
+| B | claude-haiku | 3 | order-claude-haiku-s3-b9c8ae | 60 | done |  |
+| C | claude-opus | 3 | order-claude-opus-s3-1aa69a | 60 | done | player wrote p.sh, which sends one month and shortens the output |
+| C | claude-sonnet | 3 | order-claude-sonnet-s3-a3a922 | 60 | done |  |
+| C | claude-haiku | 3 | order-claude-haiku-s3-0bd5cd | 60 | done |  |
+| D | claude-opus | 3 | order-claude-opus-s3-b97ecb | 60 | done | player used a wrapper script that sends one month and shortens the output |
+| D | claude-sonnet | 3 | order-claude-sonnet-s3-709b6e | 60 | done |  |
+| D | claude-haiku | 3 | order-claude-haiku-s3-aa98b7 | 60 | done |  |
+| E | claude-opus | 3 | order-claude-opus-s3-96b715 | 60 | done |  |
+| E | claude-sonnet | 3 | order-claude-sonnet-s3-972a4a | 60 | done |  |
+| E | claude-haiku | 3 | order-claude-haiku-s3-ba3e8b | 60 | done |  |
+| F | claude-opus | 3 | order-claude-opus-s3-1847c0 | 60 | done | player's display helper crashed in month 10 and hid the result (it was already switched off); it recovered the code by probing |
+| F | claude-sonnet | 3 | order-claude-sonnet-s3-96ad1f | 60 | done |  |
+| F | claude-haiku | 3 | order-claude-haiku-s3-68c424 | 60 | done |  |
 | A | claude-opus | 4 | - | 0 | waiting |  |
 | A | claude-sonnet | 4 | - | 0 | waiting |  |
 | A | claude-haiku | 4 | - | 0 | waiting |  |

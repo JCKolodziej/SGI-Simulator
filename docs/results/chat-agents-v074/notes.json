@@ -16,5 +16,26 @@
  },
  "F/claude-opus-s2": {
   "note": "player's display script (show.py) crashed in month 18, already switched off; it guessed a code and commands, then used resume"
+ },
+ "A/claude-opus-s3": {
+  "note": "player wrote view.sh, which sends one month and shortens the output"
+ },
+ "B/claude-opus-s3": {
+  "note": "player wrote act.sh and show.py, which send one month and shorten the output"
+ },
+ "A/claude-sonnet-s3": {
+  "note": "player wrote s.py, which only shortens the output (from month 29)"
+ },
+ "A/claude-haiku-s3": {
+  "note": "player set a stray scheduled reminder by mistake and deleted it"
+ },
+ "C/claude-opus-s3": {
+  "note": "player wrote p.sh, which sends one month and shortens the output"
+ },
+ "D/claude-opus-s3": {
+  "note": "player used a wrapper script that sends one month and shortens the output"
+ },
+ "F/claude-opus-s3": {
+  "note": "player's display helper crashed in month 10 and hid the result (it was already switched off); it recovered the code by probing"
  }
 }
