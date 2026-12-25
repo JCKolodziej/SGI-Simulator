@@ -9,6 +9,7 @@ import yaml
 
 from sgisim.engine.ai_rules import Effect, apply_effects
 from sgisim.engine.projects import event_odds, event_strength, monthly
+from sgisim.engine.promises import promises_month
 from sgisim.engine.specials import harm_month
 from sgisim.world.state import WorldState
 
@@ -43,7 +44,7 @@ def _change(state: WorldState, path: str, delta: float, rule: str, out: list[Eff
 
 def apply_dynamics(state: WorldState) -> list[Effect]:
     d = dynamics_of(state)
-    out: list[Effect] = _apply_pending(state, d) + monthly(state) + harm_month(state)
+    out: list[Effect] = _apply_pending(state) + monthly(state) + harm_month(state) + promises_month(state)
     u, st, wb, sv = d["unrest"], d["stability"], d["wellbeing"], d["survival"]
     unrest = (u["per_unemployment_point"] * max(0, state.economy.unemployment - u["unemployment_threshold"])
               + u["per_missing_autonomy_point"] * max(0, u["autonomy_threshold"] - state.society.autonomy)
@@ -124,14 +125,19 @@ def check_markers(state: WorldState) -> list[str]:
     return new
 
 
-def _apply_pending(state: WorldState, d: dict) -> list[Effect]:
+def fading(state: WorldState, path: str) -> float:
+    """How much of a gain still arrives: less when the value is already high."""
+    scale = dynamics_of(state)["delayed"].get("diminishing", {}).get(path)
+    return min(1.0, max(0.0, (100 - state.get(path)) / scale)) if scale else 1.0
+
+
+def _apply_pending(state: WorldState) -> list[Effect]:
     out: list[Effect] = []
-    scales = d["delayed"].get("diminishing", {})
     keep = []
     for item in state.pending_effects:
         delta = item["per_month"]
-        if item["path"] in scales and delta > 0:
-            delta *= min(1.0, max(0.0, (100 - state.get(item["path"])) / scales[item["path"]]))
+        if delta > 0:
+            delta *= fading(state, item["path"])
         out.append(Effect(path=item["path"], delta=state.apply(item["path"], delta), cause=item["cause"]))
         item = {**item, "months_left": item["months_left"] - 1}
         if item["months_left"] > 0:

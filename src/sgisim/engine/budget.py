@@ -4,6 +4,7 @@ from __future__ import annotations
 from sgisim.engine.ai_rules import blocked_by, earn_income
 from sgisim.engine.catalog import Catalog
 from sgisim.engine.decisions import AIAction
+from sgisim.engine.promises import closed, keep_promise
 from sgisim.engine.views import floor1
 from sgisim.world.state import AIState, Economy, WorldState
 
@@ -18,6 +19,11 @@ def split_affordable(actions: list[AIAction], ai: dict, unemployment: float, cat
         _play(purse, action, catalog)
     ok, dropped, errors = [], [], []
     for action in actions:
+        shut = closed(purse, action)
+        if shut:
+            dropped.append({"name": action.name, "reason": shut[1]})
+            errors.append(f"'{action.name}': {shut[1]}")
+            continue
         block = blocked_by(catalog.spec(action), action.intensity, purse.get)
         if block is None:
             _play(purse, action, catalog)
@@ -47,3 +53,4 @@ def _play(purse: WorldState, action: AIAction, catalog: Catalog) -> None:
         if path.startswith("ai.") or path == "economy.unemployment":
             purse.apply(path, delta * i)
     purse.apply("ai.money", income)
+    keep_promise(purse, action, "")  # so the same promise is not made twice in a month

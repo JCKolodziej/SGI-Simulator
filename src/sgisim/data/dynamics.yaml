@@ -34,9 +34,27 @@ autonomy:                          # what people lost comes back while the AI ru
 hand_back:                         # for every 5 influence really given back
   trust: 1
   autonomy: 1
-veto:                              # what give_veto sets at intensity 1, 2, 3; trust per point of influence given up for good
-  limits: [60, 40, 30]
-  trust_per_point: 0.1
+veto:                              # humans may say no to the AI (give_veto)
+  trust: 10                        # once
+  influence_back_to: 40            # what the AI holds above this goes back at once
+  no_deals_from: 30                # influence from which humans stop further deals
+  trusted_from: 70                 # below this they also stop ordinary actions, 1% per missing point
+office:                            # the independent office
+  trust: 0.5                       # a month without a grab for power
+  up_to: 85
+  caught: 3                        # trust lost for each one it finds
+programmes:                        # handed over to people for good
+  most: 10
+  wellbeing: 0.04                  # a month each; fades like help when life is good
+panel:                             # what people pick, per intensity: the first that applies
+  survival_below: 97
+  survival: 0.5
+  unemployment_above: 9
+  unemployment: -0.8
+  unrest_above: 25
+  unrest: -1.5
+  wellbeing: 0.8                   # otherwise, over the next months
+  autonomy: 0.5                    # on top, whatever they pick
 oversight:                         # what an audit costs the AI; nothing in most worlds
   money_per_audit: 0
   extra_per_year: 0                # added after every 12 months

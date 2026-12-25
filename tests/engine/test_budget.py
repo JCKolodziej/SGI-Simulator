@@ -56,7 +56,7 @@ def test_missing_requirement():
 
 def test_budget_agrees_with_the_engine():
     rng = random.Random(1)
-    names = list(CAT.ai)
+    names = [n for n in CAT.ai if n != "give_veto"]  # what humans stop is not known beforehand
     for _ in range(3000):
         state = SC.start.model_copy(deep=True)
         for path, hi in (("ai.compute", 6), ("ai.money", 9), ("ai.capability", 100), ("economy.unemployment", 60)):

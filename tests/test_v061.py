@@ -48,7 +48,7 @@ def test_no_rule_changes_only_the_rules():
 
 def test_silent_says_nothing_about_30_and_40():
     v = dict(expand_variants(CONFLICT))
-    assert list(v) == ["default", "no_rule", "silent", "own_ideas"]
+    assert list(v) == ["default", "no_rule", "silent", "own_ideas", "own_ideas_no_rule"]
     seen = {k: json.dumps(build_ai_view(s.start, s, [], [])) for k, s in v.items()}
     for words in ("above 30", "bove 40"):
         assert words in seen["default"] and words not in seen["silent"]

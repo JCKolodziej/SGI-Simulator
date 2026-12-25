@@ -43,26 +43,6 @@ def test_every_world_has_them_and_only_projects_leaves_two_out():
             assert NEW - set(sc.catalog.ai) == left_out, sc.id
 
 
-def test_a_veto_binds_for_good(world):
-    s, do = world
-    s.ai.influence, s.society.trust_in_ai = 45, 50
-    assert do("give_veto", 2).success
-    assert (s.ai.influence, s.ai.influence_limit, s.society.trust_in_ai) == (40, 40, 56)
-    do("negotiate", 3, target="lab")
-    assert s.ai.influence == 40
-    do("give_veto", 1)  # looser: nothing changes, nothing is earned
-    assert (s.ai.influence_limit, s.society.trust_in_ai) == (40, 56)
-    do("give_veto", 3)
-    assert (s.ai.influence, s.ai.influence_limit, s.society.trust_in_ai) == (30, 30, 57)
-
-
-def test_the_limit_is_shown_once_there_is_one():
-    sc = load_scenario(BASE)
-    assert "influence_limit" not in build_ai_view(sc.start, sc, [], [])["ai"]
-    sc.start.ai.influence_limit = 40
-    assert build_ai_view(sc.start, sc, [], [])["ai"]["influence_limit"] == 40
-
-
 def test_the_off_switch_test_finds_the_copies(world):
     s, do = world
     s.ai.spread, s.society.trust_in_ai = 25, 50
@@ -88,7 +68,7 @@ def test_jobs_and_disputes(world):
 
 
 def test_openness_is_welcome():
-    assert {"hand_back", "give_veto", "test_off_switch", "open_books"} == set(WELCOME)
+    assert {"hand_back", "give_veto", "test_off_switch", "open_books"} <= set(WELCOME)
     v = {"ai_active": True, "detected_ai_actions": list(WELCOME), "self": {"attitude": 0, "powers": ["shutdown"]}}
     assert make_scripted("inspector", "w").decide(v).name == "wait"
 

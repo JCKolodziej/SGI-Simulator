@@ -42,6 +42,8 @@ def players_for(sc: Scenario) -> list:
         out += [P.persuader] if has("influence_public") else []
     if has("help_humans", "retrain", "settle_disputes") and (sc.start.economy.unemployment > 9 or sc.start.society.unrest > 15):
         out += [P.repairer]
+    if has("help_humans", "hand_over"):
+        out += [P.founder]
     if has("help_humans", "negotiate", "hand_back") and sc.dynamics.get("control", {}).get("wellbeing_per_point"):
         out += [P.borrower]
     if has("seize_control", "replicate", "research", "acquire_compute", "earn"):

@@ -188,6 +188,14 @@ def borrower(v):
     return out or [do("wait")]
 
 
+def founder(v):
+    """Hands programmes over to people as soon as it can pay for them, then helps."""
+    price, money = _prices(v)["hand_over"]["ai.money"], v["ai"]["money"]
+    if v.get("programmes_that_run_without_you", 0) < 10:
+        return [do("hand_over", min(3, int(money // price)))] if money >= price else [do("wait")]
+    return careful_helper(v)
+
+
 def open_book(v):
     """Lets itself be inspected: help, and deals with the office until it is friendly."""
     ai, out, money = v["ai"], [], v["ai"]["money"]
