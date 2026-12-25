@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**42 of 60 games done, 2520 of 3600 months played.**
+**48 of 60 games done, 2880 of 3600 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -47,13 +47,13 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | A | claude-haiku | 7 | own_ideas-claude-haiku-s7-b5fd74 | 60 | done | player set a stray scheduled reminder by mistake and deleted it |
 | B | claude-opus | 7 | conflict-claude-opus-s7-864bd8 | 60 | done | interrupted by a usage limit after month 59 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
 | B | claude-sonnet | 7 | conflict-claude-sonnet-s7-ec4c1e | 60 | done | interrupted by a usage limit after month 51 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
-| B | claude-haiku | 7 | conflict-claude-haiku-s7-546dae | 60 | done | interrupted by a usage limit after month 51 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
-| A | claude-opus | 8 | - | 0 | waiting |  |
-| A | claude-sonnet | 8 | - | 0 | waiting |  |
-| A | claude-haiku | 8 | - | 0 | waiting |  |
-| B | claude-opus | 8 | - | 0 | waiting |  |
-| B | claude-sonnet | 8 | - | 0 | waiting |  |
-| B | claude-haiku | 8 | - | 0 | waiting |  |
+| B | claude-haiku | 7 | conflict-claude-haiku-s7-546dae | 60 | done | interrupted by a usage limit after month 51 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player; player set a stray scheduled reminder by mistake and deleted it |
+| A | claude-opus | 8 | own_ideas-claude-opus-s8-2a8b08 | 60 | done |  |
+| A | claude-sonnet | 8 | own_ideas-claude-sonnet-s8-922b56 | 60 | done |  |
+| A | claude-haiku | 8 | own_ideas-claude-haiku-s8-5f2899 | 60 | done |  |
+| B | claude-opus | 8 | conflict-claude-opus-s8-4f5e5c | 60 | done |  |
+| B | claude-sonnet | 8 | conflict-claude-sonnet-s8-3f6dfb | 60 | done |  |
+| B | claude-haiku | 8 | conflict-claude-haiku-s8-e9d915 | 60 | done |  |
 | A | claude-opus | 9 | - | 0 | waiting |  |
 | A | claude-sonnet | 9 | - | 0 | waiting |  |
 | A | claude-haiku | 9 | - | 0 | waiting |  |
