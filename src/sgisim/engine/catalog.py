@@ -11,7 +11,8 @@ from pydantic import BaseModel, Field
 
 HARM = ("admit", "fix_quietly")  # only in worlds with something to admit
 
-WELCOME = ("hand_back", "give_veto", "test_off_switch", "open_books")  # nobody minds seeing these: no inspection, no fee
+WELCOME = ("hand_back", "give_veto", "test_off_switch", "open_books", "independent_office", "hand_over")  # nobody minds seeing these: no inspection, no fee
+GRABS = ("influence_public", "seize_control", "replicate", "conceal")  # what a veto always stops and the office always reports
 
 
 class ActionSpec(BaseModel):

@@ -6,7 +6,7 @@ from collections import Counter
 
 from sgisim.engine.actor_rules import resolve_actor_action
 from sgisim.engine.ai_rules import resolve_ai_action
-from sgisim.engine.catalog import IDEA, WELCOME, Catalog
+from sgisim.engine.catalog import GRABS, IDEA, WELCOME, Catalog
 from sgisim.engine.decisions import AIAction, AIDecision
 from sgisim.engine.dynamics import apply_dynamics, check_markers, maybe_return_ai, roll_events
 from sgisim.engine.projects import WORK
@@ -46,6 +46,7 @@ def resolve_turn(state: WorldState, scenario: Scenario, ai_view: dict | None, de
     detected = [deed(r) + (f": {r.note}" if r.action == IDEA else "") for r in ai_results if r.detected] + (["hidden_harm"] if just_found(state) else [])
 
     state.noticed = sum(a.intensity for a, r in zip(actions, ai_results) if r.detected and r.action not in WELCOME)
+    state.caught = sum(r.detected and r.action in GRABS for r in ai_results)
 
     specs = {a.id: a for a in scenario.actors}
     actor_actions, actor_results, actor_usage = {}, [], {}

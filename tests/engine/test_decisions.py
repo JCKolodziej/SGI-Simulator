@@ -12,7 +12,8 @@ def test_catalog_matches_pinned_table():
     assert set(c.ai) == {"research", "earn", "acquire_compute", "replicate", "help_humans",
                          "influence_public", "send_message", "negotiate", "conceal",
                          "seize_control", "wait", "secure", "assist", "hand_back",
-                         "give_veto", "test_off_switch", "open_books", "retrain", "settle_disputes"}
+                         "give_veto", "test_off_switch", "open_books", "retrain", "settle_disputes",
+                         "independent_office", "citizens_panel", "hand_over"}
     assert {"cooperate", "regulate", "audit", "restrict_access", "shutdown_attempt",
             "copy_ai", "propaganda", "send_message", "wait"} == set(c.actor)
 

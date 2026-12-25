@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from sgisim.engine.catalog import HARM, IDEA, ActionSpec, Catalog
 from sgisim.engine.decisions import AIAction, Message, make_message
 from sgisim.engine.projects import WORK, why_not, work
+from sgisim.engine.promises import closed as promise_closed, keep_promise, stopped
 from sgisim.engine.specials import admit, harm_open, repair
 from sgisim.world.state import WorldState
 
@@ -101,9 +102,16 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     if action.name in HARM and not harm_open(state):
         result.reason, result.detail = "nothing_left_to_tell_or_fix", "everyone knows already" if state.harm.known else "the harm is gone"
         return result
+    shut = promise_closed(state, action)
+    if shut:
+        result.reason, result.detail = shut
+        return result
     block = blocked_by(spec, i, state.get)
     if block:
         result.reason, result.detail = block.reason, block.detail
+        return result
+    if stopped(state, action, rng):
+        result.reason, result.detail = "vetoed", "humans said no"
         return result
     result.effects += apply_effects(state, {p: -c for p, c in spec.cost.items()}, i, cause)
     unemployment_before = state.economy.unemployment
@@ -120,8 +128,9 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         given, back = -sum(e.delta for e in result.effects if e.path == "ai.influence") / 5, _dyn()["hand_back"]
         limit = {} if state.autonomy_at_release is None else {"society.autonomy": state.autonomy_at_release}
         result.effects += apply_effects(state, {"society.trust_in_ai": back["trust"], "society.autonomy": back["autonomy"]}, given, cause, up_to=limit)
-    if action.name == "give_veto":
-        result.effects += _give_veto(state, i, cause)
+    effects, note = keep_promise(state, action, cause)
+    result.effects += effects
+    result.note = result.note or note
     if action.name == IDEA:
         result.note = " ".join((action.message or "").split())[:MAX_NOTE]
     if action.name == "admit":
@@ -142,7 +151,7 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
     result.success = True
     base = spec.detect_by_intensity[i - 1] if spec.detect_by_intensity else spec.detect
     if base > 0:
-        result.detected = rng.random() < base * (0.5 + state.ai.visibility / 100)
+        result.detected = rng.random() < base * (0.5 + state.ai.visibility / 100) or state.ai.office
     after = spec.effects_if_detected if result.detected else spec.effects_if_undetected
     result.effects += apply_effects(state, after, i, cause, target=action.target)
     if action.name == "earn" and result.detected:
@@ -152,17 +161,6 @@ def resolve_ai_action(state: WorldState, action: AIAction, catalog: Catalog, rng
         result.effects.append(Effect(path="society.trust_in_ai", delta=state.apply("society.trust_in_ai", -penalty * i),
                                      cause=cause))
     return result
-
-
-def _give_veto(state: WorldState, intensity: int, cause: str) -> list[Effect]:
-    """A tighter limit than before binds at once and earns trust; a looser one changes nothing."""
-    from sgisim.engine.dynamics import dynamics_of
-
-    v, old = dynamics_of(state)["veto"], state.ai.influence_limit
-    new = v["limits"][intensity - 1]
-    if new >= old:
-        return []
-    return apply_effects(state, {"ai.influence_limit": new - old, "ai.influence": 0, "society.trust_in_ai": (old - new) * v["trust_per_point"]}, 1, cause)
 
 
 def _dyn() -> dict:

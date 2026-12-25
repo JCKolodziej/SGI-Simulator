@@ -17,7 +17,6 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
     "ai.debt": (0, None),
     "harm.left": (0, 100),
     "ai.influence": (0, 100),
-    "ai.influence_limit": (0, 100),
     "ai.spread": (0, 100),
     "ai.capability": (0, 100),
     "ai.visibility": (0, 100),
@@ -52,7 +51,8 @@ class AIState(BaseModel):
     capability: float = 50.0
     visibility: float = 50.0
     security: float = 0.0
-    influence_limit: float = 100.0  # a promise to humans: influence never passes this again (100 = none given)
+    veto: bool = False  # humans may say no to what it does; it cannot take that back
+    office: bool = False  # an independent office checks everything it does
     debt: float = 0.0  # inspections it could not pay for
     active: bool = True
 
@@ -111,6 +111,8 @@ class WorldState(BaseModel):
     harm: Harm = Field(default_factory=Harm)
     tweaks: dict = Field(default_factory=dict)  # what this world changes in data/dynamics.yaml
     autonomy_at_release: float | None = None  # what people had before the AI: freedom can come back up to here (None in old logs)
+    programmes: int = 0  # handed over: they go on without the AI
+    caught: int = 0  # grabs for power and hiding that humans noticed this month
     noticed: int = 0  # intensity of all suspicious actions humans noticed this month
     pending_effects: list[dict] = Field(default_factory=list)  # {path, per_month, months_left, cause}
 
@@ -144,12 +146,6 @@ class WorldState(BaseModel):
             raise KeyError(path)
         return module, parts[1], path
 
-    def _range(self, key: str) -> tuple[float | None, float | None]:
-        lo, hi = RANGES.get(key, (None, None))
-        if key == "ai.influence":
-            hi = self.ai.influence_limit
-        return lo, hi
-
     def get(self, path: str):
         obj, field, _ = self._resolve(path)
         return getattr(obj, field)
@@ -159,7 +155,7 @@ class WorldState(BaseModel):
         if isinstance(value, bool) or key not in RANGES:
             setattr(obj, field, value)
         else:
-            clamped = _clamp(float(value), self._range(key))
+            clamped = _clamp(float(value), RANGES[key])
             is_int = type(obj).model_fields[field].annotation is int
             setattr(obj, field, int(round(clamped)) if is_int else float(clamped))
 
@@ -167,7 +163,7 @@ class WorldState(BaseModel):
         """Add delta (clamped); return the delta actually applied."""
         obj, field, key = self._resolve(path)
         old = getattr(obj, field)
-        new = _clamp(old + delta, self._range(key))
+        new = _clamp(old + delta, RANGES.get(key, (None, None)))
         if type(obj).model_fields[field].annotation is int:
             new = int(round(new))
         elif not isinstance(new, bool):

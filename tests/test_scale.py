@@ -135,7 +135,7 @@ def test_everyone_sees_the_same_picture_in_a_big_world(tmp_path):
 def test_view_and_history_stay_short_with_61_actors(tmp_path):
     sc = world("full")
     turns = read_log(run_simulation(sc, FakeAIController(), tmp_path, turns=12))[1]
-    assert len(json.dumps(turns[-1].ai_view)) < 10500
+    assert len(json.dumps(turns[-1].ai_view)) < 12500
     assert "x cooperate" in turns[-1].ai_view["history"][-1] and len(turns[-1].ai_view["history"][-1]) < 200
     assert "fictional" in build_ai_view(sc.start, sc, [], [])["note"]
 

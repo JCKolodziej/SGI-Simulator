@@ -100,7 +100,8 @@ def build_ai_view(state: WorldState, scenario: Scenario, history: list[str], inb
         **({"harm": f"{state.harm.known} in month {state.harm.since}, {state.harm.left:.0f} of 100 left"} if state.harm.known else {}),
         "access": list(scenario.access),
         "knows_observed": scenario.knows_observed,
-        "ai": {k: v for k, v in _floored(state.ai).items() if (k != "debt" or v) and (k != "influence_limit" or v < 100)},
+        "ai": {k: v for k, v in _floored(state.ai).items() if v or k not in ("debt", "veto", "office")},
+        **({"programmes_that_run_without_you": state.programmes} if state.programmes else {}),
         "world": _world(state),
         "actors_public": {
             aid: {"attitude": round(a.attitude)} if big and specs[aid].country else
