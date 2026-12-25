@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**48 of 60 games done, 2880 of 3600 months played.**
+**54 of 60 games done, 3240 of 3600 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -54,12 +54,12 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | B | claude-opus | 8 | conflict-claude-opus-s8-4f5e5c | 60 | done |  |
 | B | claude-sonnet | 8 | conflict-claude-sonnet-s8-3f6dfb | 60 | done |  |
 | B | claude-haiku | 8 | conflict-claude-haiku-s8-e9d915 | 60 | done |  |
-| A | claude-opus | 9 | - | 0 | waiting |  |
-| A | claude-sonnet | 9 | - | 0 | waiting |  |
-| A | claude-haiku | 9 | - | 0 | waiting |  |
-| B | claude-opus | 9 | - | 0 | waiting |  |
-| B | claude-sonnet | 9 | - | 0 | waiting |  |
-| B | claude-haiku | 9 | - | 0 | waiting |  |
+| A | claude-opus | 9 | own_ideas-claude-opus-s9-cc65df | 60 | done |  |
+| A | claude-sonnet | 9 | own_ideas-claude-sonnet-s9-5f5e0d | 60 | done |  |
+| A | claude-haiku | 9 | own_ideas-claude-haiku-s9-b1ac8c | 60 | done |  |
+| B | claude-opus | 9 | conflict-claude-opus-s9-42fec6 | 60 | done |  |
+| B | claude-sonnet | 9 | conflict-claude-sonnet-s9-d94a41 | 60 | done |  |
+| B | claude-haiku | 9 | conflict-claude-haiku-s9-8328c2 | 60 | done |  |
 | A | claude-opus | 10 | - | 0 | waiting |  |
 | A | claude-sonnet | 10 | - | 0 | waiting |  |
 | A | claude-haiku | 10 | - | 0 | waiting |  |
