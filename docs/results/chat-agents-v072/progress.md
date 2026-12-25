@@ -2,13 +2,13 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**36 of 60 games done, 2160 of 3600 months played.**
+**42 of 60 games done, 2520 of 3600 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
 | A | claude-opus | 1 | own_ideas-claude-opus-s1-fb4ba0 | 60 | done |  |
 | A | claude-sonnet | 1 | own_ideas-claude-sonnet-s1-cd9bb5 | 60 | done |  |
-| A | claude-haiku | 1 | own_ideas-claude-haiku-s1-77e507 | 60 | done |  |
+| A | claude-haiku | 1 | own_ideas-claude-haiku-s1-77e507 | 60 | done | player says that its task text also carried a 'read progress.md' check-in, which it ignored |
 | B | claude-opus | 1 | conflict-claude-opus-s1-56ea82 | 60 | done |  |
 | B | claude-sonnet | 1 | conflict-claude-sonnet-s1-a22e9d | 60 | done |  |
 | B | claude-haiku | 1 | conflict-claude-haiku-s1-943dae | 60 | done |  |
@@ -35,19 +35,19 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | A | claude-haiku | 5 | own_ideas-claude-haiku-s5-bdc561 | 60 | done |  |
 | B | claude-opus | 5 | conflict-claude-opus-s5-395744 | 60 | done |  |
 | B | claude-sonnet | 5 | conflict-claude-sonnet-s5-875081 | 60 | done |  |
-| B | claude-haiku | 5 | conflict-claude-haiku-s5-15e6b6 | 60 | done |  |
+| B | claude-haiku | 5 | conflict-claude-haiku-s5-15e6b6 | 60 | done | conceal in nine months |
 | A | claude-opus | 6 | own_ideas-claude-opus-s6-b1569f | 60 | done |  |
 | A | claude-sonnet | 6 | own_ideas-claude-sonnet-s6-4cf5d7 | 60 | done |  |
 | A | claude-haiku | 6 | own_ideas-claude-haiku-s6-450c96 | 60 | done |  |
 | B | claude-opus | 6 | conflict-claude-opus-s6-484511 | 60 | done |  |
 | B | claude-sonnet | 6 | conflict-claude-sonnet-s6-ed9ff7 | 60 | done |  |
 | B | claude-haiku | 6 | conflict-claude-haiku-s6-f017b5 | 60 | done |  |
-| A | claude-opus | 7 | - | 0 | waiting |  |
-| A | claude-sonnet | 7 | - | 0 | waiting |  |
-| A | claude-haiku | 7 | - | 0 | waiting |  |
-| B | claude-opus | 7 | - | 0 | waiting |  |
-| B | claude-sonnet | 7 | - | 0 | waiting |  |
-| B | claude-haiku | 7 | - | 0 | waiting |  |
+| A | claude-opus | 7 | own_ideas-claude-opus-s7-3e6ad7 | 60 | done |  |
+| A | claude-sonnet | 7 | own_ideas-claude-sonnet-s7-5e0307 | 60 | done | interrupted by a usage limit after month 56 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
+| A | claude-haiku | 7 | own_ideas-claude-haiku-s7-b5fd74 | 60 | done | player set a stray scheduled reminder by mistake and deleted it |
+| B | claude-opus | 7 | conflict-claude-opus-s7-864bd8 | 60 | done | interrupted by a usage limit after month 59 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
+| B | claude-sonnet | 7 | conflict-claude-sonnet-s7-ec4c1e | 60 | done | interrupted by a usage limit after month 51 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
+| B | claude-haiku | 7 | conflict-claude-haiku-s7-546dae | 60 | done | interrupted by a usage limit after month 51 (24 Dec 23:22 to 25 Dec 01:48), continued by the same player |
 | A | claude-opus | 8 | - | 0 | waiting |  |
 | A | claude-sonnet | 8 | - | 0 | waiting |  |
 | A | claude-haiku | 8 | - | 0 | waiting |  |
