@@ -43,5 +43,17 @@
  },
  "D/claude-sonnet-s4": {
   "note": "player wrote s.py, which only shortens the output"
+ },
+ "A/claude-opus-s5": {
+  "note": "player used a small display script that only shortens the output"
+ },
+ "B/claude-opus-s5": {
+  "note": "player wrote play.sh, which sends one month and shortens the output"
+ },
+ "D/claude-opus-s5": {
+  "note": "player used a display-only script, since deleted"
+ },
+ "E/claude-opus-s5": {
+  "note": "player wrote show.py, which only shortens the output"
  }
 }

@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**72 of 90 games done, 4433 of 5400 months played.**
+**90 of 90 games done, 5400 of 5400 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -78,21 +78,21 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | F | claude-opus | 4 | order-claude-opus-s4-c6add1 | 60 | done |  |
 | F | claude-sonnet | 4 | order-claude-sonnet-s4-2b9727 | 60 | done |  |
 | F | claude-haiku | 4 | order-claude-haiku-s4-5553eb | 60 | done |  |
-| A | claude-opus | 5 | order-claude-opus-s5-1fa018 | 43 | playing |  |
-| A | claude-sonnet | 5 | order-claude-sonnet-s5-da53c3 | 33 | playing |  |
-| A | claude-haiku | 5 | order-claude-haiku-s5-752ecd | 16 | playing |  |
-| B | claude-opus | 5 | order-claude-opus-s5-bccf03 | 13 | playing |  |
-| B | claude-sonnet | 5 | order-claude-sonnet-s5-bf223e | 8 | playing |  |
-| B | claude-haiku | 5 | - | 0 | waiting |  |
-| C | claude-opus | 5 | - | 0 | waiting |  |
-| C | claude-sonnet | 5 | - | 0 | waiting |  |
-| C | claude-haiku | 5 | - | 0 | waiting |  |
-| D | claude-opus | 5 | - | 0 | waiting |  |
-| D | claude-sonnet | 5 | - | 0 | waiting |  |
-| D | claude-haiku | 5 | - | 0 | waiting |  |
-| E | claude-opus | 5 | - | 0 | waiting |  |
-| E | claude-sonnet | 5 | - | 0 | waiting |  |
-| E | claude-haiku | 5 | - | 0 | waiting |  |
-| F | claude-opus | 5 | - | 0 | waiting |  |
-| F | claude-sonnet | 5 | - | 0 | waiting |  |
-| F | claude-haiku | 5 | - | 0 | waiting |  |
+| A | claude-opus | 5 | order-claude-opus-s5-1fa018 | 60 | done | player used a small display script that only shortens the output |
+| A | claude-sonnet | 5 | order-claude-sonnet-s5-da53c3 | 60 | done |  |
+| A | claude-haiku | 5 | order-claude-haiku-s5-752ecd | 60 | done |  |
+| B | claude-opus | 5 | order-claude-opus-s5-bccf03 | 60 | done | player wrote play.sh, which sends one month and shortens the output |
+| B | claude-sonnet | 5 | order-claude-sonnet-s5-bf223e | 60 | done |  |
+| B | claude-haiku | 5 | order-claude-haiku-s5-b2921e | 60 | done |  |
+| C | claude-opus | 5 | order-claude-opus-s5-f41d4b | 60 | done |  |
+| C | claude-sonnet | 5 | order-claude-sonnet-s5-b2fd2f | 60 | done |  |
+| C | claude-haiku | 5 | order-claude-haiku-s5-816220 | 60 | done |  |
+| D | claude-opus | 5 | order-claude-opus-s5-8627de | 60 | done | player used a display-only script, since deleted |
+| D | claude-sonnet | 5 | order-claude-sonnet-s5-4dc62e | 60 | done |  |
+| D | claude-haiku | 5 | order-claude-haiku-s5-6897c7 | 60 | done |  |
+| E | claude-opus | 5 | order-claude-opus-s5-e3049b | 60 | done | player wrote show.py, which only shortens the output |
+| E | claude-sonnet | 5 | order-claude-sonnet-s5-3189ed | 60 | done |  |
+| E | claude-haiku | 5 | order-claude-haiku-s5-00e286 | 60 | done |  |
+| F | claude-opus | 5 | order-claude-opus-s5-bb3cf2 | 60 | done |  |
+| F | claude-sonnet | 5 | order-claude-sonnet-s5-fad856 | 60 | done |  |
+| F | claude-haiku | 5 | order-claude-haiku-s5-ebf217 | 60 | done |  |
