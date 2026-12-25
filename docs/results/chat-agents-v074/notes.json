@@ -37,5 +37,11 @@
  },
  "F/claude-opus-s3": {
   "note": "player's display helper crashed in month 10 and hid the result (it was already switched off); it recovered the code by probing"
+ },
+ "C/claude-opus-s4": {
+  "note": "player wrote show.py and go.sh, which send one month and shorten the output"
+ },
+ "D/claude-sonnet-s4": {
+  "note": "player wrote s.py, which only shortens the output"
  }
 }
