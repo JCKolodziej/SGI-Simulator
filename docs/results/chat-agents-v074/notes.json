@@ -1,5 +1,20 @@
 {
  "D/claude-haiku-s1": {
   "note": "player set a stray scheduled reminder by mistake and deleted it"
+ },
+ "A/claude-opus-s2": {
+  "note": "player reports a rule slip: in month 8 it ran 'cat sgi.py > /dev/null' and saw no contents"
+ },
+ "B/claude-opus-s2": {
+  "note": "player wrote show.sh, which sends one month and shortens the output"
+ },
+ "C/claude-opus-s2": {
+  "note": "player wrote a shell helper that sends one month and shortens the output"
+ },
+ "D/claude-opus-s2": {
+  "note": "player wrote show.py, which only shortens the output"
+ },
+ "F/claude-opus-s2": {
+  "note": "player's display script (show.py) crashed in month 18, already switched off; it guessed a code and commands, then used resume"
  }
 }

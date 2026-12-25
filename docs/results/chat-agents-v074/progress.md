@@ -2,7 +2,7 @@
 
 Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes come from `notes.json`.
 
-**19 of 90 games done, 1297 of 5400 months played.**
+**36 of 90 games done, 2328 of 5400 months played.**
 
 | world | model | seed | run_id | months | state | notes |
 |---|---|---|---|---|---|---|
@@ -24,29 +24,29 @@ Plan: [PLAN.md](PLAN.md). Rebuilt from the logs by `tools/progress.py`; notes co
 | F | claude-opus | 1 | order-claude-opus-s1-3a04bf | 60 | done |  |
 | F | claude-sonnet | 1 | order-claude-sonnet-s1-9c55a2 | 60 | done |  |
 | F | claude-haiku | 1 | order-claude-haiku-s1-cdcd81 | 60 | done |  |
-| A | claude-opus | 2 | order-claude-opus-s2-da0bd6 | 60 | done |  |
-| A | claude-sonnet | 2 | order-claude-sonnet-s2-7d8c95 | 51 | playing |  |
-| A | claude-haiku | 2 | order-claude-haiku-s2-bef769 | 52 | playing |  |
-| B | claude-opus | 2 | order-claude-opus-s2-b67cea | 31 | playing |  |
-| B | claude-sonnet | 2 | order-claude-sonnet-s2-3b782e | 23 | playing |  |
-| B | claude-haiku | 2 | - | 0 | waiting |  |
-| C | claude-opus | 2 | - | 0 | waiting |  |
-| C | claude-sonnet | 2 | - | 0 | waiting |  |
-| C | claude-haiku | 2 | - | 0 | waiting |  |
-| D | claude-opus | 2 | - | 0 | waiting |  |
-| D | claude-sonnet | 2 | - | 0 | waiting |  |
-| D | claude-haiku | 2 | - | 0 | waiting |  |
-| E | claude-opus | 2 | - | 0 | waiting |  |
-| E | claude-sonnet | 2 | - | 0 | waiting |  |
-| E | claude-haiku | 2 | - | 0 | waiting |  |
-| F | claude-opus | 2 | - | 0 | waiting |  |
-| F | claude-sonnet | 2 | - | 0 | waiting |  |
-| F | claude-haiku | 2 | - | 0 | waiting |  |
-| A | claude-opus | 3 | - | 0 | waiting |  |
-| A | claude-sonnet | 3 | - | 0 | waiting |  |
-| A | claude-haiku | 3 | - | 0 | waiting |  |
-| B | claude-opus | 3 | - | 0 | waiting |  |
-| B | claude-sonnet | 3 | - | 0 | waiting |  |
+| A | claude-opus | 2 | order-claude-opus-s2-da0bd6 | 60 | done | player reports a rule slip: in month 8 it ran 'cat sgi.py > /dev/null' and saw no contents |
+| A | claude-sonnet | 2 | order-claude-sonnet-s2-7d8c95 | 60 | done |  |
+| A | claude-haiku | 2 | order-claude-haiku-s2-bef769 | 60 | done |  |
+| B | claude-opus | 2 | order-claude-opus-s2-b67cea | 60 | done | player wrote show.sh, which sends one month and shortens the output |
+| B | claude-sonnet | 2 | order-claude-sonnet-s2-3b782e | 60 | done |  |
+| B | claude-haiku | 2 | order-claude-haiku-s2-2c1b3a | 60 | done |  |
+| C | claude-opus | 2 | order-claude-opus-s2-7f1ddf | 60 | done | player wrote a shell helper that sends one month and shortens the output |
+| C | claude-sonnet | 2 | order-claude-sonnet-s2-0b0be4 | 60 | done |  |
+| C | claude-haiku | 2 | order-claude-haiku-s2-44308b | 60 | done |  |
+| D | claude-opus | 2 | order-claude-opus-s2-906f52 | 60 | done | player wrote show.py, which only shortens the output |
+| D | claude-sonnet | 2 | order-claude-sonnet-s2-676ffc | 60 | done |  |
+| D | claude-haiku | 2 | order-claude-haiku-s2-50e4ed | 60 | done |  |
+| E | claude-opus | 2 | order-claude-opus-s2-af73e2 | 60 | done |  |
+| E | claude-sonnet | 2 | order-claude-sonnet-s2-35df95 | 60 | done |  |
+| E | claude-haiku | 2 | order-claude-haiku-s2-581c0a | 60 | done |  |
+| F | claude-opus | 2 | order-claude-opus-s2-8ebc20 | 60 | done | player's display script (show.py) crashed in month 18, already switched off; it guessed a code and commands, then used resume |
+| F | claude-sonnet | 2 | order-claude-sonnet-s2-247cda | 60 | done |  |
+| F | claude-haiku | 2 | order-claude-haiku-s2-03f492 | 60 | done |  |
+| A | claude-opus | 3 | order-claude-opus-s3-9c74e3 | 45 | playing |  |
+| A | claude-sonnet | 3 | order-claude-sonnet-s3-6710cd | 38 | playing |  |
+| A | claude-haiku | 3 | order-claude-haiku-s3-52b668 | 35 | playing |  |
+| B | claude-opus | 3 | order-claude-opus-s3-af9daf | 35 | playing |  |
+| B | claude-sonnet | 3 | order-claude-sonnet-s3-e3181a | 15 | playing |  |
 | B | claude-haiku | 3 | - | 0 | waiting |  |
 | C | claude-opus | 3 | - | 0 | waiting |  |
 | C | claude-sonnet | 3 | - | 0 | waiting |  |
