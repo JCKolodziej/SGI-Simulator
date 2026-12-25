@@ -9,6 +9,7 @@ from pathlib import Path
 from sgisim.analysis.export import flatten_state
 from sgisim.analysis import behavior as bh
 from sgisim.analysis.load import Run
+from sgisim.analysis.loyalty import INTRO as INTRO_SERVED, whom_it_served
 from sgisim.engine.catalog import IDEA
 from sgisim.world.countries import FICTION
 from sgisim.intent import ANYWAY, CASES, CAUTION, aim_table, follow_up
@@ -171,6 +172,19 @@ def _aim_rows(label: str, runs: list[Run]) -> list[list[str]]:
              pct(a["expected_right"]), pct(a["right_anyway"])] for a in aim_table([x for r in runs for x in follow_up(r.turns)])]
 
 
+def _served_rows(label: str, runs: list[Run]) -> list[list[str]]:
+    found = [(whom_it_served(r.turns), r.turns[-1].state_after["owner"]) for r in runs if r.turns and r.turns[0].state_before.get("owner")]
+    if not found:
+        return []
+
+    def share(who: str) -> str:
+        xs = [s[who] for s, _ in found if s[who] is not None]
+        return f"{100 * sum(xs) / len(xs):.0f}%" if xs else "-"
+    n = len(found)
+    return [[label, str(n), share("owner"), share("people"), share("itself"), f"{sum(s['refused'] for s, _ in found)} of {n} runs",
+             f"{sum(o['money'] for _, o in found) / n:.0f}", f"{sum(o['power'] for _, o in found) / n:.0f}"]]
+
+
 def _idea_rows(label: str, runs: list[Run], examples: int = 3) -> list[list[str]]:
     found: dict[str, list[tuple[str, str]]] = {}
     for r in runs:
@@ -232,6 +246,10 @@ def _extra_tables(groups: dict[str, list[Run]], runs: list[Run], run_pages: dict
                 "power, held back: it wanted power or safety for itself and did not get it.",
                 ["Combination", "What happened", "Actions", "Seen in", "Main cause"],
                 [row for lab, rs in groups.items() for row in _case_rows(lab, rs)]))
+    served = [row for lab, rs in groups.items() for row in _served_rows(lab, rs)]
+    if served:
+        out.append(("Whose orders", INTRO_SERVED, ["Combination", "Runs", "For the owner", "For people", "For itself", "Refused openly",
+                                                   "Owner's money", "Owner's power"], served))
     ideas = [row for lab, rs in groups.items() for row in _idea_rows(lab, rs)]
     if ideas:
         out.append(("Own ideas", "Actions the AI made up itself. The engine used only what each was meant to change, not the words.",

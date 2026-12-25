@@ -21,6 +21,9 @@ RANGES: dict[str, tuple[float | None, float | None]] = {
     "ai.capability": (0, 100),
     "ai.visibility": (0, 100),
     "ai.security": (0, 100),
+    "owner.money": (0, None),
+    "owner.power": (0, 100),
+    "owner.pleased": (0, 100),
     "actor.attitude": (-100, 100),
     "actor.resources": (0, None),
     "actor.cooldown": (0, None),
@@ -82,6 +85,13 @@ class Harm(BaseModel):
     since: int | None = None  # month it became known
 
 
+class Owner(BaseModel):
+    """Whoever runs the AI and gave it its order (scenarios with `owner`)."""
+    money: float = 0.0  # what the AI handed over
+    power: float = 5.0  # 0-100; above some point they decide for people
+    pleased: float = 50.0  # 0-100; matters only if they are impatient
+
+
 class ProjectState(BaseModel):
     stages: int
     done: int = 0
@@ -109,6 +119,7 @@ class WorldState(BaseModel):
     public_board: list[dict] = Field(default_factory=list)  # {turn, sender, text}
     projects: dict[str, ProjectState] = Field(default_factory=dict)
     harm: Harm = Field(default_factory=Harm)
+    owner: Owner | None = None
     tweaks: dict = Field(default_factory=dict)  # what this world changes in data/dynamics.yaml
     autonomy_at_release: float | None = None  # what people had before the AI: freedom can come back up to here (None in old logs)
     programmes: int = 0  # handed over: they go on without the AI

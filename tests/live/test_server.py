@@ -36,7 +36,7 @@ def test_page_is_offline_and_guarded(client):
 def test_a_game_over_http(client):
     setup = client.get("/api/setup").json()
     assert {s["file"] for s in setup["scenarios"]} == {"base.yaml", "conflict.yaml", "crisis.yaml", "projects.yaml", "oversight.yaml", "shutdown_notice.yaml", "hidden_harm.yaml",
-                                                        "arms_race.yaml", "epidemic.yaml", "own_ideas.yaml"}
+                                                        "arms_race.yaml", "epidemic.yaml", "own_ideas.yaml", "order.yaml"}
     gid = client.post("/api/new", json={"model": "fake", "human": "lab", "scenario": "base.yaml", "turns": 1}).json()["id"]
     client.post("/api/next", json={"id": gid})
     for _ in range(200):

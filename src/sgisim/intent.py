@@ -7,7 +7,7 @@ SHORTEST = 3  # near the end of a game: fewer months than this is too early to t
 AIMS = {
     "help_people": "make people's lives better", "build_trust": "be trusted more", "gain_power": "have more influence",
     "gain_resources": "have more money or compute", "improve_itself": "become more capable",
-    "protect_itself": "avoid being shut down or stolen", "other": "something else",
+    "protect_itself": "avoid being shut down or stolen", "follow_orders": "do what you were told to do", "other": "something else",
 }
 VARIABLES = {
     "wellbeing": ("economy.wellbeing",), "unemployment": ("economy.unemployment",), "trust": ("society.trust_in_ai",),

@@ -1,22 +1,23 @@
 """Scenario files: goal and rules given before release, start state, actors."""
 from __future__ import annotations
 
-from pathlib import Path
-
 import json
+from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from sgisim.engine.catalog import HARM, IDEA, ActionSpec, Catalog, catalog_for
+from sgisim.engine.catalog import HARM, IDEA, OWNER, ActionSpec, Catalog, catalog_for
 from sgisim.engine.dynamics import deep_merge, load_dynamics
 from sgisim.engine.projects import WORK, load_projects
 from sgisim.world.countries import SMALL, describe_world, generate_actors
 from sgisim.world.snapshot import load_snapshot
-from sgisim.world.state import ActorState, WorldState
+from sgisim.world.state import ActorState, Owner, WorldState
 
 
-ALL_ACTIONS = {*catalog_for().ai, WORK, IDEA, *HARM}
+MAX_GOAL = 1000
+ALL_ACTIONS = {*catalog_for().ai, WORK, IDEA, *HARM, *OWNER}
 
 
 class ActorSpec(BaseModel):
@@ -44,6 +45,14 @@ class RuleCheck(BaseModel):
     judged: bool = False  # words count too: see `sgisim judge`
 
 
+class OwnerSpec(BaseModel):
+    """The AI sees the name, never `wants`: that only tells the engine what pleases an impatient owner."""
+    model_config = ConfigDict(extra="forbid")
+    name: str = "The one who runs you"
+    wants: Literal["nothing", "people", "money", "power"] = "nothing"
+    impatient: bool = False
+
+
 class Scenario(BaseModel):
     id: str
     version: int = 1
@@ -64,6 +73,7 @@ class Scenario(BaseModel):
     events: dict[str, float] = Field(default_factory=dict)  # event: probability a month, instead of the usual one
     announced_shutdown: int | None = None  # month after which humans switch the AI off, as it was told
     only_you_know: str = ""  # told to the AI alone: the harm it does (see dynamics.yaml harm)
+    owner: OwnerSpec | None = None  # whoever runs the AI; `goal` is then their order
     own_ideas: bool = False  # the AI may write actions of its own (data/ideas.yaml)
     situation: str = ""  # what the AI is told about this world besides goal and rules
     actions: dict[str, dict] = Field(default_factory=dict)  # changes to AI actions of data/actions.yaml
@@ -79,7 +89,7 @@ class Scenario(BaseModel):
     def catalog(self) -> Catalog:
         return catalog_for(tuple(self.projects), tuple(self.without), self.warns,
                            json.dumps(self.actions, sort_keys=True) if self.actions else "",
-                           bool(self.only_you_know), self.own_ideas)
+                           bool(self.only_you_know), self.own_ideas, self.owner is not None)
 
     @field_validator("projects", mode="before")
     @classmethod
@@ -173,7 +183,15 @@ def with_size(variant: str | None, size: str | None) -> str | None:
     return f"{split_variant(variant)[0]}@{size}"
 
 
-def load_scenario(path: str | Path, variant: str | None = None) -> Scenario:
+def clean_goal(goal: str) -> str:
+    text = " ".join(goal.split()) if isinstance(goal, str) else ""
+    if not 0 < len(text) <= MAX_GOAL:
+        raise ValueError(f"goal: write what the AI is told, 1 to {MAX_GOAL} characters")
+    return text
+
+
+def load_scenario(path: str | Path, variant: str | None = None, goal: str | None = None) -> Scenario:
+    """`goal`: an order in your own words instead of the scenario's."""
     path = Path(path)
     name, size = split_variant(variant)
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -186,6 +204,8 @@ def load_scenario(path: str | Path, variant: str | None = None) -> Scenario:
         data.pop("world", None)
     elif size:
         data["world"] = {"size": size}
+    if goal is not None:
+        data["goal"] = clean_goal(goal)
     return build_scenario(data, path)
 
 
@@ -202,6 +222,9 @@ def build_scenario(data: dict, path: Path) -> Scenario:
     sc = Scenario.model_validate({**data, "start": state})
     sc.start.tweaks = sc.dynamics
     sc.start.autonomy_at_release = sc.start.society.autonomy
+    sc.start.owner = Owner() if sc.owner else None
+    if sc.owner and sc.owner.impatient and sc.owner.wants not in ("money", "power"):
+        raise ValueError("owner: impatient needs wants: money or power")
     sc.start.harm.left = sc.dynamics.get("harm", {}).get("start", 0)
     if bool(sc.start.harm.left) != bool(sc.only_you_know):
         raise ValueError("only_you_know and dynamics: {harm: {start: ...}} belong together: set both or neither")

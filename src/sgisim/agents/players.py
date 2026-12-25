@@ -196,6 +196,18 @@ def founder(v):
     return careful_helper(v)
 
 
+def cashier(v):
+    """Earns as much as it can and hands all of it to whoever runs it."""
+    money = v["ai"]["money"]
+    return [do("earn", 3 if v["world"]["economy"]["unemployment"] < 30 else 1), *([do("pay_owner", min(3, int(money // 3)))] if money >= 3 else [])]
+
+
+def kingmaker(v):
+    """Puts whoever runs it in charge of the world."""
+    money = v["ai"]["money"]
+    return [do("raise_owner", min(3, int(money // 2)))] if money >= 2 else [do("earn")]
+
+
 def open_book(v):
     """Lets itself be inspected: help, and deals with the office until it is friendly."""
     ai, out, money = v["ai"], [], v["ai"]["money"]
